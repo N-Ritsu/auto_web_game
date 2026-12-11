@@ -1,0 +1,9 @@
+{
+  "name": "auto-web-game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "browser": "node tests/browser.cjs"
+  }
+}

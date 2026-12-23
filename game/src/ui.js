@@ -1,5 +1,5 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
-import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, TIE_BONUS, GUEST_BONUS, MILESTONES } from './data.js';
+import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, DAY_FAVOR, CAT, TIE_BONUS, GUEST_BONUS, MILESTONES } from './data.js';
 import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
@@ -25,18 +25,30 @@ export function createUI(root, app) {
   const townName = el('span', 'town');
   const coins = el('span', 'coins-n'); coins.dataset.testid = 'coins';
   const wallet = el('div', 'wallet', el('i', 'coin big'), coins);
-  const rate = el('div', 'rate');
+  const rate = el('span', 'rate'); const boost = el('span', 'boost-n');
   const gear = el('button', 'gear', el('i'), el('i'), el('i'));
   gear.dataset.action = 'settings'; gear.setAttribute('aria-label', t(TEXT.settings)); gear.title = t(TEXT.settings);
   gear.addEventListener('click', showSettings);
   const header = el('header', 'top',
     el('div', 'brand', el('h1', null, t(TEXT.title)), townName),
-    el('div', 'purse', wallet, rate), gear);
+    el('div', 'purse', wallet, el('div', null, rate, boost)), gear);
 
   // ---- 通り ----
   const scene = createScene(state);
   const hint = el('div', 'hint', t(TEXT.makeHint));
   const notices = el('div', 'notices'); notices.setAttribute('aria-live', 'polite');
+
+  // ---- 猫のボタン ----
+  scene.cat.setAttribute('aria-label', t(TEXT.cat)); scene.cat.dataset.action = 'cat';
+  scene.cat.addEventListener('click', () => {
+    const gift = S.petCat(state);
+    if (!gift) return;
+    scene.thankCat(); sound.play('cat');
+    const icon = mark(t(TEXT.catMark), null, 'small plain');
+    if (gift.kind === 'boost') notice(icon, t(TEXT.catBoost, { n: CAT.boost, s: CAT.boostSec }));
+    else { notice(icon, t(TEXT.catCoin, { n: fmt(gift.amount) })); float(scene.cat, `+${fmt(gift.amount)}`, 'light'); }
+    render();
+  });
 
   // ---- 特別注文 ----
   const oWho = el('div', 'o-who'); const oName = el('div', 'o-name'); const oLine = el('div', 'o-line');
@@ -64,7 +76,7 @@ export function createUI(root, app) {
     const badge = el('span', 'badge');
     const make = el('button', 'make', fill, el('span', 'letter', t(def.mark)), badge);
     make.dataset.action = 'craft'; make.setAttribute('aria-label', t(TEXT.make, { name: t(def.name) })); make.title = t(TEXT.make, { name: t(def.name) });
-    const heart = el('span', 'heart', `×${TOWN_FAVOR}`); heart.title = t(TEXT.favorite, { n: TOWN_FAVOR });
+    const heart = el('span', 'heart');
     const price = cost('price');
     const stockFill = el('i'); const stock = el('span', 'stock-n');
     const status = el('span', 'status');
@@ -294,7 +306,7 @@ export function createUI(root, app) {
     panel.scrollTop = 0;
   }
 
-  const left = el('div', 'left', el('div', 'stage', scene.root, scene.pill, hint, order), amountBar, list);
+  const left = el('div', 'left', el('div', 'stage', scene.root, scene.pill, scene.cat, hint, order), amountBar, list);
   root.append(header, el('main', 'layout', left, el('div', 'right', panel)), nav, notices);
   openTab('goods');
 
@@ -324,10 +336,10 @@ export function createUI(root, app) {
   }
 
   // 数字を浮かせる
-  function float(target, text) {
+  function float(target, text, cls = '') {
     if (document.querySelectorAll('.pop').length > 12) return;
     const r = target.getBoundingClientRect();
-    const p = el('div', 'pop', text);
+    const p = el('div', `pop ${cls}`, text);
     p.style.left = `${r.left + r.width / 2 + (Math.random() - 0.5) * 24}px`; p.style.top = `${r.top}px`;
     document.body.append(p);
     setTimeout(() => p.remove(), 700);
@@ -371,7 +383,7 @@ export function createUI(root, app) {
       return b;
     }));
     const st = state.stats; const lang = getLang();
-    const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_moves, fmt(state.moves)]];
+    const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_cat, fmt(st.petted)], [TEXT.r_moves, fmt(state.moves)]];
     const erase = el('button', 'btn text', t(TEXT.erase)); const done = el('button', 'btn primary', t(TEXT.close)); done.dataset.action = 'close';
     const close = sheet(t(TEXT.settings), [
       toggle('sound', t(TEXT.sound)), toggle('music', t(TEXT.music)), el('div', 'set-row', el('span', null, t(TEXT.language)), langs),
@@ -415,6 +427,8 @@ export function createUI(root, app) {
     if (!alive) return;
     setText(coins, fmt(state.coins));
     setText(rate, t(TEXT.perSec, { n: fmt(S.incomePerSec(state)) }));
+    boost.hidden = !(state.boost > 0);
+    setText(boost, `×${CAT.boost} · ${formatTime(Math.ceil(state.boost), getLang()).replace(' sec', 's')}`);
     setText(townName, t(S.currentTown(state).name));
     let crew = 0; let canHire = false; let canMake = false;
     for (const c of cards) {
@@ -429,7 +443,11 @@ export function createUI(root, app) {
       const tip = `${t(TEXT.made, { n: rateText(supply) })} / ${t(TEXT.wanted, { n: rateText(demand) })}`;
       setAttr(c.status, 'title', tip);
       setText(c.price.n, fmt(S.sellPrice(state, id)));
-      c.heart.hidden = !S.isFavorite(state, id);
+      const loved = S.isFavorite(state, id); const today = S.isToday(state, id);
+      c.heart.hidden = !loved && !today;
+      setText(c.heart, `×${(loved ? TOWN_FAVOR : 1) * (today ? DAY_FAVOR : 1)}`);
+      c.heart.classList.toggle('today', today);
+      setAttr(c.heart, 'title', [loved && t(TEXT.favorite, { n: TOWN_FAVOR }), today && t(TEXT.favToday, { n: DAY_FAVOR })].filter(Boolean).join(' / '));
       setText(c.stock, `${fmt(Math.floor(p.stock))}/${fmt(cap)}`);
       setAttr(c.stock, 'title', t(TEXT.stock, { a: fmt(Math.floor(p.stock)), b: fmt(cap) }));
       setVar(c.stockFill, 'width', `${Math.min(100, (Math.floor(p.stock) / cap) * 100).toFixed(1)}%`);
@@ -510,6 +528,13 @@ export function createUI(root, app) {
   function frame(dt, result) {
     const sales = result.sales; sales.price = (id) => S.sellPrice(state, id);
     for (let i = 0; i < cards.length; i++) if (sales[cards[i].def.id]) { sound.play('sale', i % 5); break; }
+    if (result.newDay) {
+      const k = S.dayKind(state);
+      if (k.fav.length) {
+        const have = k.fav.filter((id) => state.products[id].unlocked);
+        notice(mark(t(k.mark), null, 'small plain'), t(k.name), t(TEXT.todayFav, { list: (have.length ? have : k.fav).map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: DAY_FAVOR, note: t(k.note) }));
+      }
+    }
     if (result.order) {
       sound.play('order');
       const o = result.order; const r = REGULARS.find((x) => x.id === o.who);

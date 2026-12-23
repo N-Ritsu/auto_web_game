@@ -237,6 +237,47 @@ button:disabled { cursor: default; }
 .hint { position: absolute; z-index: 8; left: var(--hint-x, 50%); bottom: var(--hint-y, 80px); padding: 9px 14px; border-radius: 14px; background: var(--panel); font-weight: 800; box-shadow: var(--shadow); animation: arrive 0.5s var(--spring); }
 .hint::after { content: ""; position: absolute; left: -6px; bottom: 12px; width: 14px; height: 14px; border-radius: 3px; rotate: 45deg; background: var(--panel); }
 
+/* 今日の出来事 */
+.rain, .flags, .comet { position: absolute; inset: 0; pointer-events: none; display: none; }
+.street[data-day=rain] .rain { display: block; z-index: 3; background: rgba(74, 92, 112, 0.2); }
+.rain i { position: absolute; top: -30px; width: 2px; height: 20px; border-radius: 2px; background: #e8f1f5; rotate: 12deg; animation: rain 0.8s linear infinite; }
+@keyframes rain { to { transform: translateY(620px); } }
+.street[data-day=rain] .weather { opacity: 0 !important; }
+.street[data-day=rain] .orb { opacity: 0.25; }
+.street[data-day=rain] .walker .person::before { content: ""; position: absolute; left: -7px; top: -10px; width: 42px; height: 19px; border-radius: 21px 21px 3px 3px; background: color-mix(in srgb, var(--coat), #40302a 32%); box-shadow: inset -9px 0 0 rgba(255, 255, 255, 0.12), inset 9px 0 0 rgba(0, 0, 0, 0.06); }
+.street[data-day=rain] .bag { top: -26px; }
+.street[data-day=letters] .walker .person:not(.regular)::before { content: ""; position: absolute; right: -4px; bottom: 5px; width: 15px; height: 10px; border-radius: 2px; background: linear-gradient(to bottom right, transparent 49%, #d9c9b3 50% 56%, transparent 57%) 0 0 / 50% 60% no-repeat, linear-gradient(to bottom left, transparent 49%, #d9c9b3 50% 56%, transparent 57%) 100% 0 / 50% 60% no-repeat, #fffaf2; box-shadow: 0 1px 2px rgba(59, 47, 40, 0.25); }
+.street[data-day=fair] .flags { display: block; z-index: 3; top: 14px; bottom: auto; height: 26px; }
+.flags { background: linear-gradient(#fff6ea, #fff6ea) 0 3px / 100% 2px no-repeat; }
+.flags::before { content: ""; position: absolute; inset: 4px 0 0; --f: 20px;
+  background: conic-gradient(from -32deg at 50% 100%, var(--gold) 64deg, transparent 0) 0 0 / 96px 19px, conic-gradient(from -32deg at 50% 100%, #5b9a9c 64deg, transparent 0) 32px 0 / 96px 19px, conic-gradient(from -32deg at 50% 100%, #cf6f86 64deg, transparent 0) 64px 0 / 96px 19px;
+  -webkit-mask: linear-gradient(90deg, transparent 34px, #000 34px 62px, transparent 0) 0 0 / 32px 100%; -webkit-mask: none; mask: none; }
+.street[data-day=comet][data-phase=night] .comet, .street[data-day=comet][data-phase=evening] .comet { display: block; }
+.comet::before { content: ""; position: absolute; left: 62%; top: 26%; width: 150px; height: 5px; border-radius: 9px; background: linear-gradient(90deg, #fff6da, rgba(255, 240, 200, 0)); box-shadow: -3px 0 14px 3px rgba(255, 244, 210, 0.75); rotate: -17deg; animation: comet 40s linear both; }
+@keyframes comet { from { transform: translateX(190px); opacity: 0; } 20% { opacity: 1; } to { transform: translateX(-420px); } }
+.street.boost .window.staffed .person { animation-duration: 0.45s; }
+.boost-n { margin-left: 8px; padding: 1px 8px; border-radius: 99px; background: var(--gold); color: var(--ink); font-size: 12px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.heart.today { color: #35697a; background: #dcebee; }
+
+/* 猫のボタン */
+.cat { position: absolute; z-index: 7; left: -26px; bottom: 6px; width: 58px; height: 46px; border: 0; padding: 0; background: none; transform-origin: 50% 100%; --fur: #5a4741; cursor: pointer; }
+.cat .body { position: absolute; left: 10px; bottom: 4px; width: 32px; height: 19px; border-radius: 11px 12px 7px 8px; background: var(--fur); }
+.cat .body::before, .cat .body::after { content: ""; position: absolute; bottom: -4px; width: 5px; height: 8px; border-radius: 0 0 3px 3px; background: var(--fur); animation: paw 0.4s ease-in-out infinite alternate; }
+.cat .body::before { left: 4px; } .cat .body::after { right: 5px; animation-delay: -0.4s; }
+@keyframes paw { from { transform: translateX(-3px); } to { transform: translateX(3px); } }
+.cat .tail { position: absolute; left: 1px; bottom: 15px; width: 16px; height: 20px; border: 5px solid transparent; border-left-color: var(--fur); border-bottom-color: var(--fur); border-radius: 0 0 0 16px; transform-origin: 90% 100%; animation: tail 1.6s ease-in-out infinite alternate; }
+@keyframes tail { from { rotate: -10deg; } to { rotate: 12deg; } }
+.cat .head { position: absolute; right: 5px; bottom: 13px; width: 24px; height: 21px; border-radius: 11px 11px 10px 10px; background: var(--fur); box-shadow: 0 4px 0 -1px var(--gold); }
+.cat .head > i { position: absolute; top: -5px; width: 10px; height: 11px; background: var(--fur); clip-path: polygon(10% 0, 100% 70%, 0 100%); }
+.cat .head > i:nth-child(1) { left: 1px; } .cat .head > i:nth-child(2) { right: 1px; scale: -1 1; }
+.cat .eyes { top: 8px; gap: 6px; } .cat .eyes i { background: #ffe9b0; width: 4px; height: 5px; }
+.cat.sit .body { width: 25px; height: 25px; left: 14px; border-radius: 14px 12px 8px 8px; }
+.cat.sit .body::before, .cat.sit .body::after { animation: none; }
+.cat.sit .head { bottom: 22px; right: 12px; }
+.cat.glad { animation: glad 1.5s both; }
+.cat.glad .eyes i { height: 2px; margin-top: 2px; }
+@keyframes glad { 15% { translate: 0 -9px; } 30% { translate: 0; } 75% { opacity: 1; } 100% { opacity: 0; } }
+
 /* ---- 特別注文 ---- */
 .order { position: absolute; z-index: 9; right: 14px; bottom: 54px; width: 300px; display: block; padding: 11px 13px; border-radius: 16px; background: var(--panel); box-shadow: 0 3px 0 rgba(59, 47, 40, 0.12), 0 10px 24px rgba(59, 47, 40, 0.18); animation: arrive 0.45s var(--spring); }
 .order::after { content: ""; position: absolute; left: 26px; bottom: -6px; width: 14px; height: 14px; border-radius: 3px; rotate: 45deg; background: var(--panel); }
@@ -368,6 +409,7 @@ button:disabled { cursor: default; }
 .n-sub { font-size: 13px; margin-top: 2px; color: #ecdcc8; }
 
 .pop { position: fixed; z-index: 15; transform: translate(-50%, -60%); pointer-events: none; font-weight: 900; font-size: 17px; color: var(--accent-deep); text-shadow: 0 0 4px var(--card), 0 0 4px var(--card); animation: rise 0.7s ease-out forwards; }
+.pop.light { color: #fff; text-shadow: 0 0 3px var(--gold-deep), 0 1px 0 var(--gold-deep), 0 0 6px rgba(120, 80, 10, 0.6); }
 @keyframes rise { to { transform: translate(-50%, -190%); opacity: 0; } }
 .nudge { animation: nudge 0.28s; }
 @keyframes nudge { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }

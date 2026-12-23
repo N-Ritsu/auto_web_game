@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_KITTEN, WISHES, FINALE } from '../game/src/story.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_KITTEN, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -504,7 +504,6 @@ test('文言は英語と日本語がそろっている', () => {
   NIGHT_LOG.forEach((x, i) => both(x, `日誌${i}`));
   for (const { id } of TOWNS) { assert.equal(LIT_LETTERS[id].length, LIT_LETTER_DAYS.length); LIT_LETTERS[id].forEach((x) => both(x, id)); }
   both(WISHES.lantern.later, 'later'); for (const r of REGULARS) both(FINALE.regulars[r.id], r.id);
-  ORDER_THANKS.forEach((x, i) => both(x, `thanks${i}`));
   // アイコンは1文字
   for (const x of [...PRODUCTS, ...UPGRADES, ...KEEPSAKES, ...IDEAS.filter((i) => i.mark)]) { assert.equal([...x.mark.en].length, 1); assert.equal([...x.mark.ja].length, 1); }
 });

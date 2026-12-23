@@ -1,6 +1,6 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
 import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE_BONUS, MILESTONES, LIGHTS, WISH, HOME, FRONT } from './data.js';
-import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
+import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, REGULAR_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
 import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
@@ -106,7 +106,7 @@ export function createUI(root, app) {
       setData(wish, 'phase', w.phase); setData(wish, 'stage', Math.min(3, w.stage));
       const town = townOf(w.town);
       setText(wEye, w.phase === 'work' ? (extra ? town : t(TEXT.wishStep, { name: landmark(w.town), n: w.stage + 1 })) : t(TEXT.wishOf, { town }));
-      setText(wLine, w.phase === 'later' ? t(def.later, { n: lights }) : w.phase === 'ask' ? t(def.ask) : w.phase === 'ready' ? t(def.steps[2].done) : t(extra ? TEXT.wishExtra : def.steps[w.stage].name));
+      setText(wLine, w.phase === 'later' ? t(lights ? def.later : def.later0, { n: lights }) : w.phase === 'ask' ? t(def.ask) : w.phase === 'ready' ? t(def.steps[2].done) : t(extra ? TEXT.wishExtra : def.steps[w.stage].name));
       setText(wGives, w.phase === 'ask' ? t(TEXT.wishGives, { x: lightText(w.town) }) : extra ? t(TEXT.wishExtraLine, { p: Math.round(WISH.extraBonus * 100) }) : '');
       wBtn.hidden = !['ask', 'ready'].includes(w.phase); setText(wBtn, t(w.phase === 'ready' ? TEXT.wishLight : TEXT.wishTake));
       wHalf.hidden = w.phase !== 'work';
@@ -357,7 +357,7 @@ export function createUI(root, app) {
     return { def, row, lv, c };
   });
   const keepBox = el('div', null, el('div', 'h-row', el('h2', null, t(TEXT.keepsakes)), mHave), el('div', 'items', ...keeps.map((k) => k.row)));
-  const mBody = el('p', 'body', t(TEXT.moveBody));
+  const mBody = el('div', 'body', el('h2', null, t(TEXT.moveTitle)), el('p', null, t(TEXT.moveBody)));
   const movePanel = el('div', 'panel-body move', map.root,
     el('div', 'townbox', mEye, mTown, mTownNote, mLoves, mWish),
     el('div', 'gain', el('div', 'desc', t(TEXT.tiesNow)), mGain, el('div', 'bar', mFill), mNext),
@@ -377,7 +377,7 @@ export function createUI(root, app) {
     shopList.replaceChildren(...[...state.shops].reverse().map((s) => {
       const got = S.lettersOf(state, s);
       const page = el('article', 'page oldshop', el('div', 'p-head', el('i', 'miniawning'), el('div', null,
-        el('div', 'name', townOf(s.town)), el('div', 'desc', t(TEXT.keptBy, { name: t(APPRENTICES[s.town].name), n: S.shopDays(state, s) })))),
+        el('div', 'name', townOf(s.town)), el('div', 'desc', t(TEXT.keptBy, { name: t(APPRENTICES[s.town].name), n: S.shopDays(state, s) + 1 })))),
       got.length ? el('div', 'entries', ...got.map((x) => el('p', null, t(x)))) : el('div', 'p-next', t(TEXT.letterSoon)));
       page.dataset.shop = s.town;
       return page;
@@ -641,10 +641,8 @@ export function createUI(root, app) {
     setVar(root, '--street-h', `${Math.round(Math.max(base, Math.min(room, left.clientHeight * 0.62)))}px`);
   }
 
-  // 3回に1回は、誰でも言う言葉
   function pickThanks(who) {
-    const n = state.stats.orders; const own = REGULAR_THANKS[who];
-    return n % 3 === 0 ? ORDER_THANKS[(n / 3) % ORDER_THANKS.length] : own[Math.floor((n * 2) / 3) % own.length];
+    return REGULAR_THANKS[who][state.stats.orders % REGULAR_THANKS[who].length];
   }
 
   function render() {

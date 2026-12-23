@@ -44,10 +44,10 @@ const ARCS = {
     { en: 'Number 9 asked what I write. I read her a page. She made tea and corrected two dates.', ja: '何を書いているのと聞かれて、一ページ読みました。お茶が出て、日付を二か所直されました。' },
   ],
   wren: [
-    { en: 'A fine pen. I have written “Dear Tom,” forty times. It is a very good comma.', ja: '良いペンです。「トムへ」と四十回書きました。とても良い「へ」です。' },
+    { en: 'A fine pen. I have written “Dear Tom,” thirty times. It is a very good comma.', ja: '良いペンです。「トムへ」と三十回書きました。とても良い「へ」です。' },
     { en: 'Got as far as the weather.', ja: '時候のあいさつまで、たどり着きました。' },
     { en: 'Posted it. Walked past the postbox twice since. It is still there. The box, I mean.', ja: '出しました。あれから二度、ポストの前を通りました。まだありました。ポストが、です。' },
-    { en: 'A reply. Eleven pages, all about his garden. I will need more ink.', ja: '返事が来ました。十一枚、全部庭の話です。インクを買い足します。' },
+    { en: 'A reply. Fourteen pages, all about his garden. I will need more ink.', ja: '返事が来ました。十四枚、全部庭の話です。インクを買い足します。' },
   ],
   olga: [
     { en: 'Car 4 has no heating. Car 4 now has a blanket.', ja: '四号車は暖房が壊れている。四号車に、ひざかけを置いた。' },
@@ -108,12 +108,12 @@ export const SHOP_NOTES = [
   { id: 'n_all', by: { en: 'The sign painter', ja: '看板屋' }, when: { products: 10 }, text: { en: 'Ten kinds of goods. I left the word “Tiny” on the sign. You insisted.', ja: '十種類も置いているのに、看板は「ちいさな」のまま。直すなと言われたので。' } },
   { id: 'n_move', by: { en: 'Your apprentice', ja: '弟子' }, when: { moves: 1 }, text: { en: 'I have the keys and the wobbly stool. Go on. We will be here.', ja: '鍵と、がたつく椅子は預かりました。行ってください。ここは続けます。' } },
   { id: 'n_order50', by: { en: 'The post office', ja: '郵便局' }, when: { orders: 50 }, text: { en: 'Kindly invest in your own string.', ja: 'そろそろ、ひもはご自分でご用意ください。' } },
-  { id: 'n_crew2', by: { en: 'The crafters', ja: '職人一同' }, when: { crafters: 500 }, text: { en: 'We held a vote on fixing the stool. The stool won.', ja: '椅子を直すかどうか、投票をした。椅子が勝った。' } },
+  { id: 'n_crew2', by: { en: 'The crafters', ja: '職人一同' }, when: { crafters: 500 }, text: { en: 'We held a vote on fixing the stool. The stool won.', ja: '椅子を直すかどうか、投票をしました。椅子が勝ちました。' } },
   { id: 'n_move3', by: { en: 'Three shopkeepers', ja: '三人の店主' }, when: { moves: 3 }, text: { en: 'We compared notes. You told each of us we were the first.', ja: '三人で話しました。全員「あなたが一番弟子だ」と言われていました。' } },
   { id: 'n_cat3', by: CAT, paw: 5, when: { moves: 5 }, text: { en: '(Paw prints on all five leases.)', ja: '（五軒ぶんの契約書、すべてに足あと。）' } },
   // 町に灯りがついたとき
   { id: 'n_l_harbor', by: { en: 'The ferry', ja: '連絡船' }, when: { light: 'harbor' }, text: { en: 'Arrived on the right side of the pier. First time in eleven years.', ja: '桟橋の、正しい側に着きました。十一年ぶりです。' } },
-  { id: 'n_l_maple', by: { en: 'Someone in the reading room', ja: '読書室の人' }, when: { light: 'maple' }, text: { en: 'Fell asleep on page forty. When I woke up there was a blanket on me, and a bookmark in the book.', ja: '四十ページで眠ってしまいました。起きたら、私にはひざかけが、本にはしおりが。' } },
+  { id: 'n_l_maple', by: { en: 'Someone in the reading room', ja: '読書室の人' }, when: { light: 'maple' }, text: { en: 'Fell asleep on page sixty. When I woke up there was a blanket on me, and a bookmark in the book.', ja: '六十ページで眠ってしまいました。起きたら、私にはひざかけが、本にはしおりが。' } },
   { id: 'n_l_river', by: { en: 'The tuba player', ja: 'チューバの人' }, when: { light: 'river' }, text: { en: 'Dry.', ja: '乾いています。' } },
   { id: 'n_l_snow', by: { en: 'A passenger', ja: '乗客' }, when: { light: 'snow' }, text: { en: 'I am only waiting for my train. I have been for two trains now.', ja: '電車を待っているだけです。二本前から。' } },
   { id: 'n_l_hill', by: { en: 'The observatory', ja: '天文台' }, when: { light: 'hill' }, text: { en: 'We have found something new. It is small. Please keep it quiet until Thursday.', ja: '新しいものを見つけました。小さいです。木曜までは、内緒にしてください。' } },
@@ -156,12 +156,12 @@ export const ORDER_LINES = {
     { en: 'I have a new route. Hills, dogs, one goat. {n}.', ja: '配達の道が変わりました。坂と、犬と、やぎが一頭。{n}冊。' },
   ],
   wren: [
-    { after: 4, en: 'His whole street writes back now. {n} pens.', ja: '弟の近所の人まで返事をくれまして。{n}本。' },
+    { after: 4, en: 'His whole street writes back now. {n} pens.', ja: 'トムの近所の人まで返事をくれまして。{n}本。' },
     { en: 'A pen for every pocket. {n}, if you would.', ja: 'どの上着にも一本ずつ入れておきたい。{n}本ください。' },
     { after: 4, en: 'Tom has asked me a question. I shall need {n}.', ja: 'トムに質問をされました。答えるのに{n}本いります。' },
     { en: 'I have started signing birthday cards for strangers. {n}.', ja: '知らない人の誕生日カードにも書き始めました。{n}本。' },
-    { en: 'The pen at the post office is on a chain. I felt sorry for it. {n}.', ja: '郵便局のペンは、鎖でつながれています。気の毒なので{n}本。' },
-    { after: 4, en: 'My letters are now longer than his garden. {n}.', ja: '手紙が、弟の庭より長くなってきました。{n}本ください。' },
+    { en: 'The pen at the post office is on a chain. I felt sorry for it. {n}.', ja: '郵便局のペンは、鎖でつながれています。かわいそうなので{n}本。' },
+    { after: 4, en: 'My letters are now longer than his garden. {n}.', ja: '手紙が、トムの庭より長くなってきました。{n}本ください。' },
   ],
   olga: [
     { en: 'Snow on the line. {n} blankets before departure.', ja: '線路に雪。発車までに{n}枚ほしい。' },
@@ -180,7 +180,7 @@ export const ORDER_LINES = {
     { en: 'its raining and we cant go out. {n}', ja: 'あめで そとに いけない。{n}こ' },
   ],
   abel: [
-    { en: 'My crew. {n} watches. They learned it from me.', ja: '船員に{n}個。遅刻は私から覚えたらしい。' },
+    { en: '{n} watches for my crew. They learned lateness from me.', ja: '船員に{n}個。遅刻は私から覚えたらしい。' },
     { en: '{n}, by noon. My noon.', ja: '{n}個、正午までに。私の言う正午だ。' },
     { en: 'I meant to order these last Tuesday. {n}.', ja: '先週の火曜に頼むつもりだった。{n}個。' },
     { en: 'A present for the harbormaster, and for everyone he shouts at. {n}.', ja: '港長への贈り物だ。彼に怒鳴られている全員にも。{n}個。' },
@@ -204,65 +204,79 @@ export const ORDER_LINES = {
     { en: 'I talked to a stranger about Saturn for an hour. I owe him {n}.', ja: '知らない人に、土星の話を一時間しました。おわびに{n}個。' },
   ],
 };
-// 届けたときの一言。その人の言葉と、誰でも言う言葉（ORDER_THANKS）を順に使う
+// 届けたときの一言。順番に使う
 export const REGULAR_THANKS = {
   hazel: [
     { en: 'These will last to the final page.', ja: 'これで、最後のページまで持ちます。' },
     { en: 'I smelled every one of them. Forgive me.', ja: '全部、匂いをかいでしまいました。すみません。' },
     { en: 'The reading circle says thank you. In a whisper. They are reading.', ja: '読書会のみんなが、ありがとうと。読んでいるところなので、小声で。' },
+    { en: 'I lit one on the way home. I could not wait.', ja: '帰り道で一本つけてしまいました。待ちきれなくて。' },
+    { en: 'My granddaughter has counted them. She says you are honest.', ja: '孫が数えました。正直なお店だと言っています。' },
   ],
   theo: [
     { en: 'I will read at least one page per bookmark.', ja: '一枚につき、一ページは読みます。' },
     { en: 'They smell of a field. So does page three now.', ja: '草の匂いがします。三ページ目も、草の匂いになりました。' },
     { en: 'Not one of them is creased. Look at that.', ja: 'どれも、角がぴんとしています。見てください。' },
+    { en: 'I have already lost one. No, here it is. It is in a book.', ja: 'もう一枚なくしました。いえ、ありました。本の中です。' },
+    { en: 'I will be quick. Well. I will be back.', ja: 'すぐ読みます。いえ、また来ます。' },
   ],
   bruno: [
     { en: 'Good weight.', ja: 'いい重さだ。' },
     { en: 'There is a loaf in the box. Do not argue.', ja: '箱にパンを一本入れておいた。遠慮するな。' },
     { en: 'These I will wash myself.', ja: 'これは、自分で洗う。' },
+    { en: 'Light on the arm. Heavy on the table. Right.', ja: '持つと軽い。置くと重い。これでいい。' },
+    { en: 'I had coffee in one before I left the street.', ja: '通りを出る前に、もう一杯飲んだ。' },
   ],
   ines: [
     { en: 'They fit the pocket. I walked around the block to be sure.', ja: 'ポケットに入りました。近所を一周して確かめました。' },
     { en: 'I will write that down.', ja: 'いまのも、書いておきますね。' },
     { en: 'Page one is already taken. Somebody sneezed.', ja: '一ページ目は、もう埋まりました。くしゃみの音です。' },
+    { en: 'I came by the short way. I am going back by the long one.', ja: '来るときは近道でした。帰りは遠回りをします。' },
+    { en: 'The goat has seen them. The goat approves.', ja: 'やぎにも見せました。気に入ったようです。' },
   ],
   wren: [
-    { en: 'A very good comma, all of them.', ja: 'どれも、とても良い「、」が書けます。' },
+    { en: 'A very good comma, all of them.', ja: 'どれも、とても良い「へ」が書けます。' },
     { en: 'I tried one on the receipt. The receipt is now rather moving.', ja: '受け取りで試し書きをしました。なかなか胸を打つ受け取りです。' },
     { en: 'I have written “thank you” four times. This is the best one.', ja: '「ありがとう」を四回書きました。これがいちばん良く書けた一枚です。' },
+    { en: 'My hand has stopped shaking. It may have been the old pen.', ja: '手が震えなくなりました。前のペンのせいだったのかもしれません。' },
+    { en: 'I shall start with the date. The date is always safe.', ja: 'まず日付から書きます。日付なら、間違いがありませんから。' },
   ],
   olga: [
     { en: 'We depart on time.', ja: '定刻に発車する。' },
     { en: 'Car 4 will be full by eight.', ja: '四号車は、八時には満席だ。' },
     { en: 'I tried one on my own knees. For testing.', ja: '一枚、自分のひざに掛けた。試験のためだ。' },
+    { en: 'I will announce it. Briefly.', ja: '車内放送で伝える。手短に。' },
+    { en: 'One for the driver too. He will say he is not cold.', ja: '一枚は運転士に渡す。寒くないと言うだろうが。' },
   ],
   pip: [
     { en: 'thank you. i opened them all already', ja: 'ありがとう。もう ぜんぶ あけた' },
     { en: 'one of them is a bit slower. that one is mine', ja: '一こだけ ちょっと おそい。それが わたしの' },
     { en: 'you can come to the concert. its in my room', ja: 'えんそうかい、きていいよ。わたしの へや' },
+    { en: 'i counted them. then i counted them again because it was fun', ja: 'かぞえた。たのしかったから もう一かい かぞえた' },
+    { en: 'i made you a ticket. it says 1', ja: 'きっぷ つくった。1って かいてある' },
   ],
   abel: [
     { en: 'On time. How does that feel?', ja: '時間どおりだ。どんな気分だね。' },
     { en: 'Already? I have only just arrived.', ja: 'もうできたのか。いま着いたところだ。' },
     { en: 'I set them all five minutes fast. Old habit.', ja: '全部、五分進めておいた。昔からの癖だ。' },
+    { en: 'I shall tell my crew. When they get here.', ja: '船員に知らせよう。来たら、だが。' },
+    { en: 'Half past, exactly. Of which hour, I will find out.', ja: 'ちょうど半だ。何時の半かは、これから調べる。' },
   ],
   juno: [
     { en: 'I will paint the box as well.', ja: '箱も描きます。' },
     { en: 'The red one on the left. No, more left. There.', ja: '赤は左に。いえ、もっと左。そこです。' },
     { en: 'My ceiling is green tonight.', ja: '今夜は、天井が緑です。' },
+    { en: 'I walked home with one lit. People made way.', ja: '一つ、つけたまま帰りました。みんな、道をあけてくれました。' },
+    { en: 'I have run out of wall. I will start on the door.', ja: '壁が足りなくなりました。次は、扉に描きます。' },
   ],
   nobu: [
     { en: 'I have turned them all to tonight.', ja: '全部、今夜の空に合わせました。' },
     { en: 'Forty years of this, and I still say “oh”.', ja: '四十年見ていても、まだ「おお」と言ってしまいます。' },
     { en: 'It is cloudy. I find I do not mind.', ja: '曇っています。もう、かまいません。' },
+    { en: 'I looked for our star first. I always do.', ja: 'まず、あの星を探しました。いつもそうします。' },
+    { en: 'They are very quiet company. So am I.', ja: 'とても静かな連れです。私もですが。' },
   ],
 };
-export const ORDER_THANKS = [
-  { en: 'Exactly right. Thank you.', ja: 'ぴったりです。ありがとう。' },
-  { en: 'You even wrapped them.', ja: '包んでまでくれたんですね。' },
-  { en: 'I will tell people. Quietly.', ja: 'みんなに話します。小声で。' },
-  { en: 'Worth the walk.', ja: '歩いてきたかいがありました。' },
-];
 
 // ---- 夜番の日誌（1時間以上留守にして戻るたびに、1つずつ） ----
 export const NIGHT_LOG = [
@@ -404,6 +418,7 @@ export const WISHES = {
     ],
     lit: { en: 'They put out every lamp in town. Only the dome was glowing. It was enough to find the door.', ja: '町じゅうの灯りを消しました。光っているのはドームだけ。戸口を見つけるには、十分でした。' } },
   lantern: { mark: { en: 'L', ja: '灯' }, name: { en: 'The lanterns', ja: '通りのランタン' },
+    later0: { en: 'From upstairs you can see the other towns. All dark, so far.', ja: '二階の窓から、よその町が見えます。灯りは、まだ一つもありません。' },
     later: { en: 'From upstairs you can count the lights in the other towns. {n} of 5 so far.', ja: '二階の窓から、よその町の灯りが数えられます。五つのうち、いまは{n}つ。' },
     ask: { en: 'Welcome back. The stool still wobbles. From upstairs I can see five lights. Only our street is still dark.', ja: 'おかえりなさい。椅子は、まだがたつきます。二階から、灯りが五つ見えます。暗いのは、この通りだけです。' },
     steps: [
@@ -433,7 +448,7 @@ export const FINALE = {
     olga: { en: 'One extra carriage, I said. It was four.', ja: '増やすのは一両だけと言った。四両になった。' },
     pip: { en: 'My brother wound the box by himself. Even the hard part at the end.', ja: 'おとうとが、ひとりで まきました。さいごの かたいところも。' },
     abel: { en: 'I came yesterday. That was a good evening too.', ja: '私は昨日から来ている。昨日も、良い晩だった。' },
-    juno: { en: 'I have painted this street nine times from memory. I always made the windows too small.', ja: 'この通りを、思い出しながら九回描いた。窓は、いつも小さく描きすぎていた。' },
+    juno: { en: 'I have painted this street twelve times from memory. I always made the windows too small.', ja: 'この通りを、思い出しながら十二回描きました。窓を、いつも小さく描きすぎていました。' },
     nobu: { en: 'You can see this street from the hill. It is very faint. But there it is.', ja: '丘の上から、この通りが見えます。とても小さな灯りです。けれど、あります。' },
   },
   cat: { en: '(One paw print, on the matchbox.)', ja: '（マッチ箱に、足あとが一つ。）' },

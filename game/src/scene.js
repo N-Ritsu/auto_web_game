@@ -3,6 +3,7 @@
 import { PRODUCTS, DAY_SEC, TEXT, CAT } from './data.js';
 import { REGULARS, regularOf } from './story.js';
 import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor, dayKind, wishInfo, isLit, hasKitten } from './state.js';
+import { murmur } from './murmurs.js';
 import { formatNumber as fmt } from './format.js';
 import { el, setText, setVar, setData, replay, reducedMotion } from './dom.js';
 import { t, getLang } from './i18n.js';
@@ -168,9 +169,10 @@ export function createScene(state) {
     node.style.setProperty('--lane', lane);
     node.style.zIndex = 10 + lane;
     crowd.append(node);
-    const w = { node, spot, mode, dir: 1, x: -24, speed: 66 + Math.random() * 52, slot: 0, state: 'in', wait: 0 };
+    const w = { node, spot, mode, gift, who: !gift && (mode === 'order' || known) ? reg.id : null, hold: 0, voice: known || mode === 'order' ? REGULARS.indexOf(reg) : Math.floor(Math.random() * 10), dir: 1, x: -24, speed: 66 + Math.random() * 52, slot: 0, state: 'in', wait: 0 };
     if (mode !== 'buy' || Math.random() < 0.6) { w.dir = -1; w.x = right(); }
     if (reducedMotion()) w.speed = 4000;
+    node.addEventListener('pointerdown', (e) => { if (!e.button) greet(w); });
     walkers.push(w);
     return w;
   }
@@ -196,6 +198,43 @@ export function createScene(state) {
     if (!p.unlocked || p.stock >= 1 || orderActiveFor(state, spot.def.id)) return 0;
     const cap = openCount <= 1 ? 4 : openCount <= 3 ? 2 : 1;
     return Math.min(cap, Math.floor(p.waiting + 0.001));
+  }
+
+  // ---- 通りの人の一言：押すと立ち止まって話す。ときどき、ひとりごとも ----
+  const bubble = el('div', 'murmur', el('span')); bubble.hidden = true; root.append(bubble);
+  let talker = null; let talkLeft = 0; let quiet = 25; // quiet: 次のひとりごとまでの秒
+  function say(w) {
+    const line = t(murmur(state, w.who, w.mode === 'queue' && w.state === 'wait' ? 'wait' : w.state === 'got' || w.state === 'out' ? 'got' : ''));
+    talker = w; talkLeft = 1.6 + line.length * (getLang() === 'ja' ? 0.09 : 0.045); w.hold = talkLeft; quiet = 38 + Math.random() * 20;
+    setText(bubble.firstChild, line); bubble.hidden = false; replay(bubble, 'in', 300);
+    placeBubble(true);
+  }
+  let bubbleW = 0;
+  function placeBubble(fresh) {
+    if (fresh) { bubble.style.maxWidth = `${Math.min(250, W - 20)}px`; bubbleW = bubble.offsetWidth; }
+    const x = talker.x * K; const left = Math.max(8, Math.min(W - bubbleW - 8, x - bubbleW / 2));
+    bubble.style.transform = `translate(${left.toFixed(1)}px, ${(-(56 * K + 6)).toFixed(1)}px)`;
+    setVar(bubble, '--tip', `${Math.max(12, Math.min(bubbleW - 12, x - left)).toFixed(0)}px`);
+  }
+  let onWaiting = () => {}; let onTalk = () => {};
+  function greet(w) {
+    if (w.gift) { onWaiting(); return; } // 贈り物に迷っている人は、相談を開く
+    if (w.state === 'out' && (w.x < 0 || w.x > W / K)) return;
+    replay(w.node.querySelector('.person'), 'hello', 400); say(w); onTalk(w.voice);
+    return true;
+  }
+  function talk(dt) {
+    if (talker) {
+      talkLeft -= dt;
+      if (talkLeft <= 0 || !talker.node.isConnected) { bubble.hidden = true; talker = null; } else placeBubble();
+      return;
+    }
+    quiet -= dt;
+    if (quiet > 0 || state.stats.made < 10) return;
+    quiet = 6;
+    const seen = state.order || state.gift ? W - 330 : W; // 注文の吹き出しに隠れない所の人だけ
+    const w = walkers.find((v) => !v.gift && v.mode !== 'order' && v.x * K > 50 && v.x * K < (W > 700 ? seen : W) - 50);
+    if (w) say(w);
   }
 
   let orderWalker = null;
@@ -232,9 +271,10 @@ export function createScene(state) {
       serve(orderWalker); orderWalker = null;
     }
 
-    moveCat();
+    moveCat(); talk(dt);
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
+      if (w.hold > 0) { w.hold -= dt; w.node.classList.remove('walking'); continue; } // 立ち止まって話している
       if (w.state === 'in') {
         const slot = w.mode === 'queue' ? w.spot.queue.indexOf(w) : 0;
         const target = w.mode === 'order' ? orderX() : w.spot.x + slot * 26;
@@ -336,9 +376,9 @@ export function createScene(state) {
   function reset() { for (const s of spots) { s.pending = 0; s.popSum = 0; } }
   function clear() {
     for (const w of walkers) w.node.remove();
-    walkers.length = 0; orderWalker = null; openCount = -1; W = 0;
+    walkers.length = 0; orderWalker = null; talker = null; bubble.hidden = true; openCount = -1; W = 0;
     for (const s of spots) { s.queue.length = 0; s.pending = 0; s.popSum = 0; s.open = null; s.cell.hidden = s.spot.hidden = true; }
   }
-  return { root, pill: dayPill, cat: catBtn, thankCat, lanterns, lightUp, update, slow, reset, clear, spots };
+  return { onWaiting(fn) { onWaiting = fn; }, onTalk(fn) { onTalk = fn; }, root, pill: dayPill, cat: catBtn, thankCat, lanterns, lightUp, update, slow, reset, clear, spots };
 }
 export { REGULARS };

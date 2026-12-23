@@ -152,6 +152,12 @@ const VIEWS = [
       await page.waitForTimeout(300);
       await page.locator('[data-action=cat]').click({ timeout: 5000, force: true });
       check(await page.evaluate(() => window.__game.state.stats.petted) === 1, `${name}: 猫をなでられる`);
+      // 通りの人を押すと、立ち止まって一言話す
+      await page.evaluate(() => { const w = [...document.querySelectorAll('.walker')].find((n) => { const r = n.getBoundingClientRect(); return r.left > 30 && r.right < innerWidth * 0.35; }) || document.querySelector('.walker'); w.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+      await page.waitForTimeout(350);
+      const said = await page.evaluate(() => { const b = document.querySelector('.murmur'); const r = b.getBoundingClientRect(); return [!b.hidden, b.textContent.length > 2, r.left >= 0 && r.right <= innerWidth, r.top]; });
+      check(said[0] && said[1] && said[2], `${name}: 通りの人が一言話す (${said})`);
+      await shot(page, '21-murmur');
       // 節目の光の間も、カードが見えて押せる（同じ名前のクラスが混ざって消えたことがある）
       await page.evaluate(() => { const g = window.__game.state; g.coins = 1e12; g.products.candle.crafters = 99; });
       await click(page, '[data-product=candle] [data-action=hire]');

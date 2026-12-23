@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
+import { MURMURS, murmur } from '../game/src/murmurs.js';
 import { GIFTS, GIFT_SAID, GIFT_BONUS, giftKey } from '../game/src/gifts.js';
 import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_KITTEN, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
@@ -503,6 +504,18 @@ test('贈り物の相談：注文と交代で来て、2品を包むと手帳に�
   for (const x of [...GIFT_SAID.fit, ...GIFT_SAID.other]) assert.ok(x.en && x.ja);
 });
 
+test('通りの人の一言：場面に合う言葉だけを、続けて同じにならないように', () => {
+  const s = createState(); const rng = makeRng(8); const lists = []; const walk = (x) => { if (Array.isArray(x)) lists.push(...x); else Object.values(x).forEach(walk); }; walk(MURMURS);
+  for (const x of lists) { assert.ok(x.en && x.ja); assert.ok(x.en.length <= 60 && [...x.ja].length <= 32, x.ja); }
+  assert.equal(new Set(lists.map((x) => x.ja)).size, lists.length);
+  for (const x of TOWNS) assert.ok(MURMURS.town[x.id].length >= 3); for (const r of REGULARS) assert.ok(MURMURS.regular[r.id].length >= 2);
+  let was = null;
+  for (let i = 0; i < 400; i++) { s.clock += 7; const x = murmur(s, null, ['wait', 'got', ''][i % 3], rng); assert.notEqual(x, was); was = x; assert.ok(!x.lit && !MURMURS.town.hill.includes(x)); }
+  for (let i = 0; i < 20; i++) assert.ok(MURMURS.regular.pip.includes(murmur(s, 'pip', '', rng)));
+  s.wishes.lantern = { stage: 3, got: {}, half: true, lit: true };
+  for (let i = 0; i < 200; i++) assert.ok(!murmur(s, null, '', rng).dark);
+});
+
 test('控えの文字：書き出して読み込むと同じ店。途中で切れたものは読まない', () => {
   const s = rich(1234); s.guests.hazel1 = 5; s.town = 'maple'; s.moves = 2; s.nights = 3;
   const code = S.toCode(s); const back = S.fromCode(`  ${code.slice(0, 40)}\n${code.slice(40)} `);
@@ -549,7 +562,7 @@ test('同梱の字体に、使っている字がすべて入っている（足�
   const have = new Set(readFileSync(new URL('../game/fonts/chars.txt', import.meta.url), 'utf8'));
   const dir = new URL('../game/src/', import.meta.url);
   const missing = new Set();
-  for (const f of ['data.js', 'story.js', 'gifts.js', 'format.js']) for (const c of readFileSync(new URL(f, dir), 'utf8')) if (c > ' ' && !have.has(c)) missing.add(c);
+  for (const f of ['data.js', 'story.js', 'gifts.js', 'murmurs.js', 'format.js']) for (const c of readFileSync(new URL(f, dir), 'utf8')) if (c > ' ' && !have.has(c)) missing.add(c);
   assert.equal([...missing].join(''), '');
   assert.ok(readdirSync(dir).length > 5);
 });

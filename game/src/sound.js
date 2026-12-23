@@ -82,6 +82,8 @@ export function createSound(settings) {
     move: () => [0, 2, 4, 5, 7, 9, 10, 12, 14, 15].forEach((n, k) => pluck(freq(n), { at: k * 0.16, gain: 0.13, decay: 1.8 })),
     light: (i = 0) => { pluck(freq(5 + i), { gain: 0.13, decay: 1.8, bright: 0.2 }); pluck(freq(8 + i), { at: 0.14, gain: 0.09, decay: 2, bright: 0.2 }); },
     cat: () => [12, 14, 17].forEach((n, k) => pluck(freq(n), { at: k * 0.07, gain: 0.08, decay: 0.6, bright: 0.15 })),
+    // 話し声の代わりの、短い3音。人ごとに高さが違う
+    talk: (i = 0) => [0, 1, 2].forEach((k) => pluck(freq(5 + (i % 6) + Math.floor(Math.random() * 3)), { at: k * 0.075, gain: 0.07, decay: 0.13, bright: 0.1 })),
     no: () => knock({ gain: 0.16, f: 110 }),
     tab: () => knock({ gain: 0.1, f: 260 }),
   };

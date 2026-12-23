@@ -63,6 +63,8 @@ export function createUI(root, app) {
     el('div', 'o-body', oName, oLine, el('div', 'o-foot', oTile, oPay.root, el('div', 'o-prog', el('div', 'bar', oFill), oCount), oBtn)));
   order.hidden = true;
   // 贈り物の相談（注文と同じ場所に、交代で来る）
+  scene.onTalk((voice) => sound.play('talk', voice));
+  scene.onWaiting(() => { if (state.gift) askGift(); });
   function askGift() {
     sound.play('tab');
     openWrap(state, { sheet, sound, person: person('var(--guest)'), onDone(r) {

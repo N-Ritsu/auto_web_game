@@ -239,6 +239,12 @@ button:disabled { cursor: default; }
 .person b { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); font-size: 10px; font-weight: 900; line-height: 12px; min-width: 13px; padding: 0 2px; text-align: center; border-radius: 4px; background: #fffaf2; color: var(--ink); }
 .crowd { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .walker { position: absolute; left: -14px; bottom: calc(14px - var(--lane) * 5px); }
+.walker { pointer-events: auto; cursor: pointer; touch-action: manipulation; }
+.walker::before { content: ""; position: absolute; inset: -14px -7px -8px; } /* 指でも押せる広さ */
+.walker .person.hello { animation: joy 0.4s var(--spring); }
+.murmur { position: absolute; z-index: 8; left: 0; bottom: 0; width: max-content; padding: 6px 11px; border-radius: 12px; background: var(--panel); color: var(--ink); font-size: 12.5px; line-height: 1.45; box-shadow: 0 2px 0 rgba(59, 47, 40, 0.12), 0 5px 14px rgba(59, 47, 40, 0.16); pointer-events: none; }
+.murmur::after { content: ""; position: absolute; left: var(--tip, 50%); bottom: -4px; width: 10px; height: 10px; margin-left: -5px; border-radius: 2px; rotate: 45deg; background: var(--panel); }
+.murmur span { position: relative; z-index: 1; } .murmur.in span { animation: fade 0.25s; }
 .walker .person { transition: transform 0.2s; }
 .walker.walking .person { animation: step 0.36s ease-in-out infinite; }
 @keyframes step { 0%, 100% { transform: rotate(-4deg); } 50% { transform: translateY(-4px) rotate(4deg); } }

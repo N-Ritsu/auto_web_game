@@ -3,6 +3,7 @@
 
 export const SAVE_KEY = 'tiny-shop-save-v1';
 export const SETTINGS_KEY = 'tiny-shop-settings-v1';
+export const OPEN_KEY = 'tiny-shop-open-v1'; // 最後に店を開いた画面の印
 export const OFFLINE_CAP_SEC = 8 * 60 * 60; // 留守中に職人が続けてくれる時間（形見の品で延びる）
 
 // ---- 商品 ----
@@ -404,6 +405,9 @@ export const TEXT = {
   eraseYes: { en: 'Erase and start over', ja: '消して最初から' },
   cancel: { en: 'Cancel', ja: 'やめる' },
   close: { en: 'Close', ja: '閉じる' },
+  resting: { en: 'The shop is open in another window', ja: '店は、別の画面で開いています' },
+  restingBody: { en: 'This window is resting, so the two sets of books do not get mixed up.', ja: '帳簿が混ざらないように、こちらは休んでいます。' },
+  restingOpen: { en: 'Open it here instead', ja: 'こちらで開く' },
   on: { en: 'On', ja: 'オン' },
   off: { en: 'Off', ja: 'オフ' },
 };

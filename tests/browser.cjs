@@ -58,7 +58,7 @@ const LATE_SAVE = {
 // 宣伝用：灯台に灯りがついた夜の港。注文や知らせが重ならないようにしてある
 const lamp = (lit) => ({ stage: 3, got: {}, half: true, lit });
 const COVER_SAVE = {
-  ...PROMO_SAVE, town: 'harbor', moves: 6, ties: 240, tiesSpent: 240, coins: 48.2e9, runEarned: 2.4e12, totalEarned: 9e15, clock: 240 * 5 + 206, orderIn: 1e6, catIn: 1e6, front: 'mug', frontDay: 6, nights: 14,
+  ...PROMO_SAVE, town: 'harbor', moves: 6, ties: 240, tiesSpent: 240, coins: 48.2e9, runEarned: 2.4e12, totalEarned: 9e15, clock: 240 * 5 + 226, orderIn: 1e6, catIn: 1e6, front: 'mug', frontDay: 6, nights: 14,
   shops: ['lantern', 'maple', 'river', 'snow', 'hill'].map((town, i) => ({ town, day: 1 + i })),
   wishes: { harbor: { ...lamp(true), stage: 8 }, maple: lamp(true), river: lamp(true), snow: lamp(true), hill: lamp(true), lantern: lamp(true) },
   products: Object.fromEntries(['candle', 'bookmark', 'mug', 'notebook', 'pen', 'blanket', 'tunebox', 'watch'].map((id, i) => [id, { unlocked: true, crafters: 118 - i * 13, stock: 9000 / 2 ** i, waiting: 0, sold: 4e6 / 3 ** i, fans: 4e6 / 3 ** i }])),
@@ -105,7 +105,9 @@ const VIEWS = [
   });
 
   try {
-    for (const [name, viewport, locale] of VIEWS) {
+    // npm run browser -- mobile のように書くと、その画面だけ（none なら画面ごとの確認を飛ばす）
+    const only = process.argv[2];
+    for (const [name, viewport, locale] of VIEWS.filter((v) => !only || v[0] === only)) {
       const shot = (page, n) => page.screenshot({ path: path.join(outDir, `${name}-${n}.png`) });
       const noProblem = async (page, where) => { const p = await layoutProblems(page); check(!p.length, `${name}: ${where}の表示が崩れていない${p.length ? '\n  ' + p.join('\n  ') : ''}`); };
       const click = (page, sel) => page.locator(sel).first().click({ timeout: 5000 });
@@ -273,6 +275,32 @@ const VIEWS = [
       await click(page, '[data-action=welcome-close]');
       check(await page.locator('dialog').count() === 0, `${name}: おかえりの画面を閉じられる`);
       await page.close();
+    }
+
+    // 7. 同じ店を2つの画面で開く：古いほうは休み、新しいほうのセーブを上書きしない
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, locale: 'ja-JP' });
+      const seed = JSON.stringify({ ...PROMO_SAVE, savedAt: Date.now() });
+      const [a, b] = [await ctx.newPage(), await ctx.newPage()];
+      for (const p of [a, b]) p.on('pageerror', (e) => errors.push(`2画面: ${e.message}`));
+      await a.addInitScript((s) => { if (!localStorage.getItem('tiny-shop-save-v1')) localStorage.setItem('tiny-shop-save-v1', s); }, seed);
+      await a.goto(url); await a.waitForSelector('[data-testid=coins]');
+      await b.goto(url); await b.waitForSelector('[data-testid=coins]');
+      await a.waitForSelector('[data-action=reopen]', { timeout: 5000 });
+      await a.keyboard.press('Escape'); await a.keyboard.press('Escape');
+      await a.waitForTimeout(200);
+      check(await a.locator('[data-action=reopen]').isVisible(), '2画面: 古いほうは休み、Esc でも閉じない');
+      await a.screenshot({ path: path.join(outDir, 'desktop-16-resting.png') });
+      await b.evaluate(() => { window.__game.state.moves = 3; window.__game.save(); });
+      await a.evaluate(() => { window.__game.save(); });
+      check(await a.evaluate(() => JSON.parse(localStorage.getItem('tiny-shop-save-v1')).moves) === 3, '2画面: 休んでいる画面は、セーブを上書きしない');
+      await a.locator('[data-action=reopen]').click();
+      await b.waitForSelector('[data-action=reopen]', { timeout: 5000 });
+      check(await a.evaluate(() => window.__game.state.moves) === 3, '2画面: こちらで開くと、続きから始まる');
+      // 「おかえり」を閉じないまま、また留守にしても、画面は1枚のまま
+      await a.evaluate(() => { const u = window.__game.ui; const o = () => ({ earned: 100, sales: { mug: 2 }, seconds: 90, wish: null }); u.showWelcome(o(), 90); u.showWelcome(o(), 90); });
+      check(await a.locator('dialog').count() === 1 && (await a.locator('.big-earn').textContent()) === '+200', '「おかえり」は重ならず、1枚にまとまる');
+      await ctx.close();
     }
 
     // 宣伝用のメイン画像

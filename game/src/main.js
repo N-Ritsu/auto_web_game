@@ -1,5 +1,5 @@
 // 起動・ループ・セーブ
-import { SAVE_KEY, SETTINGS_KEY } from './data.js';
+import { SAVE_KEY, SETTINGS_KEY, OPEN_KEY } from './data.js';
 import { createState, deserialize, serialize, tick, advance, writeNight, collectGuests, incomePerSec, phaseAt } from './state.js';
 import { createUI } from './ui.js';
 import { createSound } from './sound.js';
@@ -18,7 +18,11 @@ setLang(settings.lang);
 const raw = store.get(SAVE_KEY);
 const state = raw ? deserialize(raw) : createState();
 let last = Date.now(); // ここまでの時間は state に反映済み
-const save = () => store.set(SAVE_KEY, serialize(state, last));
+// 同じ店を2つの画面で開くと、古いほうが新しいほうのセーブを上書きしてしまう。後から開いた画面だけが店を続ける
+const me = `${Date.now()}-${Math.random()}`;
+let resting = false;
+store.set(OPEN_KEY, me);
+const save = () => { if (!resting) store.set(SAVE_KEY, serialize(state, last)); };
 const sound = createSound(settings);
 
 const app = {
@@ -52,6 +56,7 @@ catchUp((Date.now() - state.savedAt) / 1000);
 
 let slowAt = 0;
 function frame() {
+  if (resting) return;
   const now = Date.now();
   const gap = (now - last) / 1000;
   last = now;
@@ -76,6 +81,14 @@ requestAnimationFrame(frame);
 setInterval(save, 5000);
 addEventListener('visibilitychange', () => { if (document.hidden) save(); });
 addEventListener('pagehide', save);
+addEventListener('storage', (e) => {
+  if (e.key !== OPEN_KEY || !e.newValue || e.newValue === me || resting) return;
+  resting = true;
+  sound.rest();
+  ui.showResting(() => location.reload());
+});
+// 「戻る」で前の画面がそのまま現れたとき、その間に別の画面で進んでいたら読み直す
+addEventListener('pageshow', (e) => { if (e.persisted && ![null, me].includes(store.get(OPEN_KEY))) { resting = true; location.reload(); } });
 
 // テストやデバッグ用（ゲームの動作には使わない）
 window.__game = { state, save, app, get ui() { return ui; } };

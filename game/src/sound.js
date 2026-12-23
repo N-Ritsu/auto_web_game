@@ -6,11 +6,12 @@ const freq = (i, base = 261.63) => base * 2 ** ((NOTE[((i % 5) + 5) % 5] + 12 * 
 const loud = (v) => Math.max(0, Math.min(1, Number(v) || 0)) ** 1.6; // つまみの位置（0〜1）を、耳の感じ方に合わせる
 
 export function createSound(settings) {
-  let ctx = null; let fx; let music; let echo; let timer = 0; let phase = 'morning'; let town = 'lantern'; let step = 0; let nextAt = 0;
+  let ctx = null; let fx; let music; let echo; let timer = 0; let phase = 'morning'; let town = 'lantern'; let step = 0; let nextAt = 0; let resting = false;
   const last = {};
 
   function start() {
-    if (ctx) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {}); return; }
+    if (resting) return;
+    if (ctx) { if (ctx.state !== 'running' && !document.hidden) ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     try { ctx = new AC(); } catch { return; }
@@ -143,9 +144,10 @@ export function createSound(settings) {
   }
 
   document.addEventListener('visibilitychange', () => {
-    if (!ctx) return;
+    if (!ctx || resting) return;
     if (document.hidden) ctx.suspend().catch(() => {}); else ctx.resume().catch(() => {});
   });
   for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, start, { capture: true });
-  return { play, apply, setPlace: (p, x) => { phase = p; town = x; }, get ready() { return ctx?.state === 'running'; } };
+  const rest = () => { resting = true; ctx?.suspend().catch(() => {}); };
+  return { play, apply, rest, setPlace: (p, x) => { phase = p; town = x; }, get ready() { return ctx?.state === 'running'; } };
 }

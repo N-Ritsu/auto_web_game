@@ -501,16 +501,23 @@ export function createUI(root, app) {
   }
 
   // ---- 重ねて出す画面 ----
-  function sheet(title, children, cls = '') {
+  function sheet(title, children, cls = '', locked = false) {
     const d = el('dialog', `sheet ${cls}`, el('h2', null, title), ...children.filter(Boolean));
     document.body.append(d);
     const close = () => { if (!d.isConnected) return; d.close(); d.remove(); };
-    d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-    d.addEventListener('click', (e) => { if (e.target === d) close(); });
+    d.addEventListener('cancel', (e) => { e.preventDefault(); if (!locked) close(); });
+    d.addEventListener('click', (e) => { if (e.target === d && !locked) close(); });
+    if (locked) d.addEventListener('close', () => { if (d.isConnected) d.showModal(); }); // Esc を続けて押すと閉じるブラウザがある
     d.showModal();
     return close;
   }
+  let unseen = null; // まだ閉じていない「おかえり」。続けて留守にしたら、重ねずに足す
   function showWelcome(out, away) {
+    if (unseen?.open()) {
+      const was = unseen; was.close();
+      for (const id in was.out.sales) out.sales[id] = (out.sales[id] || 0) + was.out.sales[id];
+      out.earned += was.out.earned; out.seconds += was.out.seconds; out.wish ||= was.out.wish; out.night ||= was.out.night; away += was.away;
+    }
     const top = PRODUCTS.filter((p) => out.sales[p.id]).sort((a, b) => out.sales[b.id] * S.sellPrice(state, b.id) - out.sales[a.id] * S.sellPrice(state, a.id)).slice(0, 3);
     const btn = el('button', 'btn primary wide', t(TEXT.thanks)); btn.dataset.action = 'welcome-close';
     const capped = away > out.seconds + 1;
@@ -522,8 +529,15 @@ export function createUI(root, app) {
       out.night ? el('div', 'nightlog', el('div', 'eyebrow', t(TEXT.nightN, { n: out.night })), el('p', null, t(NIGHT_LOG[out.night - 1]))) : null,
       out.wish ? el('p', 'note center', t(TEXT.wishAway, { x: t(WISHES[out.wish.town].steps[Math.min(3, out.wish.stage) - 1].done) })) : null,
       btn], 'welcome');
+    unseen = { out, away, close, open: () => btn.isConnected };
     btn.addEventListener('click', () => { close(); sound.play('sale'); });
     btn.focus();
+  }
+  function showResting(reopen) {
+    document.querySelectorAll('dialog').forEach((d) => { d.close(); d.remove(); });
+    const btn = el('button', 'btn primary wide', t(TEXT.restingOpen)); btn.dataset.action = 'reopen';
+    sheet(t(TEXT.resting), [el('p', null, t(TEXT.restingBody)), btn], 'welcome', true);
+    btn.addEventListener('click', reopen); btn.focus();
   }
   function showSettings() {
     sound.play('tab');
@@ -771,7 +785,7 @@ export function createUI(root, app) {
 
   render();
   return {
-    render, frame, wrote, showWelcome, scene,
+    render, frame, wrote, showWelcome, showResting, scene,
     destroy() { alive = false; timers.forEach(clearTimeout); removeEventListener('keydown', onKey); document.querySelectorAll('.pop').forEach((n) => n.remove()); },
   };
 }

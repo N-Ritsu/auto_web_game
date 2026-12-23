@@ -1,11 +1,13 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
-import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, DAY_FAVOR, CAT, TIE_BONUS, GUEST_BONUS, MILESTONES } from './data.js';
-import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES } from './story.js';
+import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE_BONUS, MILESTONES, LIGHTS, WISH, HOME } from './data.js';
+import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, WISHES } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
 import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
 import { t, getLang } from './i18n.js';
 import { createScene, person } from './scene.js';
+import { createMap } from './map.js';
+import { playFinale } from './finale.js';
 
 const defOf = (id) => S.productDef(id);
 const nameOf = (id) => t(defOf(id).name);
@@ -60,6 +62,80 @@ export function createUI(root, app) {
   order.hidden = true;
   oBtn.addEventListener('click', () => { if (S.acceptOrder(state)) { sound.play('buy'); render(); } });
 
+  // ---- 町の願い ----
+  const wTile = el('div', 'w-tile', el('i')); const wEye = el('div', 'eyebrow'); const wLine = el('div', 'w-line'); const wGives = el('div', 'eff');
+  const wItems = el('div', 'w-items');
+  const wBtn = el('button', 'btn primary'); wBtn.dataset.action = 'wish';
+  const wSwitch = el('button', 'switch mini', el('i')); wSwitch.setAttribute('role', 'switch'); wSwitch.dataset.action = 'wish-half'; wSwitch.setAttribute('aria-label', t(TEXT.wishHalf));
+  const wHalf = el('label', 'w-half', wSwitch, el('span', null, t(TEXT.wishHalf))); wHalf.title = t(TEXT.wishHalfTip);
+  const wish = el('article', 'card wish', wTile, el('div', 'w-body', wEye, wLine, wGives, wItems), el('div', 'w-side', wHalf, wBtn));
+  wish.hidden = true;
+  let wishKey = ''; let wishBars = [];
+  const landmark = (town) => t(WISHES[town].name);
+  const lightText = (town) => {
+    const base = state.ideas.music ? 3 : 2; const lit = S.isLit(state, 'river') ? 1 : 0;
+    return t(LIGHTS[town].desc, { a: base, b: base + 1, lit });
+  };
+  wSwitch.addEventListener('click', () => { S.toggleWishHalf(state); sound.play('tab'); render(); });
+  wBtn.addEventListener('click', () => {
+    if (S.acceptWish(state)) { sound.play('order'); replay(wish, 'glow', 1200); render(); return; }
+    const town = S.lightUp(state);
+    if (!town) return;
+    app.save(); hush = true; noticeQueue.length = 0; notices.replaceChildren(); showing = false;
+    if (town === HOME) { scene.lightUp(); render(); timers.push(setTimeout(() => playFinale(state, sound, () => { hush = false; pump(); scene.lanterns(60); render(); }), 1800)); return; }
+    // 通りが暗くなり、灯りがつくのを見てもらってから、ごほうびを伝える
+    sound.play('move'); scene.lightUp(); render();
+    timers.push(setTimeout(() => showLit(town), 3400));
+  });
+  function showLit(town) {
+    const ok = el('button', 'btn primary wide', t(TEXT.thanks)); ok.dataset.action = 'lit-close';
+    const close = sheet(t(TEXT.wishLit, { name: landmark(town) }), [
+      el('p', 'lit-story', t(WISHES[town].lit)),
+      el('div', 'lit-gift', el('i', 'm-lamp'), el('span', null, lightText(town))), ok], 'lit');
+    ok.addEventListener('click', () => { close(); sound.play('buy'); });
+    ok.focus(); hush = false; timers.push(setTimeout(pump, 1200));
+  }
+  function renderWish() {
+    const w = S.wishInfo(state); const def = WISHES[w.town];
+    wish.hidden = w.phase === 'none' || w.phase === 'lit';
+    if (wish.hidden) { wishKey = ''; return; }
+    const extra = w.stage >= 3 && w.phase === 'work'; const lights = S.litTowns(state).length;
+    const key = [w.town, w.phase, w.stage, lights, w.phase === 'work' && w.items.map((x) => state.products[x.id].unlocked)].join();
+    if (key !== wishKey) {
+      const fresh = wishKey === ''; wishKey = key;
+      setData(wish, 'phase', w.phase); setData(wish, 'stage', w.stage);
+      const town = townOf(w.town);
+      setText(wEye, w.phase === 'work' ? (extra ? town : t(TEXT.wishStep, { name: landmark(w.town), n: w.stage + 1 })) : t(TEXT.wishOf, { town }));
+      setText(wLine, w.phase === 'later' ? t(def.later, { n: lights }) : w.phase === 'ask' ? t(def.ask) : w.phase === 'ready' ? t(def.steps[2].done) : t(extra ? TEXT.wishExtra : def.steps[w.stage].name));
+      setText(wGives, w.phase === 'ask' ? t(TEXT.wishGives, { x: lightText(w.town) }) : extra ? t(TEXT.wishExtraLine, { p: Math.round(WISH.extraBonus * 100) }) : '');
+      wBtn.hidden = !['ask', 'ready'].includes(w.phase); setText(wBtn, t(w.phase === 'ready' ? TEXT.wishLight : TEXT.wishTake));
+      wHalf.hidden = w.phase !== 'work';
+      wishBars = (w.items || []).map((x) => {
+        const p = defOf(x.id); const fill = el('i'); const n = el('span', 'w-n'); const open = state.products[x.id].unlocked;
+        const node = el('div', `w-item${open ? '' : ' closed'}`, mark(t(p.mark), p.color, 'tiny'), el('div', null, n, el('div', 'bar', fill)));
+        node.style.setProperty('--c', p.color); node.title = open ? t(p.name) : `${t(p.name)}: ${t(TEXT.wishClosed)}`;
+        return { node, fill, n };
+      });
+      wItems.replaceChildren(...wishBars.map((x) => x.node));
+      if (!fresh) replay(wish, 'arrive', 700);
+    }
+    if (w.phase !== 'work') return;
+    wSwitch.setAttribute('aria-checked', String(w.half));
+    w.items.forEach((x, i) => {
+      const b = wishBars[i];
+      setText(b.n, x.got >= x.need ? `✓ ${fmt(x.need)}` : `${fmt(Math.floor(x.got))} / ${fmt(x.need)}`);
+      setVar(b.fill, 'width', `${((x.got / x.need) * 100).toFixed(1)}%`);
+      b.node.classList.toggle('done', x.got >= x.need);
+    });
+  }
+  function stageDone(r) {
+    const town = townOf(r.town); const def = WISHES[r.town]; const icon = mark(t(def.mark), null, 'small night');
+    if (r.stage > 3) { scene.lanterns(12); sound.play('open'); notice(icon, t(TEXT.wishExtraDone, { town, p: Math.round(WISH.extraBonus * 100) })); return; }
+    sound.play('open'); scene.lanterns(6);
+    // 3段階目の言葉は、カードに残る
+    if (r.stage < 3) notice(icon, t(TEXT.wishDone, { name: landmark(r.town), step: t(def.steps[r.stage - 1].name) }), t(def.steps[r.stage - 1].done));
+  }
+
   // ---- 商品 ----
   const amounts = [1, 10, 'max']; let amount = 1;
   const amountBtns = amounts.map((a) => {
@@ -79,7 +155,7 @@ export function createUI(root, app) {
     const heart = el('span', 'heart');
     const price = cost('price');
     const stockFill = el('i'); const stock = el('span', 'stock-n');
-    const status = el('span', 'status');
+    const status = el('span', 'status'); const tag = el('span', 'to-town', t(TEXT.wishTag)); tag.title = t(TEXT.wishHalfTip);
     const starN = el('span'); const starFill = el('i');
     const star = el('span', 'star', starN, el('span', 'starbar', starFill));
     const hCost = cost(); const hLabel = el('span', 'h-label'); const hFill = el('i'); const hNote = el('span', 'h-note');
@@ -87,7 +163,7 @@ export function createUI(root, app) {
     card.append(make, el('div', 'info',
       el('div', 'row', el('span', 'name', t(def.name)), heart, price.root),
       el('div', 'row', el('div', 'bar stock', stockFill), stock),
-      el('div', 'row', status, star)), hire);
+      el('div', 'row', status, tag, star)), hire);
     pressable(make, (held) => doMake(i, held), { every: 130 });
     pressable(hire, () => {
       const n = amount === 'max' ? Math.max(1, S.maxHire(state, def.id)) : amount;
@@ -106,7 +182,7 @@ export function createUI(root, app) {
       return amount !== 'max';
     });
     list.append(card);
-    return { def, card, make, fill, badge, heart, price, stockFill, stock, status, star, starN, starFill, hire, hLabel, hCost, hFill, hNote, stars: S.starInfo(state, def.id).stars };
+    return { def, card, make, fill, badge, heart, price, stockFill, stock, status, tag, star, starN, starFill, hire, hLabel, hCost, hFill, hNote, stars: S.starInfo(state, def.id).stars };
   });
 
   function doMake(i, held) {
@@ -136,7 +212,7 @@ export function createUI(root, app) {
     replay(card, 'arrive', 900);
     card.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
-  list.append(next);
+  list.append(next); list.prepend(wish);
 
   // ---- 右のパネル：店づくり ----
   const ups = UPGRADES.map((def) => {
@@ -156,7 +232,8 @@ export function createUI(root, app) {
     if (def.product) return t(TEXT.effPrice, { name: nameOf(def.product), n: def.mult });
     if (def.hands) return t(TEXT.effHands, { n: Math.round(def.hands * 100) });
     if (def.orderMult) return t(TEXT.effOrder, { n: def.orderMult });
-    return t({ lanterns: TEXT.effNight, music: TEXT.effEvening, cellar: TEXT.effShelf }[def.id]);
+    const ev = S.isLit(state, 'river') ? 3 : 2;
+    return t({ lanterns: TEXT.effNight, music: TEXT.effEvening, cellar: TEXT.effShelf }[def.id], { a: ev, b: ev + 1 });
   }
   function renderIdeas() {
     const show = S.visibleIdeas(state).slice(0, 8);
@@ -187,11 +264,11 @@ export function createUI(root, app) {
   let bookKey = '';
   const unread = new Set();
   function renderBook() {
-    const key = Object.keys(state.guests).length + ':' + PRODUCTS.filter((p) => state.products[p.id].unlocked).length + ':' + state.moves;
+    const key = Object.keys(state.guests).length + ':' + PRODUCTS.filter((p) => state.products[p.id].unlocked).length + ':' + state.moves + ':' + S.guestBonus(state);
     if (key === bookKey) return;
     bookKey = key;
     const have = Object.keys(state.guests).length;
-    setText(bookSum, t(TEXT.bookSum, { a: have, b: GUESTBOOK.length, p: Math.round(GUEST_BONUS * 100) }));
+    setText(bookSum, t(TEXT.bookSum, { a: have, b: GUESTBOOK.length, p: Math.round(S.guestBonus(state) * 100) }));
     const pages = [];
     pages.push(el('h2', null, t(TEXT.bookRegulars)));
     for (const r of REGULARS) {
@@ -226,7 +303,10 @@ export function createUI(root, app) {
 
   // ---- のれん分け ----
   const mGain = el('div', 'gain-n'); const mNext = el('p', 'quiet'); const mFill = el('i');
-  const mTown = el('div', 'name'); const mTownNote = el('p', 'note'); const mLoves = el('div', 'eff');
+  const mEye = el('div', 'eyebrow'); const mTown = el('div', 'name'); const mTownNote = el('p', 'note'); const mLoves = el('div', 'eff'); const mWish = el('div', 't-wish');
+  let picked = null; // 地図で選んだ町
+  const map = createMap(state, (id) => { picked = id; sound.play('tab'); render(); });
+  const goal = () => (picked && S.canVisit(state, picked) ? picked : S.nextTown(state));
   const mBtn = el('button', 'btn primary wide', t(TEXT.moveBtn)); mBtn.dataset.action = 'move';
   mBtn.addEventListener('click', confirmMove);
   const mHave = el('span', 'lv');
@@ -238,10 +318,11 @@ export function createUI(root, app) {
     return { def, row, lv, c };
   });
   const keepBox = el('div', null, el('div', 'h-row', el('h2', null, t(TEXT.keepsakes)), mHave), el('div', 'items', ...keeps.map((k) => k.row)));
-  const movePanel = el('div', 'panel-body move',
+  const mBody = el('p', 'body', t(TEXT.moveBody));
+  const movePanel = el('div', 'panel-body move', map.root,
+    el('div', 'townbox', mEye, mTown, mTownNote, mLoves, mWish),
     el('div', 'gain', el('div', 'desc', t(TEXT.tiesNow)), mGain, el('div', 'bar', mFill), mNext),
-    el('div', 'townbox', el('div', 'eyebrow', t(TEXT.nextTown)), mTown, mTownNote, mLoves),
-    el('p', 'body', t(TEXT.moveBody)), mBtn,
+    mBody, mBtn,
     el('p', 'quiet', t(TEXT.tiesNote, { p: Math.round(TIE_BONUS * 100) })), keepBox);
 
   const shopList = el('div', 'pages');
@@ -271,14 +352,18 @@ export function createUI(root, app) {
     const from = S.earnedForTies(gain); const to = S.earnedForTies(gain + 1);
     setText(mNext, t(gain ? TEXT.tiesNext : TEXT.tiesFirst, { n: fmt(Math.max(0, to - state.runEarned)) }));
     setVar(mFill, 'width', `${Math.min(100, ((state.runEarned - from) / (to - from)) * 100).toFixed(1)}%`);
-    const town = TOWNS[(state.moves + 1) % TOWNS.length];
+    const show = picked || S.nextTown(state); const town = TOWNS.find((x) => x.id === show);
+    map.update(show);
+    setText(mEye, t(show === state.town ? TEXT.here : TEXT.goHere));
     setText(mTown, t(town.name)); setText(mTownNote, t(town.note));
     setText(mLoves, !town.fav.length ? t(TEXT.noLoves) : t(TEXT.loves, { list: town.fav.map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: TOWN_FAVOR }));
-    mBtn.disabled = gain < 1;
+    const w = state.wishes[show]; const lit = S.isLit(state, show);
+    mWish.hidden = !w && !(S.visited(state, show) && show !== HOME);
+    mWish.classList.toggle('lit', lit);
+    setText(mWish, lit ? `${lightText(show)}${w.stage > 3 ? `\n${t(TEXT.extraN, { n: w.stage - 3, p: Math.round((w.stage - 3) * WISH.extraBonus * 100) })}` : ''}` : t(TEXT.wishStill, { name: landmark(show) }));
+    mBtn.disabled = gain < 1 || show === state.town;
+    mBody.hidden = state.moves > 0;
     keepBox.hidden = !state.ties;
-    // 2軒目からは、形見の品を先に見せる
-    if (state.moves && movePanel.firstChild !== keepBox) movePanel.prepend(keepBox);
-    else if (!state.moves && keepBox.nextSibling !== oldBox) oldBox.before(keepBox);
     setText(mHave, t(TEXT.tiesHave, { n: S.tiesLeft(state) }));
     for (const k of keeps) {
       const lv = state.keepsakes[k.def.id]; const full = lv >= k.def.max; const c = S.keepsakeCost(state, k.def.id);
@@ -290,7 +375,7 @@ export function createUI(root, app) {
 
   function confirmMove() {
     const gain = S.tiesOnMove(state); if (gain < 1) return;
-    const town = TOWNS[(state.moves + 1) % TOWNS.length];
+    const to = goal(); const town = TOWNS.find((x) => x.id === to);
     const yes = el('button', 'btn primary', t(TEXT.moveBtn)); yes.dataset.action = 'move-yes';
     const no = el('button', 'btn', t(TEXT.notYet));
     const close = sheet(t(TEXT.moveConfirm, { town: t(town.name) }), [el('p', 'note', t(town.note)), el('p', null, t(TEXT.moveGain, { n: gain })), el('div', 'sheet-actions', no, yes)]);
@@ -301,9 +386,10 @@ export function createUI(root, app) {
       const veil = el('div', 'veil', el('div', null, el('div', 'eyebrow', t(TEXT.nextTown)), el('strong', null, t(town.name)), el('p', null, t(town.note))));
       document.body.append(veil);
       setTimeout(() => {
-        S.moveTown(state); amount = 1; scene.clear(); app.save();
+        S.moveTown(state, to); picked = null; amount = 1; scene.clear(); app.save();
         cards.forEach((c) => { c.stars = 0; });
         openTab(state.ties ? 'move' : 'goods'); render();
+        keepBox.scrollIntoView({ block: 'start' }); // 着いたら、まず形見の品を選ぶ
       }, 900);
       setTimeout(() => veil.classList.add('out'), 2900);
       setTimeout(() => { veil.remove(); scene.lanterns(state.moves === 1 ? 30 : 14); }, 3500);
@@ -328,7 +414,7 @@ export function createUI(root, app) {
     const shown = id === 'goods' ? 'shop' : id;
     for (const k in panels) panels[k].hidden = k !== shown;
     for (const x of tabs) { x.b.classList.toggle('on', x.id === id); x.b.classList.toggle('on-wide', x.id === shown); }
-    panel.scrollTop = 0;
+    panel.scrollTop = 0; picked = null;
   }
 
   const left = el('div', 'left', el('div', 'stage', scene.root, scene.pill, scene.cat, hint, order), amountBar, list);
@@ -341,12 +427,13 @@ export function createUI(root, app) {
     if (noticeQueue.length > 4) noticeQueue.splice(1, 1);
     noticeQueue.push({ icon, text, sub, onClick }); pump();
   }
+  let hush = false; // 灯りをつける間は、知らせを出さない
   function pump() {
-    if (showing || !noticeQueue.length || !alive) return;
+    if (hush || showing || !noticeQueue.length || !alive) return;
     showing = true;
     const { icon, text, sub, onClick } = noticeQueue.shift();
     const n = el(onClick ? 'button' : 'div', 'notice', icon, el('div', null, el('div', 'n-title', text), sub ? el('div', 'n-sub', sub) : null));
-    const bye = () => { if (!n.isConnected) return; n.classList.add('out'); setTimeout(() => { n.remove(); showing = false; pump(); }, 260); };
+    const bye = () => { if (!n.isConnected || n.classList.contains('out')) return; n.classList.add('out'); setTimeout(() => { if (!n.isConnected) return; n.remove(); showing = false; pump(); }, 260); };
     if (onClick) n.addEventListener('click', () => { onClick(); bye(); });
     notices.append(n);
     timers.push(setTimeout(bye, sub ? 5600 : 2600));
@@ -376,7 +463,7 @@ export function createUI(root, app) {
 
   // ---- 重ねて出す画面 ----
   function sheet(title, children, cls = '') {
-    const d = el('dialog', `sheet ${cls}`, el('h2', null, title), ...children);
+    const d = el('dialog', `sheet ${cls}`, el('h2', null, title), ...children.filter(Boolean));
     document.body.append(d);
     const close = () => { if (!d.isConnected) return; d.close(); d.remove(); };
     d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
@@ -393,6 +480,7 @@ export function createUI(root, app) {
       el('p', null, capped ? t(TEXT.welcomeCap, { t: formatTime(out.seconds, lang) }) : t(TEXT.welcomeBody, { t: formatTime(away, lang) })),
       el('div', 'big-earn', el('i', 'coin big'), `+${fmt(out.earned)}`),
       el('div', 'sold-list', ...top.map((p) => el('div', null, mark(t(p.mark), p.color, 'small'), el('span', null, t(p.name)), el('b', null, fmt(out.sales[p.id]))))),
+      out.wish ? el('p', 'note center', t(TEXT.wishAway, { x: t(WISHES[out.wish.town].steps[Math.min(3, out.wish.stage) - 1].done) })) : null,
       btn], 'welcome');
     btn.addEventListener('click', () => { close(); sound.play('sale'); });
     btn.focus();
@@ -414,9 +502,11 @@ export function createUI(root, app) {
     const st = state.stats; const lang = getLang();
     const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_cat, fmt(st.petted)], [TEXT.r_moves, fmt(state.moves)]];
     const erase = el('button', 'btn text', t(TEXT.erase)); const done = el('button', 'btn primary', t(TEXT.close)); done.dataset.action = 'close';
+    const again = S.isLit(state, HOME) ? el('button', 'btn wide again', t(TEXT.finaleAgain)) : null;
+    if (again) again.addEventListener('click', () => { close(); playFinale(state, sound); });
     const close = sheet(t(TEXT.settings), [
       toggle('sound', t(TEXT.sound)), toggle('music', t(TEXT.music)), el('div', 'set-row', el('span', null, t(TEXT.language)), langs),
-      el('h3', null, t(TEXT.records)), el('dl', 'records', ...rec.flatMap(([k, v]) => [el('dt', null, t(k)), el('dd', null, v)])),
+      el('h3', null, t(TEXT.records)), el('dl', 'records', ...rec.flatMap(([k, v]) => [el('dt', null, t(k)), el('dd', null, v)])), again,
       el('div', 'sheet-actions', erase, done)], 'settings');
     done.addEventListener('click', close);
     erase.addEventListener('click', () => {
@@ -468,15 +558,15 @@ export function createUI(root, app) {
       const cap = S.shelfCap(state, id); const st = S.statusOf(state, id);
       const supply = S.supplyOf(state, id); const demand = S.demandOf(state, id);
       setData(c.card, 'status', st);
-      setText(c.status, t(TEXT[`st_${st}`]));
+      setText(c.status, t(TEXT[`st_${st}`])); c.tag.hidden = !S.wishNeeds(state, id);
       const tip = `${t(TEXT.made, { n: rateText(supply) })} / ${t(TEXT.wanted, { n: rateText(demand) })}`;
       setAttr(c.status, 'title', tip);
       setText(c.price.n, fmt(S.sellPrice(state, id)));
       const loved = S.isFavorite(state, id); const today = S.isToday(state, id);
       c.heart.hidden = !loved && !today;
-      setText(c.heart, `×${(loved ? TOWN_FAVOR : 1) * (today ? DAY_FAVOR : 1)}`);
+      setText(c.heart, `×${(loved ? TOWN_FAVOR : 1) * (today ? S.dayFavor(state) : 1)}`);
       c.heart.classList.toggle('today', today);
-      setAttr(c.heart, 'title', [loved && t(TEXT.favorite, { n: TOWN_FAVOR }), today && t(TEXT.favToday, { n: DAY_FAVOR })].filter(Boolean).join(' / '));
+      setAttr(c.heart, 'title', [loved && t(TEXT.favorite, { n: TOWN_FAVOR }), today && t(TEXT.favToday, { n: S.dayFavor(state) })].filter(Boolean).join(' / '));
       setText(c.stock, `${fmt(Math.floor(p.stock))}/${fmt(cap)}`);
       setAttr(c.stock, 'title', t(TEXT.stock, { a: fmt(Math.floor(p.stock)), b: fmt(cap) }));
       setVar(c.stockFill, 'width', `${Math.min(100, (Math.floor(p.stock) / cap) * 100).toFixed(1)}%`);
@@ -540,12 +630,12 @@ export function createUI(root, app) {
     root.classList.toggle('early', early);
     const seen = { goods: true, shop: true, book: Object.keys(state.guests).length > 1, move: state.moves > 0 || state.runEarned > S.earnedForTies(1) * 0.02 };
     const alert = {
-      goods: (state.order && !state.order.accepted) || canHire || (nx && !nBtn.disabled && !next.hidden),
+      goods: ['ask', 'ready'].includes(S.wishInfo(state).phase) || (state.order && !state.order.accepted) || canHire || (nx && !nBtn.disabled && !next.hidden),
       shop: affordUp || S.visibleIdeas(state).some((d) => d.cost <= state.coins),
-      book: unread.size > 0, move: S.tiesOnMove(state) >= 1 && !state.moves,
+      book: unread.size > 0, move: S.tiesOnMove(state) >= 1 && (!state.moves || (S.wishInfo(state).phase === 'lit')), // 灯りがついたら、次の町へ
     };
     for (const x of tabs) { x.b.hidden = !seen[x.id]; x.dot.hidden = !alert[x.id] || x.id === tab; }
-    renderOrder();
+    renderOrder(); renderWish();
     scene.slow();
   }
   function orderPart(id, p) {
@@ -558,11 +648,12 @@ export function createUI(root, app) {
   function frame(dt, result) {
     const sales = result.sales; sales.price = (id) => S.sellPrice(state, id);
     for (let i = 0; i < cards.length; i++) if (sales[cards[i].def.id]) { sound.play('sale', i % 5); break; }
+    if (result.wish) stageDone(result.wish);
     if (result.newDay) {
       const k = S.dayKind(state);
       if (k.fav.length) {
         const have = k.fav.filter((id) => state.products[id].unlocked);
-        notice(mark(t(k.mark), null, 'small plain'), t(k.name), t(TEXT.todayFav, { list: (have.length ? have : k.fav).map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: DAY_FAVOR, note: t(k.note) }));
+        notice(mark(t(k.mark), null, 'small plain'), t(k.name), t(TEXT.todayFav, { list: (have.length ? have : k.fav).map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: S.dayFavor(state), note: t(k.note) }));
       }
     }
     if (result.parcel) notice(mark(t(TEXT.parcelMark), null, 'small plain'), t(TEXT.parcel, { n: fmt(result.parcel) }));

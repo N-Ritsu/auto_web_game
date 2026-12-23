@@ -39,8 +39,20 @@ function bestBuy(state) {
   return list[0];
 }
 
+// 願いに要る商品のうち、いちばん時間のかかるものを雇う（手持ちの share まで）
+function helpWish(state, share, onEvent, t) {
+  const w = S.wishInfo(state);
+  if (w.phase !== 'work') return;
+  for (let k = 0; k < 10; k++) {
+    const slow = w.items.filter((x) => x.got < x.need && state.products[x.id].unlocked)
+      .map((x) => [(x.need - x.got) / (S.supplyOf(state, x.id) * 0.5 + 1e-9), x.id]).sort((a, b) => b[0] - a[0])[0];
+    if (!slow || slow[0] < 60 || S.hireCost(state, slow[1]) > state.coins * share) return;
+    S.hire(state, slow[1]); onEvent(t, 'buy', `wish:${slow[1]}`);
+  }
+}
+
 /** 1つの店を maxSec まで遊ぶ。clicks: 1秒に押す回数。think: 買い物の間隔（秒） */
-export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, think = 1, untilTies = Infinity, seed = 1, cat = true, onEvent = () => {} } = {}) {
+export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, think = 1, untilTies = Infinity, wish = false, seed = 1, cat = true, onEvent = () => {} } = {}) {
   const rng = makeRng(seed);
   let sinceBuy = 0; let clickAcc = 0;
   const starSeen = {};
@@ -72,9 +84,16 @@ export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, th
         b.buy(); sinceBuy = 0;
         onEvent(t, 'buy', b.name);
       }
+      if (wish) helpWish(state, 0.5, onEvent, t);
       if (S.upgradeCost(state, 'shelf') < state.coins * 0.05) { S.buyUpgrade(state, 'shelf'); onEvent(t, 'buy', 'up:shelf'); }
     }
-    if (S.tiesOnMove(state) >= untilTies) return t;
+    if (wish) {
+      const ph = S.wishInfo(state).phase;
+      if (ph === 'ask') { S.acceptWish(state); onEvent(t, 'wish', '引き受けた'); }
+      if (ph === 'ready') { S.lightUp(state); onEvent(t, 'wish', '灯りがついた'); }
+      if (r.wish) onEvent(t, 'wish', `段階${r.wish.stage}`);
+    }
+    if (S.tiesOnMove(state) >= untilTies && (!wish || ['none', 'later', 'lit'].includes(S.wishInfo(state).phase) || S.isLit(state, 'lantern'))) return t;
   }
   return maxSec;
 }
@@ -104,15 +123,16 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   console.log(`買い物 ${buys}回、最初の1時間で一番長い空き ${Math.round(maxGap[0])}秒（${mm(maxGap[1])}）`);
   console.log('1分ごとの買い物', Array.from(perMin, (x) => x || 0).slice(0, 60).join(' '));
 
-  // のれん分けを重ねる
-  const s2 = S.createState();
-  for (let run = 1; run <= 8; run++) {
-    const target = Math.max(5, Math.ceil(s2.ties * 1));
-    const t = playRun(s2, { maxSec: 6 * 3600, untilTies: target, seed: run });
+  // のれん分けを重ね、町ごとの願いをかなえて「灯りの夜」まで
+  const s2 = S.createState(); let total = 0;
+  for (let run = 1; run <= Number(process.argv[3] || 9); run++) {
+    const town = s2.town; const log = [];
+    const t = playRun(s2, { maxSec: 3 * 3600, think: 2, untilTies: Math.max(4, Math.ceil(s2.ties * 0.6)), wish: true, seed: run, onEvent: (at, kind, name) => { if (kind === 'wish') log.push(`${mm(at).trim()} ${name}`); } });
+    total += t;
     const gain = S.tiesOnMove(s2);
     const opened = PRODUCTS.filter((d) => s2.products[d.id].unlocked).length;
     if (!S.moveTown(s2)) { console.log('のれん分けできなかった'); break; }
     spendTies(s2);
-    console.log(`${run}軒目: ${mm(t)} でご縁 +${gain}（計 ${s2.ties}）商品 ${opened} 形見 ${JSON.stringify(s2.keepsakes)}`);
+    console.log(`${run}軒目 ${town}: ${mm(t)}（通算 ${mm(total)}）ご縁 +${gain}（計 ${s2.ties}）商品 ${opened} ゲスト ${Object.keys(s2.guests).length} 形見 ${Object.values(s2.keepsakes).join(',')} ／ ${log.join('、')}`);
   }
 }

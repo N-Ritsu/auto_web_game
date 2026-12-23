@@ -2,7 +2,7 @@
 // 絵は使わず、角丸・色・影だけで組む。人は「丸い体に点の目」。
 import { PRODUCTS, DAY_SEC, TEXT, CAT } from './data.js';
 import { REGULARS, regularOf } from './story.js';
-import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor, dayKind } from './state.js';
+import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor, dayKind, wishInfo, isLit } from './state.js';
 import { formatNumber as fmt } from './format.js';
 import { el, setText, setVar, setData, replay, reducedMotion } from './dom.js';
 import { t, getLang } from './i18n.js';
@@ -37,6 +37,9 @@ function skyline(cls, seed, count) {
   return row;
 }
 
+// 町の願いで建つもの（形は style.css の .landmark。町ごとに [data-town] で変わる）
+export const landmark = () => el('div', 'landmark', el('i', 'beam'), el('i', 'p3'), el('i', 'p2'), el('i', 'p1'), el('i', 'scaf'), el('i', 'glow'));
+
 export function createScene(state) {
   const root = el('section', 'street');
   root.setAttribute('aria-hidden', 'true');
@@ -66,6 +69,10 @@ export function createScene(state) {
   const dayDial = el('i', 'daydial');
   dayPill.append(dayDial, dayText, phaseText);
   const world = el('div', 'world');
+  // 町の願いで建つもの。段階ごとに p1〜p3 が建ち、最後に灯りがつく
+  const mark = landmark();
+  const garland = el('div', 'garland');
+  for (let i = 0; i < 26; i++) { const g = el('i'); g.style.left = `${(i + 0.5) * (100 / 26)}%`; g.style.setProperty('--sag', `${(Math.sin((((i + 0.5) / 26) * 4 % 1) * Math.PI) * 27).toFixed(1)}px`); g.style.setProperty('--on', `${(i * 0.09).toFixed(2)}s`); g.style.animationDelay = `${-(i * 0.7) % 4}s`; garland.append(g); }
   // 今日の出来事：雨の筋、縁日の旗、彗星
   const rain = el('div', 'rain');
   for (let i = 0; i < 34; i++) {
@@ -73,10 +80,10 @@ export function createScene(state) {
     r.style.left = `${((i * 61.803) % 104).toFixed(1)}%`; r.style.animationDelay = `${(-(i * 0.37) % 1).toFixed(2)}s`; r.style.opacity = (0.35 + (i % 4) * 0.15).toFixed(2);
     rain.append(r);
   }
-  root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), rain);
+  root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), garland, rain, el('div', 'dusk'));
   const catBtn = el('button', 'cat', el('i', 'tail'), el('i', 'body'), el('i', 'head', el('i'), el('i'), el('div', 'eyes', el('i'), el('i'))));
   catBtn.hidden = true;
-  world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, el('div', 'ground'), lamps, shop, crowd);
+  world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, mark, el('div', 'ground'), lamps, shop, crowd);
 
   const spots = PRODUCTS.map((def) => {
     const blob = person(def.color);
@@ -113,9 +120,12 @@ export function createScene(state) {
     setVar(root, '--spot', `${spotW}px`);
     setVar(shop, '--shop-w', `${shopW}px`);
     setVar(shop, '--shop-l', `${shopLeft.toFixed(1)}px`);
+    // 建物は店の右どなり。店が通りいっぱいのとき（スマホ）は、屋根の後ろから上だけ見える（右上は日付の札があるので左へ）
+    setVar(world, '--mark-x', `${(wide ? Math.max(shopLeft + shopW + 78, vw * 0.6) : (shopLeft + shopW + 170 < vw ? shopLeft + shopW + 64 : vw * 0.22)).toFixed(0)}px`);
     setVar(root.parentElement, '--hint-x', `${((shopLeft + shopW + 14) * K).toFixed(0)}px`);
     setVar(root.parentElement, '--hint-y', `${(92 * K).toFixed(0)}px`);
     root.classList.toggle('still', first);
+    root.classList.toggle('mark-right', !wide && shopLeft + shopW + 170 < vw);
     const pad = (shopW - spotW * open) / 2;
     let i = 0;
     for (const s of spots) {
@@ -264,11 +274,21 @@ export function createScene(state) {
     }
   }
 
+  // ---- 町に灯りをつける：通りが一度暗くなり、灯りがともる ----
+  function lightUp() {
+    root.classList.add('lighting');
+    setTimeout(() => lanterns(currentTown(state).id === 'lantern' ? 60 : 26), 1500);
+    setTimeout(() => root.classList.remove('lighting'), 3600);
+  }
+
   // ---- ゆっくり変わるもの（1秒に数回） ----
   function slow() {
     const ph = phaseAt(state.clock);
     setData(root, 'phase', ph.id);
     setData(root, 'town', currentTown(state).id);
+    const w = wishInfo(state);
+    setData(root, 'built', w.phase === 'later' || w.phase === 'none' || w.phase === 'ask' ? '' : Math.min(3, w.stage));
+    root.classList.toggle('lit', isLit(state, w.town));
     const kind = dayKind(state);
     setData(root, 'day', kind.id);
     root.classList.toggle('boost', state.boost > 0);
@@ -298,6 +318,6 @@ export function createScene(state) {
     walkers.length = 0; orderWalker = null; openCount = -1; W = 0;
     for (const s of spots) { s.queue.length = 0; s.pending = 0; s.popSum = 0; s.open = null; s.cell.hidden = s.spot.hidden = true; }
   }
-  return { root, pill: dayPill, cat: catBtn, thankCat, lanterns, update, slow, reset, clear, spots };
+  return { root, pill: dayPill, cat: catBtn, thankCat, lanterns, lightUp, update, slow, reset, clear, spots };
 }
 export { REGULARS };

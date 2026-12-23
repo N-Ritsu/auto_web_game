@@ -263,6 +263,80 @@ button:disabled { cursor: default; }
 .lantern { position: absolute; bottom: -34px; width: 17px; height: 22px; z-index: 4; border-radius: 6px 6px 8px 8px; background: linear-gradient(#ffe7a8, #f7b254); box-shadow: 0 0 18px 7px rgba(255, 196, 92, 0.5), inset 0 -4px 0 rgba(190, 96, 30, 0.35); scale: var(--size); animation: lantern 6.5s ease-in both; pointer-events: none; }
 @keyframes lantern { 0% { transform: none; opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { transform: translate(var(--sway), calc(-1 * max(290px, 46vh))); opacity: 0; } }
 
+/* 町の願いで建つもの（幅96・高さ210の箱の中に、下から p1・p2・p3 が建つ） */
+.landmark { position: absolute; left: var(--mark-x, 60%); bottom: 36px; width: 96px; height: 210px; margin-left: -48px; z-index: 3; display: none; scale: 0.86; transform-origin: 50% 100%; --stone: #f7ecd9; --stone2: #e6d3b5; --trim: #7a5a49; --glass: #7f8f95; }
+.street:not([data-built=""]) .landmark { display: block; }
+.street:not([data-built=""]) .lamps i:first-child { visibility: hidden; }
+.street:not([data-town=lantern]):not([data-built=""]) .lamps i:nth-child(2) { right: 14%; }
+.street[data-town=hill] .land.back::before { transition: opacity 1.5s; } .street[data-town=hill]:is([data-built="2"], [data-built="3"]) .land.back::before { opacity: 0; }
+.street[data-town=lantern]:is([data-built="1"], [data-built="2"], [data-built="3"]) .flags { display: none; }
+.street[data-town=lantern] .lamps i:first-child { visibility: visible; }
+.landmark i { position: absolute; display: block; }
+.landmark .p1, .landmark .p2, .landmark .p3 { transform-origin: 50% 100%; transition: scale 1.1s cubic-bezier(0.3, 1.25, 0.5, 1), opacity 0.4s, background 2s, box-shadow 2s; }
+.street[data-built="0"] .landmark :is(.p1, .p2, .p3), .street[data-built="1"] .landmark :is(.p2, .p3), .street[data-built="2"] .landmark .p3 { scale: 1 0; opacity: 0; }
+.scaf { left: 8px; right: 8px; bottom: 0; height: 56px; opacity: 0.85; transition: height 1.1s 0.2s, opacity 1s; background: linear-gradient(90deg, #a27f5c 3px, transparent 0) 0 0 / 25.6px 100%, linear-gradient(#b8956f 3px, transparent 0) 0 0 / 100% 18px; border-right: 3px solid #a27f5c; }
+.street[data-built="1"] .scaf { height: 118px; } .street[data-built="2"] .scaf { height: 176px; }
+.street[data-built="3"] .scaf { height: 176px; opacity: 0; }
+.street[data-phase=night] .landmark { --stone: #a79bb0; --stone2: #8d829c; --trim: #4d4358; --glass: #55587a; }
+.street[data-phase=evening] .landmark { --stone: #f6ddba; --stone2: #e2bc92; }
+.glow { opacity: 0; transition: opacity 1.4s; pointer-events: none; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 150, 0.85), rgba(255, 205, 110, 0.35) 40%, transparent 70%); }
+.street.lit .glow { opacity: 0.55; } .street.lit:is([data-phase=evening], [data-phase=night], .lighting) .glow { opacity: 1; }
+.beam { opacity: 0; transition: opacity 1.6s; }
+.street.lit .landmark { --glass: #ffdf94; }
+
+/* 港の灯台 */
+[data-town=harbor] .p1 { left: 20px; right: 20px; bottom: 0; height: 70px; background: linear-gradient(var(--trim), var(--trim)) 50% 100% / 14px 24px no-repeat, linear-gradient(90deg, transparent 72%, rgba(80, 50, 30, 0.12) 0), linear-gradient(var(--stone) 38px, #c4604a 0); clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+[data-town=harbor] .p2 { left: 25px; right: 25px; bottom: 70px; height: 84px; background: radial-gradient(circle at 50% 50%, var(--glass) 5px, transparent 5.6px), linear-gradient(90deg, transparent 72%, rgba(80, 50, 30, 0.12) 0), linear-gradient(var(--stone) 28px, #c4604a 28px 60px, var(--stone) 0); clip-path: polygon(9% 0, 91% 0, 100% 100%, 0 100%); }
+[data-town=harbor] .p3 { left: 25px; right: 25px; bottom: 154px; height: 46px; background: linear-gradient(var(--trim), var(--trim)) 0 100% / 100% 6px no-repeat, linear-gradient(90deg, transparent 47%, var(--trim) 47% 53%, transparent 0) 50% 16px / 28px 24px no-repeat, linear-gradient(var(--glass), var(--glass)) 50% 16px / 28px 24px no-repeat, radial-gradient(ellipse 18px 16px at 50% 16px, #a8503c 98%, transparent) 0 0 / 100% 16px no-repeat; }
+[data-town=harbor] .glow { left: -2px; top: -18px; width: 100px; height: 100px; }
+.street[data-town=harbor].lit:is([data-phase=evening], [data-phase=night], .lighting) .beam { opacity: 1; }
+[data-town=harbor] .beam { left: 48px; top: 32px; width: 0; height: 0; animation: sweep 9s ease-in-out infinite alternate; }
+[data-town=harbor] .beam::before { content: ""; position: absolute; left: 0; top: -46px; width: 420px; height: 92px; background: linear-gradient(90deg, rgba(255, 236, 170, 0.6), transparent); clip-path: polygon(0 46%, 100% 0, 100% 100%, 0 54%); }
+@keyframes sweep { from { rotate: -172deg; } to { rotate: -8deg; } }
+
+/* もみじ坂の読書室：本を積んだような三階建て */
+[data-town=maple] .p1 { left: 3px; right: 3px; bottom: 0; height: 66px; border-radius: 3px; background: linear-gradient(var(--trim), var(--trim)) 50% 100% / 18px 32px no-repeat, linear-gradient(90deg, transparent 10px, var(--glass) 10px 26px, transparent 0) 0 16px / 50% 22px repeat-x, linear-gradient(rgba(60, 30, 20, 0.16) 5px, transparent 0), var(--stone); box-shadow: inset 7px 0 0 #a4553d; }
+[data-town=maple] .p2 { left: 9px; right: -1px; bottom: 66px; height: 54px; border-radius: 3px; background: linear-gradient(90deg, transparent 10px, var(--glass) 10px 22px, transparent 0) 4px 15px / 27px 24px repeat-x, linear-gradient(rgba(60, 30, 20, 0.16) 5px, transparent 0), var(--stone2); box-shadow: inset -7px 0 0 #6f7f5a; }
+[data-town=maple] .p3 { left: 1px; right: 10px; bottom: 120px; height: 82px; background: radial-gradient(circle at 50% 50px, var(--glass) 14px, var(--trim) 14.6px 17px, transparent 17.6px), linear-gradient(var(--stone), var(--stone)) 0 100% / 100% 48px no-repeat, conic-gradient(from 129deg at 50% 0, #4f6394 102deg, transparent 0) 0 0 / 100% 35px no-repeat; }
+[data-town=maple] .glow { left: -10px; top: 5px; width: 106px; height: 106px; }
+
+/* 川沿いの野外ステージ */
+[data-town=river] .p1 { left: -12px; right: -12px; bottom: 0; height: 34px; border-radius: 6px 6px 0 0; background: linear-gradient(var(--stone) 8px, transparent 0), repeating-linear-gradient(90deg, var(--stone2) 0 12px, var(--trim) 12px 14px); }
+[data-town=river] .p2 { left: -4px; right: -4px; bottom: 34px; height: 92px; background: linear-gradient(90deg, var(--stone) 7px, transparent 0) 0 0 / calc((100% - 7px) / 3) 100%, linear-gradient(rgba(70, 45, 40, 0.3), rgba(70, 45, 40, 0.5)); }
+[data-town=river] .p3 { left: -16px; right: -16px; bottom: 126px; height: 76px; background: radial-gradient(circle at 50% 7px, var(--gold) 6px, transparent 6.6px), radial-gradient(circle at 50% 0, var(--glass) 4.6px, transparent 5.2px) 0 66px / 16px 10px repeat-x, radial-gradient(ellipse 50% 56px at 50% 66px, #5b9a9c 99%, transparent) 0 0 / 100% 66px no-repeat; }
+[data-town=river] .p3::after { content: ""; position: absolute; left: 0; right: 0; bottom: 10px; height: 56px; background: repeating-linear-gradient(90deg, transparent 0 16px, rgba(255, 250, 240, 0.4) 16px 32px); clip-path: ellipse(50% 100% at 50% 100%); }
+[data-town=river] .glow { left: -26px; top: 40px; width: 148px; height: 130px; }
+
+/* 雪鈴の待合室と時計塔 */
+[data-town=snow] .p1 { left: -14px; right: 34px; bottom: 0; height: 62px; background: linear-gradient(#fbfaf6, #fbfaf6) 0 0 / 100% 9px no-repeat, linear-gradient(90deg, transparent 47%, var(--trim) 47% 53%, transparent 0) 12px 20px / 52px 26px no-repeat, linear-gradient(var(--glass), var(--glass)) 12px 20px / 52px 26px no-repeat, #b0705a; border-radius: 6px 0 0 0; }
+[data-town=snow] .p2 { left: 58px; right: -4px; bottom: 0; height: 128px; background: linear-gradient(var(--trim), var(--trim)) 50% 100% / 18px 34px no-repeat, radial-gradient(circle at 50% 74px, var(--glass) 6px, transparent 6.6px), linear-gradient(90deg, transparent 74%, rgba(60, 40, 40, 0.14) 0), #a4634f; }
+[data-town=snow] .p3 { left: 52px; right: -10px; bottom: 128px; height: 74px; background: conic-gradient(from 0deg at 50% 50%, transparent 0) 0 0, linear-gradient(var(--trim), var(--trim)) 50% 37px / 2.5px 12px no-repeat, linear-gradient(var(--trim), var(--trim)) 33px 48px / 9px 2.5px no-repeat, radial-gradient(circle at 50% 49px, var(--glass) 14px, #fbfaf6 14.6px 17px, transparent 17.6px), linear-gradient(#a4634f, #a4634f) 50% 100% / 42px 46px no-repeat, conic-gradient(from 135deg at 50% 0, #fbfaf6 90deg, transparent 0) 0 0 / 100% 28px no-repeat; }
+[data-town=snow] .glow { left: 20px; top: -2px; width: 122px; height: 122px; }
+
+/* 天文台の丘の大望遠鏡 */
+[data-town=hill] .p1 { left: -6px; right: -6px; bottom: 0; height: 64px; border-radius: 5px 5px 0 0; background: linear-gradient(var(--trim), var(--trim)) 50% 100% / 20px 34px no-repeat, linear-gradient(90deg, transparent 12px, var(--glass) 12px 24px, transparent 0) 4px 18px / 36px 20px repeat-x, linear-gradient(rgba(40, 30, 60, 0.14) 6px, transparent 0), var(--stone); }
+[data-town=hill] .p2 { left: 2px; right: 2px; bottom: 64px; height: 56px; background: linear-gradient(#58618f, #58618f) 0 100% / 100% 7px no-repeat, linear-gradient(90deg, rgba(40, 30, 60, 0.1) 50%, transparent 0) 0 0 / 23px 100%, var(--stone2); }
+[data-town=hill] .p3 { left: -4px; right: -4px; bottom: 120px; height: 54px; border-radius: 54px 54px 4px 4px; background: linear-gradient(90deg, transparent 55%, var(--glass) 55% 74%, transparent 0), linear-gradient(90deg, transparent 80%, rgba(20, 20, 60, 0.18) 0), #58618f; }
+[data-town=hill] .p3::before { content: ""; position: absolute; z-index: -1; left: 62px; top: -26px; width: 20px; height: 62px; border-radius: 5px; background: linear-gradient(var(--glass) 5px, #8088b4 0); rotate: 28deg; transform-origin: 50% 100%; }
+[data-town=hill] .glow { left: 8px; top: 0; width: 110px; height: 110px; }
+
+/* はじまりの通りのランタン飾り */
+[data-town=lantern] .landmark { display: none !important; }
+.garland { position: absolute; left: 0; right: 0; top: 10px; height: 80px; z-index: 3; display: none; pointer-events: none; }
+.street[data-town=lantern]:is([data-built="1"], [data-built="2"], [data-built="3"]) .garland { display: block; }
+.garland::before { content: ""; position: absolute; inset: 0 0 40px; background: radial-gradient(ellipse 50% 29px at 50% 0, transparent 94%, #7a5a49 95% 100%, transparent) 0 0 / 25% 100%; }
+.garland i { position: absolute; top: calc(var(--sag) - 1px); width: 19px; height: 24px; margin-left: -9.5px; border-radius: 6px 6px 9px 9px; background: #d9c3a4; box-shadow: inset 0 3px 0 #7a5a49, inset 0 -3px 0 rgba(90, 50, 20, 0.18); transform-origin: 50% -4px; transition: background 0.8s var(--on), box-shadow 0.8s var(--on); animation: hang 4s ease-in-out infinite alternate; }
+@keyframes hang { from { rotate: -5deg; } to { rotate: 5deg; } }
+.street[data-built="1"] .garland i:not(:nth-child(4n+1)), .street[data-built="2"] .garland i:nth-child(4n+3), .street[data-built="2"] .garland i:nth-child(4n) { opacity: 0; }
+.street[data-phase=night] .garland i { background: #8a7c86; }
+.street.lit .garland i { background: linear-gradient(#ffe9ae, #f8b558); box-shadow: inset 0 3px 0 #7a5a49, 0 0 16px 6px rgba(255, 200, 100, 0.5); }
+
+/* 灯りをつける瞬間 */
+.dusk { position: absolute; inset: 0; z-index: 2; background: #1f2140; opacity: 0; pointer-events: none; }
+.street.lighting .dusk { animation: dusk 3.6s ease both; }
+@keyframes dusk { 0% { opacity: 0; } 18% { opacity: 0.62; } 70% { opacity: 0.5; } 100% { opacity: 0; } }
+.street.lighting .glow, .street.lighting .beam { transition-delay: 0.9s; }
+
 /* 猫のボタン */
 .cat { position: absolute; z-index: 7; left: -26px; bottom: 6px; width: 58px; height: 46px; border: 0; padding: 0; background: none; transform-origin: 50% 100%; --fur: #5a4741; cursor: pointer; }
 .cat .body { position: absolute; left: 10px; bottom: 4px; width: 32px; height: 19px; border-radius: 11px 12px 7px 8px; background: var(--fur); }
@@ -345,6 +419,101 @@ button:disabled { cursor: default; }
 .card.next.ready { box-shadow: inset 0 0 0 2px var(--accent); background: var(--card); }
 .card.next.ready .ghost { background: var(--c); }
 
+/* ---- 町の願い ---- */
+.card.wish { grid-column: 1 / -1; grid-template-columns: 62px minmax(0, 1fr) auto; background: #343856; color: #fdf3e0; box-shadow: 0 3px 0 #23263f, 0 8px 20px rgba(47, 51, 82, 0.2); }
+.wish .eyebrow { color: #c9c3d6; } .wish .eff { color: #ffd98a; }
+.w-tile { width: 62px; height: 62px; border-radius: 16px; display: grid; place-items: center; background: #262a45; }
+.w-tile i, .m-lamp { display: block; width: 14px; height: 18px; border-radius: 5px 5px 7px 7px; background: #5a5f82; box-shadow: inset 0 3px 0 #474b6c; transition: background 0.8s, box-shadow 0.8s; }
+.w-tile i { position: relative; width: 22px; height: 28px; border-radius: 7px 7px 10px 10px; box-shadow: inset 0 5px 0 #474b6c; }
+.w-tile i::before { content: ""; position: absolute; left: 6px; top: -7px; width: 10px; height: 9px; border: 2.5px solid #6a6f94; border-bottom: 0; border-radius: 6px 6px 0 0; }
+[data-stage="1"] > .w-tile i { background: #8d7a6f; } [data-stage="2"] > .w-tile i { background: #c39a68; }
+.wish[data-phase=ready] .w-tile i, .wish[data-stage="3"] .w-tile i { background: linear-gradient(#ffe9ae, #f8b558); box-shadow: inset 0 5px 0 #a8693a, 0 0 20px 7px rgba(255, 200, 100, 0.45); }
+.wish[data-phase=ready] .w-tile i { animation: ready 1.4s ease-in-out infinite; }
+@keyframes ready { 50% { box-shadow: inset 0 5px 0 #a8693a, 0 0 8px 2px rgba(255, 200, 100, 0.3); filter: brightness(0.75); } }
+.w-line { font-weight: 800; font-size: 14.5px; margin: 1px 0 2px; line-height: 1.5; }
+.wish[data-phase=later] .w-line, .wish[data-phase=ask] .w-line { font-weight: 500; }
+.w-items { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 5px; } .w-items:empty { display: none; }
+.w-item { display: flex; align-items: center; gap: 8px; flex: 1 1 96px; max-width: 160px; }
+.w-item > div:last-child { flex: 1; min-width: 0; }
+.w-item .bar { height: 5px; background: rgba(255, 255, 255, 0.16); margin-top: 2px; } .w-item .bar > i { background: #ffd98a; }
+.w-item.done .w-n { color: #ffd98a; } .w-item.closed .mark { opacity: 0.45; }
+.w-n { font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mark.tiny { width: 26px; height: 26px; border-radius: 8px; font-size: 13px; box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.13); }
+.mark.night { background: #343856; color: #ffd98a; }
+.w-side { display: grid; justify-items: end; gap: 8px; max-width: 190px; }
+.w-half { display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 1.35; cursor: pointer; }
+.switch.mini { flex: none; width: 40px; height: 24px; background: #5a5f82; } .switch.mini i { width: 18px; height: 18px; } .switch.mini[aria-checked=true] i { transform: translateX(16px); }
+.wish .switch[aria-checked=true] { background: var(--gold); }
+.to-town { flex: none; font-size: 11px; font-weight: 800; color: #fdf3e0; background: #343856; border-radius: 6px; padding: 0 6px; }
+.lit-story { font-size: 15px; line-height: 1.7; }
+.lit-gift { display: flex; align-items: center; gap: 14px; margin: 18px 0; padding: 14px 16px; border-radius: 14px; background: #343856; color: #ffe3a6; font-weight: 800; }
+.lit-gift .m-lamp, .m-town.lit .m-lamp { flex: none; background: linear-gradient(#ffe9ae, #f8b558); box-shadow: inset 0 3px 0 #a8693a, 0 0 16px 6px rgba(255, 200, 100, 0.55); }
+
+/* ---- 灯りの地図 ---- */
+.map { position: relative; height: 208px; border-radius: 15px; overflow: hidden; background: linear-gradient(#262a48, #4a4a72 75%, #5a5578); color: #fdf3e0; }
+.m-stars i { position: absolute; width: 2.5px; height: 2.5px; border-radius: 50%; background: #fff3cf; opacity: 0.7; animation: twinkle 4s ease-in-out infinite; }
+.m-hill { position: absolute; left: -10%; right: -10%; bottom: 0; }
+.m-hill.one { height: 100%; background: radial-gradient(ellipse 38% 62% at 80% 100%, #3b4066 99%, transparent), radial-gradient(ellipse 34% 56% at 30% 100%, #3f436a 99%, transparent); }
+.m-hill.two { height: 46%; background: radial-gradient(ellipse 60% 74% at 45% 100%, #30345a 99%, transparent), radial-gradient(ellipse 40% 58% at 98% 100%, #2c3054 99%, transparent), radial-gradient(ellipse 26% 80% at 4% 100%, #35506a 99%, transparent); }
+.map svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.map path { fill: none; stroke: #6d7098; stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.45; transition: stroke 1.2s, opacity 1.2s; }
+.map path.seen { opacity: 1; stroke: #9a9abb; } .map path.lit { opacity: 1; stroke: #ffd98a; }
+.m-town { position: absolute; translate: -50% -17px; display: grid; justify-items: center; gap: 3px; border: 0; background: none; color: inherit; padding: 8px 6px 4px; border-radius: 10px; }
+.m-name { font-size: 11px; font-weight: 800; white-space: nowrap; line-height: 1.3; padding: 0 5px; border-radius: 6px; color: #d9d4e4; background: rgba(44, 48, 84, 0.78); }
+.m-town:disabled { opacity: 0.55; }
+.m-town.lit .m-name { color: #ffe9bd; }
+.m-town.on .m-name { background: #fdf3e0; color: var(--night); }
+.m-town.here .m-lamp::after { content: ""; position: absolute; left: 50%; top: 1px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50% 50% 50% 0; rotate: -45deg; background: #ff9b6a; }
+button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-underline-offset: 2px; }
+.map :focus-visible { outline-color: #ffd98a; }
+.m-count { position: absolute; left: 12px; bottom: 8px; font-size: 11.5px; color: #c9c3d6; }
+.t-wish { margin-top: 7px; padding-top: 7px; border-top: 1.5px dotted var(--line-deep); font-size: 12.5px; color: var(--muted); white-space: pre-line; }
+.t-wish.lit { color: var(--ink); } .t-wish.lit::before { content: ""; display: inline-block; width: 8px; height: 10px; border-radius: 3px 3px 4px 4px; margin-right: 7px; background: #f2a94a; box-shadow: 0 0 7px 2px rgba(255, 190, 90, 0.6); }
+
+/* ---- 灯りの夜 ---- */
+.finale { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; background: #20233f; color: #fdf3e0; cursor: pointer; animation: fade 1.2s; transition: opacity 0.7s; outline: none; }
+.finale::backdrop { background: #20233f; }
+.finale.out { opacity: 0; }
+.finale .map { position: absolute; inset: 0; height: auto; border-radius: 0; background: linear-gradient(#1c1f3a, #3b3d64 62%, #5a5072); }
+.finale .m-hill.one { top: auto; height: 78%; }
+.finale .m-town { padding: 0; width: 0; height: 0; translate: none; display: block; }
+.finale .landmark { display: block; left: 0; bottom: 0; scale: 0.58; --stone: #56557a; --stone2: #494a6e; --trim: #2f3052; --glass: #3d3f63; filter: brightness(0.75) saturate(0.3); transition: filter 1.6s; }
+.finale .landmark :is(.p1, .p2, .p3) { transition: none; } .finale .scaf { display: none; }
+.finale .lit .landmark { --stone: #c9bcc4; --stone2: #a99cb0; --trim: #55486a; --glass: #ffdf94; filter: none; }
+.finale .lit .glow { opacity: 1; } .finale .lit[data-town=harbor] .beam { opacity: 0.8; }
+.f-shop { isolation: isolate; position: absolute; left: -44px; bottom: -4px; width: 88px; filter: brightness(0.5) saturate(0.35); transition: filter 1.6s; }
+.f-shop i { display: block; }
+.f-shop .roof { height: 8px; margin: 0 -3px; border-radius: 6px 6px 2px 2px; background: #a5573a; }
+.f-shop .wall { height: 26px; background: #e9cfae; display: flex; justify-content: space-around; align-items: center; }
+.f-shop .wall i { width: 14px; height: 17px; border-radius: 7px 7px 2px 2px; background: #ffd48a; }
+.f-shop .awning { height: 12px; margin: 0 -5px; background: linear-gradient(90deg, var(--accent) 50%, #fff6ea 0) 0 0 / 14px 100%; border-radius: 0 0 5px 5px; }
+.f-shop .inside { height: 26px; margin-top: -2px; padding: 0; background: linear-gradient(#dca45f, #c98f50); display: block; }
+.lit .f-shop { filter: none; } .lit .f-shop::before { content: ""; position: absolute; z-index: -1; inset: -60px -80px -30px; background: radial-gradient(ellipse, rgba(255, 205, 110, 0.5), transparent 68%); }
+.finale .m-name { position: absolute; left: 0; top: 5px; translate: -50% 0; background: none; text-shadow: 0 0 3px #2c3054, 0 0 5px #2c3054, 0 0 5px #2c3054; opacity: 0; transition: opacity 1s; font-size: 13px; } .finale .m-town.lit .m-name { opacity: 1; }
+.finale .m-stars { position: absolute; inset: 0 0 40%; }
+.finale .map > * { transition: opacity 1.4s, transform 1.6s cubic-bezier(0.4, 0, 0.2, 1); }
+.finale .map { transform-origin: 50% 0; transition: transform 1.8s cubic-bezier(0.4, 0, 0.2, 1); top: 0; bottom: 34%; }
+.finale::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 34%; background: linear-gradient(#30345a, #262a48); }
+.f-words { position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 34%; padding: 0 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 6px; }
+.f-words.in > * { animation: say 0.7s ease-out both; } .f-words.in .f-line { animation-delay: 0.12s; }
+@keyframes say { from { opacity: 0; transform: translateY(8px); } }
+.f-who { font-size: 14px; color: #ffd98a; font-weight: 800; min-height: 20px; }
+.f-line { font-size: clamp(17px, 2.1vw, 23px); line-height: 1.65; max-width: 32em; text-wrap: balance; }
+.f-line, .n-sub, .entries p, .slip p, .w-line, .lit-story, .o-line, .note { word-break: auto-phrase; }
+.f-words.title .f-line { font-size: clamp(26px, 4.4vw, 42px); font-weight: 900; }
+.f-words.last { gap: 3px; } .f-words.last .f-who { font-size: clamp(22px, min(4.4vw, 5.6vh), 42px); font-weight: 900; color: #fdf3e0; line-height: 1.3; } .f-words.last .f-line { font-size: 16px; font-weight: 500; color: #d9d4e4; }
+.f-after { font-size: 16px; } .f-words .btn { margin-top: 12px; }
+.f-crowd { position: absolute; z-index: 2; left: 0; right: 0; bottom: 34%; display: flex; justify-content: center; align-items: flex-end; gap: clamp(3px, 1.2vw, 18px); padding: 0 8px; height: 60px; }
+.f-crowd .person { width: 30px; height: 34px; border-radius: 15px 15px 11px 11px; animation: arrive 0.8s var(--spring); transition: transform 0.4s var(--spring), filter 0.5s; filter: brightness(0.82); flex-shrink: 1; }
+.f-crowd .talk { transform: translateY(-9px) scale(1.16); filter: none; }
+.finale.end .f-crowd .person { filter: none; }
+.f-crowd .cat { position: relative; left: 0; bottom: 0; width: 46px; flex: none; animation: arrive 0.8s; }
+.finale .lantern { z-index: 1; bottom: 30%; animation-duration: 8s; }
+.f-tap { position: absolute; z-index: 3; left: 0; right: 0; bottom: 14px; text-align: center; font-size: 12px; color: #a9a5c0; pointer-events: none; }
+.f-skip { position: absolute; z-index: 3; right: 16px; top: 12px; color: #c9c3d6; }
+.again { margin-top: 16px; }
+.center { text-align: center; margin-bottom: 14px; }
+
 /* ---- 右のパネル ---- */
 .panel h2 { font-size: 14px; font-weight: 800; margin: 16px 2px 7px; }
 .panel h2:first-child, .panel .h-row h2 { margin-top: 0; }
@@ -401,7 +570,8 @@ button:disabled { cursor: default; }
 .townbox { margin: 14px 0 12px; padding: 12px 14px; border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1.5px var(--line); }
 .townbox .name { font-size: 17px; }
 .townbox .eff { margin-top: 4px; }
-.move .body { margin-bottom: 13px; line-height: 1.6; font-size: 13px; }
+.move > .gain + [hidden] + .btn.wide { margin-top: 14px; }
+.move .body { margin-top: 12px; margin-bottom: 13px; line-height: 1.6; font-size: 13px; }
 .old { margin-top: 22px; }
 .old .quiet { margin: 0 2px 9px; }
 .miniawning { flex: none; width: 36px; height: 30px; border-radius: 5px 5px 3px 3px; background: linear-gradient(90deg, var(--a) 6px, #fff6ea 6px 12px) 0 0 / 12px 13px repeat-x, #dcbf9b; box-shadow: inset 0 -9px 0 #a57a59; }
@@ -471,6 +641,8 @@ button:disabled { cursor: default; }
   .layout { grid-template-columns: minmax(0, 1fr) 300px; }
   .tabs { width: 280px; }
   .goods-list { grid-template-columns: minmax(0, 1fr); }
+  .card.wish { grid-template-columns: minmax(0, 1fr) auto; padding: 11px 14px; } .w-tile { display: none; }
+  .w-side { max-width: 130px; }
 }
 
 /* ---- スマホ ---- */
@@ -502,9 +674,16 @@ button:disabled { cursor: default; }
   .order { position: fixed; left: 10px; right: 10px; bottom: calc(56px + env(safe-area-inset-bottom)); width: auto; display: flex; gap: 11px; align-items: flex-start; }
   .order::after { display: none; }
   #app:not([data-tab=goods]) .order { display: none; }
+  .card.wish { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
+  .w-tile { display: none; } .w-item { flex-basis: 40%; max-width: none; }
+  .garland i:nth-child(2n) { display: none; }
+  .to-town:not([hidden]) + .star .starbar { display: none; } .to-town { padding: 0 4px; }
+  .w-side { max-width: none; justify-items: stretch; } .w-half { justify-content: flex-end; }
+  .finale .landmark { scale: 0.46; } .finale .m-name { font-size: 11px; } .f-shop { scale: 0.8; transform-origin: 50% 100%; }
   .o-who { display: block; } .o-body { flex: 1; min-width: 0; }
   .notices { left: 10px; bottom: auto; top: 66px; width: calc(100vw - 20px); }
   .daypill { position: absolute; right: 14px; top: 24px; background: rgba(255, 250, 242, 0.92); }
+  .mark-right:not([data-built=""]) ~ .daypill { right: auto; left: 12px; }
   .hint { left: 50%; right: auto; translate: -50% 0; width: max-content; max-width: calc(100vw - 30px); bottom: auto; top: 72px; }
   .hint::after { left: 50%; bottom: -5px; }
 }

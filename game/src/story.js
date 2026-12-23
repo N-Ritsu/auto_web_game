@@ -111,6 +111,13 @@ export const SHOP_NOTES = [
   { id: 'n_crew2', by: { en: 'The crafters', ja: '職人一同' }, when: { crafters: 500 }, text: { en: 'We held a vote on fixing the stool. The stool won.', ja: '椅子を直すかどうか、投票をした。椅子が勝った。' } },
   { id: 'n_move3', by: { en: 'Three shopkeepers', ja: '三人の店主' }, when: { moves: 3 }, text: { en: 'We compared notes. You told each of us we were the first.', ja: '三人で話しました。全員「あなたが一番弟子だ」と言われていました。' } },
   { id: 'n_cat3', by: CAT, paw: 5, when: { moves: 5 }, text: { en: '(Paw prints on all five leases.)', ja: '（五軒ぶんの契約書、すべてに足あと。）' } },
+  // 町に灯りがついたとき
+  { id: 'n_l_harbor', by: { en: 'The ferry', ja: '連絡船' }, when: { light: 'harbor' }, text: { en: 'Arrived on the right side of the pier. First time in eleven years.', ja: '桟橋の、正しい側に着きました。十一年ぶりです。' } },
+  { id: 'n_l_maple', by: { en: 'Someone in the reading room', ja: '読書室の人' }, when: { light: 'maple' }, text: { en: 'Fell asleep on page forty. When I woke up there was a blanket on me, and a bookmark in the book.', ja: '四十ページで眠ってしまいました。起きたら、私にはひざかけが、本にはしおりが。' } },
+  { id: 'n_l_river', by: { en: 'The tuba player', ja: 'チューバの人' }, when: { light: 'river' }, text: { en: 'Dry.', ja: '乾いています。' } },
+  { id: 'n_l_snow', by: { en: 'A passenger', ja: '乗客' }, when: { light: 'snow' }, text: { en: 'I am only waiting for my train. I have been for two trains now.', ja: '電車を待っているだけです。二本前から。' } },
+  { id: 'n_l_hill', by: { en: 'The observatory', ja: '天文台' }, when: { light: 'hill' }, text: { en: 'We have found something new. It is small. Please keep it quiet until Thursday.', ja: '新しいものを見つけました。小さいです。木曜までは、内緒にしてください。' } },
+  { id: 'n_l_lantern', by: { en: 'The lamplighter', ja: '街灯の係' }, when: { light: 'lantern' }, text: { en: 'Did my round. Every one was already lit. I walked to the end of the lane anyway.', ja: 'いつもどおり回りました。全部、もうついていました。それでも、端まで歩きました。' } },
 ];
 for (const n of SHOP_NOTES) GUESTBOOK.push({ ...n, shop: true });
 
@@ -203,4 +210,82 @@ export const APPRENTICES = {
     { en: 'They let me look. I asked which one was ours. They said, politely, that we live on it.', ja: '望遠鏡をのぞかせてもらいました。うちはどれですかと聞いたら、足元ですと丁寧に言われました。' },
     { en: 'I turn our sign off at night too now. You can see it better that way. The sky, I mean.', ja: '夜は、うちも看板の灯りを消しています。そのほうがよく見えます。空が、です。' },
   ] },
+};
+
+// ---- 町の願い（話すのは、のちに弟子になる人）。steps は3段階：name は頼みごと、done は済んだときの一言 ----
+export const WISHES = {
+  harbor: { mark: { en: 'L', ja: '塔' }, name: { en: 'The lighthouse', ja: '灯台' },
+    ask: { en: 'The lighthouse has been dark for eleven years. The ferry finds us by the smell of bread.', ja: '灯台は、十一年前から消えたままです。連絡船は、パンの匂いを頼りに着きます。' },
+    steps: [
+      { name: { en: 'Tea for the people fixing the stairs', ja: '階段を直す人たちのお茶' }, done: { en: '214 steps. They fixed 213. Somebody likes the creaky one.', ja: '全部で二百十四段。直したのは二百十三段。きしむ一段を、気に入った人がいます。' } },
+      { name: { en: 'A room for the night watch', ja: '見張りの部屋の支度' }, done: { en: 'There is a keeper now. She has a blanket, a watch, and views about fog.', ja: '見張りの人が決まりました。ひざかけと時計を持っていて、霧にはうるさい人です。' } },
+      { name: { en: 'Something bright enough', ja: '遠くまで届く灯り' }, done: { en: 'It is ready. Nobody wants to be the one to light it. They are all looking at you.', ja: '支度ができました。誰が灯すかで、みんな譲り合っています。全員、あなたを見ています。' } },
+    ],
+    lit: { en: 'The ferry blew its horn twice. Odd says that is ferry for “there you are”.', ja: '連絡船が、汽笛を二回鳴らしました。オッドによると「そこにいたのか」だそうです。' } },
+  maple: { mark: { en: 'R', ja: '読' }, name: { en: 'The reading room', ja: '読書室' },
+    ask: { en: 'People here write all day. There is nowhere to sit and read any of it.', ja: 'この町の人は、一日中書いています。座って読む場所は、どこにもありません。' },
+    steps: [
+      { name: { en: 'A catalogue, by hand', ja: '手書きの目録' }, done: { en: 'The catalogue is finished. It is the longest thing anyone here has written. It rhymes in places.', ja: '目録ができました。この町でいちばん長い作品です。ところどころ、韻を踏んでいます。' } },
+      { name: { en: 'Chairs worth staying in', ja: '長居のできる椅子' }, done: { en: 'Forty chairs. Everyone wanted the one by the window, so we added windows.', ja: '椅子は四十脚。みんな窓際に座りたがるので、窓のほうを増やしました。' } },
+      { name: { en: 'Light to read by', ja: '読むための灯り' }, done: { en: 'The first reader is outside. She has been outside since Tuesday.', ja: '一人目の読者が、外で待っています。火曜日から待っています。' } },
+    ],
+    lit: { en: 'It is very quiet in there. Now and then somebody laughs at page nine.', ja: '中は、とても静かです。ときどき誰かが、九ページ目で笑います。' } },
+  river: { mark: { en: 'B', ja: '奏' }, name: { en: 'The bandstand', ja: '野外ステージ' },
+    ask: { en: 'A storm took the bandstand’s roof. The band plays on. The tuba fills with rain.', ja: '嵐で、ステージの屋根が飛びました。楽団は続けています。チューバに、雨がたまります。' },
+    steps: [
+      { name: { en: 'Candles along the water', ja: '川沿いのろうそく' }, done: { en: 'One evening of candlelight paid for a roof. Most of a roof.', ja: 'ろうそくの夜市で、屋根が買えました。だいたい、屋根です。' } },
+      { name: { en: 'Programs, and a note to tune to', ja: '曲目の紙と、音合わせ' }, done: { en: 'They tuned to one of your tune boxes. It turns out they had been flat since spring.', ja: 'オルゴールに音を合わせました。春からずっと、低かったようです。' } },
+      { name: { en: 'Ready for the first night', ja: '最初の夜の支度' }, done: { en: 'The chairs are full. So is the bridge. The conductor is looking for the switch.', ja: '椅子は満席、橋の上も満席です。指揮者が、灯りのつけ方を探しています。' } },
+    ],
+    lit: { en: 'They played one song four times. Nobody wanted to choose the second.', ja: '一曲を、四回演奏しました。二曲目を、誰も決めたがらなかったので。' } },
+  snow: { mark: { en: 'W', ja: '待' }, name: { en: 'The waiting room', ja: '待合室' },
+    ask: { en: 'The last train is three hours late. Eleven people on the platform, and no stove.', ja: '終電は三時間の遅れ。ホームに十一人。ストーブは、ありません。' },
+    steps: [
+      { name: { en: 'Something hot to hold', ja: '手を温めるもの' }, done: { en: 'Nobody drinks the tea. They just hold it. We are calling that a success.', ja: 'お茶は、誰も飲みません。持っているだけです。それで良いことにしました。' } },
+      { name: { en: 'A clock that is right', ja: '合っている時計' }, done: { en: 'The clock is right. The train is not. Now we know by how much.', ja: '時計は合っています。電車は合っていません。どれだけ遅いかは、わかるようになりました。' } },
+      { name: { en: 'A stove and a window', ja: 'ストーブと、大きな窓' }, done: { en: 'There is a stove, a window, and one cushion too few. Somebody has to go in first.', ja: 'ストーブと窓がつきました。座布団は一枚足りません。誰かが、先に入らないと。' } },
+    ],
+    lit: { en: 'The driver can see the window from the tunnel. He slows down to look.', ja: '運転士は、トンネルを出ると窓が見えるそうです。見たいので、少しゆっくり走ります。' } },
+  hill: { mark: { en: 'T', ja: '望' }, name: { en: 'The great telescope', ja: '大望遠鏡' },
+    ask: { en: 'The gears froze years ago. The telescope looks at one spot. We know that spot very well.', ja: '歯車が固まって、大望遠鏡は同じ所だけを見ています。そこには、とても詳しくなりました。' },
+    steps: [
+      { name: { en: 'Forty years of notes', ja: '四十年ぶんの記録の清書' }, done: { en: 'All forty years, copied out. One page was a drawing of a cat.', ja: '四十年ぶん、清書しました。一ページだけ、猫の絵でした。' } },
+      { name: { en: 'The long night shift', ja: '長い夜勤の支度' }, done: { en: 'Twelve people pushed. It moved a thumb’s width. We had tea, and pushed again.', ja: '十二人で押して、親指一本ぶん動きました。お茶を飲んで、また押しました。' } },
+      { name: { en: 'The time, and a map', ja: '正しい時刻と、星の地図' }, done: { en: 'It turns. We agreed the first look is yours. Please hurry. We are not good at this.', ja: '回るようになりました。最初にのぞくのは、あなたです。急いでください。みんな、我慢が苦手です。' } },
+    ],
+    lit: { en: 'They put out every lamp in town. Only the dome was glowing. It was enough to find the door.', ja: '町じゅうの灯りを消しました。光っているのはドームだけ。戸口を見つけるには、十分でした。' } },
+  lantern: { mark: { en: 'L', ja: '灯' }, name: { en: 'The lanterns', ja: '通りのランタン' },
+    later: { en: 'From upstairs you can count the lights in the other towns. {n} of 5 so far.', ja: '二階の窓から、よその町の灯りが数えられます。五つのうち、いまは{n}つ。' },
+    ask: { en: 'Welcome back. The stool still wobbles. From upstairs I can see five lights. Only our street is still dark.', ja: 'おかえりなさい。椅子は、まだがたつきます。二階から、灯りが五つ見えます。暗いのは、この通りだけです。' },
+    steps: [
+      { name: { en: 'One for every windowsill', ja: '窓辺に一つずつ' }, done: { en: 'Every windowsill has one. The lamplighter has asked for a map.', ja: '窓辺に一つずつ配りました。街灯の係の人が、地図をほしがっています。' } },
+      { name: { en: 'Letters to five towns', ja: '五つの町への手紙' }, done: { en: 'We invited all five towns. Olga is adding a carriage. Only the one, she says.', ja: '五つの町に手紙を出しました。オルガさんが、車両を増やすそうです。一両だけ、だそうです。' } },
+      { name: { en: 'Everything on the shelf', ja: '棚にあるもの、全部' }, done: { en: 'They are all here. Captain Abel came yesterday, to be safe. Here is the match.', ja: 'みんな着きました。アベル船長は、念のため昨日から来ています。マッチを、どうぞ。' } },
+    ],
+    lit: { en: 'We will open tomorrow at the usual time.', ja: '明日も、いつもの時間に開けます。' } },
+};
+
+// ---- 灯りの夜（結末） ----
+export const FINALE = {
+  towns: {
+    harbor: { en: 'The keeper turns the lamp toward the railway.', ja: '見張りの人が、灯りを線路のほうへ向けた。' },
+    maple: { en: 'Someone has left page nine open on the sill.', ja: '窓辺に、九ページ目が開いてある。' },
+    river: { en: 'The second song, at last.', ja: 'ようやく、二曲目。' },
+    snow: { en: 'The train leaves on time. Everyone is suspicious.', ja: '電車は時間どおりに出た。みんな、疑っている。' },
+    hill: { en: 'The great telescope is pointing down. At us.', ja: '大望遠鏡が、下を向いている。こちらを。' },
+    lantern: { en: 'Your match.', ja: 'あなたのマッチで。' },
+  },
+  regulars: {
+    hazel: { en: 'I brought the candle. It has always wanted to meet the others.', ja: 'うちのキャンドルを連れてきました。前から、ほかの灯りに会いたがっていたので。' },
+    theo: { en: 'I am halfway through a second book. I forgot my bookmark. I know a place.', ja: '二冊目の途中です。しおりを忘れました。良い店を知っています。' },
+    bruno: { en: 'Closed the bakery for this. Brought the dough.', ja: '店は閉めてきた。生地は連れてきた。' },
+    ines: { en: 'Number 9 came with me. She is telling everyone to mind the step.', ja: '九番地の人も来ました。みんなに「段差、気をつけて」と言っています。' },
+    wren: { en: 'This is my brother. This is Tom.', ja: '弟です。トムです。' },
+    olga: { en: 'One extra carriage, I said. It was four.', ja: '増やすのは一両だけと言った。四両になった。' },
+    pip: { en: 'My brother wound the box by himself. Even the hard part at the end.', ja: 'おとうとが、ひとりで まきました。さいごの かたいところも。' },
+    abel: { en: 'I came yesterday. That was a good evening too.', ja: '私は昨日から来ている。昨日も、良い晩だった。' },
+    juno: { en: 'I have painted this street nine times from memory. I always made the windows too small.', ja: 'この通りを、思い出しながら九回描いた。窓は、いつも小さく描きすぎていた。' },
+    nobu: { en: 'You can see this street from the hill. It is very faint. But there it is.', ja: '丘の上から、この通りが見えます。とても小さな灯りです。けれど、あります。' },
+  },
+  cat: { en: '(One paw print, on the matchbox.)', ja: '（マッチ箱に、足あとが一つ。）' },
 };

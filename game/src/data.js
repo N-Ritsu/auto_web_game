@@ -185,7 +185,7 @@ export const TIE_BONUS = 0.02; // ご縁1つにつき値段 +2%（使っても�
 export const TOWN_FAVOR = 3; // 町で好まれる商品の値段の倍率
 
 export const TOWNS = [
-  { id: 'lantern', fav: [], name: { en: 'Lantern Lane', ja: 'ランタン通り' }, note: { en: 'Where it started. The lamps come on by themselves.', ja: 'はじまりの場所。灯りは、ひとりでにつく。' } },
+  { id: 'lantern', fav: [], name: { en: 'Lantern Lane', ja: 'ランタン通り' }, note: { en: 'Where it started. The hooks for the lanterns are still up. The lanterns are not.', ja: 'はじまりの場所。ランタンを吊るす金具だけが、軒に残っている。' } },
   { id: 'harbor', fav: ['mug', 'watch'], name: { en: 'Harbor Steps', ja: '港の石段' }, note: { en: 'Cold mornings, exact departures.', ja: '朝は冷えて、出航は時間どおり。' } },
   { id: 'maple', fav: ['notebook', 'blanket'], name: { en: 'Mapletop', ja: 'もみじ坂' }, note: { en: 'Everyone here is writing something.', ja: 'この町の人は、みんな何か書いている。' } },
   { id: 'river', fav: ['bookmark', 'tunebox'], name: { en: 'Riverside Arcade', ja: '川沿いの商店街' }, note: { en: 'Second-hand books, and a bandstand.', ja: '古本屋と、小さな野外ステージ。' } },
@@ -209,6 +209,31 @@ export const KEEPSAKES = [
 ];
 
 export const GUEST_BONUS = 0.02; // ゲストブック1つにつき値段 +2%
+
+// ---- 町の願い（DESIGN.md の3）。needs は3段階ぶんの { 商品: 数 }。文章は story.js の WISHES ----
+export const WISH = {
+  from: 2, // 取り扱う商品がこの数になったら、願いを話してくれる
+  share: 0.5, // 作った分のうち、願いの箱へ入る割合
+  extraBase: 2, extraGrowth: 2, extraBonus: 0.05, // もう一つの灯り：はじまりの通りの願いの何倍から始まり、1つごとに何倍になるか。値段の上がり方
+};
+export const WISH_NEEDS = {
+  harbor: [{ mug: 8000 }, { blanket: 2500, watch: 250 }, { candle: 4e6, lamp: 2500 }],
+  maple: [{ notebook: 30000 }, { bookmark: 3e6, blanket: 60000 }, { lamp: 15000, notebook: 1.2e6 }],
+  river: [{ candle: 5e6 }, { bookmark: 2e7, tunebox: 60000 }, { tunebox: 1e6, lamp: 1e5 }],
+  snow: [{ mug: 1.5e6 }, { notebook: 1.2e7, watch: 1.2e5 }, { candle: 8e8, lamp: 2.5e6 }],
+  hill: [{ pen: 2e6, notebook: 6e6 }, { blanket: 1.2e7, mug: 1.5e8 }, { watch: 2.5e7, globe: 8e6 }],
+  lantern: [{ candle: 1.2e9, bookmark: 8e8, mug: 2.5e8 }, { notebook: 6e8, pen: 4e8, blanket: 1.2e8 }, { tunebox: 1.5e8, watch: 9e7, lamp: 6e7, globe: 3.5e7 }],
+};
+// 灯りをつけた町が、ずっとくれるもの
+export const LIGHTS = {
+  harbor: { orderMult: 2, desc: { en: 'Special orders pay ×2', ja: '特別注文の代金が 2倍' } },
+  maple: { guestBonus: 0.04, desc: { en: 'Each guestbook page raises prices by 4% instead of 2%', ja: 'ゲストブック1件の値上がりが 2% から 4% に' } },
+  river: { evening: 1, desc: { en: 'The evening rush gets busier: ×{a} customers become ×{b}', ja: '夕方のお客さんが、×{a} から ×{b} に増える' } },
+  snow: { fans: 2, desc: { en: 'Every sale makes twice as many fans', ja: '1つ売れるごとの、ファンの増え方が 2倍' } },
+  hill: { dayFavor: 3, desc: { en: 'Goods loved today sell for ×3 instead of ×2', ja: '今日の人気商品の値段が ×2 から ×3 に' } },
+  lantern: { price: 2, desc: { en: 'Everything sells for ×2', ja: 'すべての値段が 2倍' } },
+};
+export const HOME = 'lantern'; // 最後に灯りをつける町
 
 // ---- 画面の短い文言（{x} は置き換える） ----
 export const TEXT = {
@@ -248,7 +273,7 @@ export const TEXT = {
   effPrice: { en: '{name} sells for ×{n}', ja: '{name}の値段 ×{n}' },
   effHands: { en: 'Making by hand adds {n}% of a second’s work', ja: '手で作ると、職人1秒ぶんの {n}% が上乗せ' },
   effNight: { en: 'Nights are as busy as days', ja: '夜も昼と同じだけお客さんが来る' },
-  effEvening: { en: 'Evening rush: ×3 customers instead of ×2', ja: '夕方のお客さんが 2倍から3倍に' },
+  effEvening: { en: 'Evening rush: ×{b} customers instead of ×{a}', ja: '夕方のお客さんが ×{a} から ×{b} に増える' },
   effShelf: { en: 'Shelves hold twice as much', ja: '棚に置ける数が2倍' },
   effOrder: { en: 'Special orders pay ×{n}', ja: '特別注文の代金 ×{n}' },
   orderFrom: { en: '{name} has an order', ja: '{name}からの注文' },
@@ -286,6 +311,33 @@ export const TEXT = {
   tiesFirst: { en: 'Your first tie comes after {n} more in sales', ja: 'あと {n} 売ると、最初のご縁ができます' },
   tiesNote: { en: 'Each tie raises prices by {p}%, for good. Spending them on keepsakes does not lower this.', ja: 'ご縁1つにつき、値段がずっと {p}% 上がります。形見の品と交換しても減りません。' },
   tiesHave: { en: '{n} to spend', ja: '使えるご縁 {n}' },
+  here: { en: 'You are here', ja: 'いまここ' },
+  goHere: { en: 'Go here next', ja: '次に行く町' },
+  mapHint: { en: 'Lights in {n} of 6 towns', ja: '灯りのついた町 {n}／6' },
+  mapLabel: { en: 'Map of the night railway', ja: '夜行列車の路線図' },
+  mapUnknown: { en: 'Not on the timetable yet', ja: 'まだ行けない町' },
+  extraN: { en: '{n} more lights since. Prices +{p}%', ja: 'その後に足した灯り {n}。値段 +{p}%' },
+  wishOf: { en: 'What {town} is hoping for', ja: '{town}の願い' },
+  wishStep: { en: '{name}, part {n} of 3', ja: '{name}（3つのうち{n}つ目）' },
+  wishTake: { en: 'Help out', ja: '引き受ける' },
+  wishGives: { en: 'Once it is lit: {x}', ja: '灯りがつくと、ずっと：{x}' },
+  wishHalf: { en: 'Send half of what we make', ja: '作った分の半分を届ける' },
+  wishHalfTip: { en: 'Whatever does not fit on the shelf is always sent.', ja: '棚からあふれた分は、いつでも届けます。' },
+  wishTag: { en: 'For the town', ja: '町へ' },
+  wishClosed: { en: 'Not in stock yet', ja: 'まだ置いていない商品' },
+  wishLight: { en: 'Light it', ja: '灯りをつける' },
+  wishDone: { en: '{name}: “{step}” is done', ja: '{name}：「{step}」が済みました' },
+  wishLit: { en: '{name} is lit', ja: '{name}に灯りがつきました' },
+  wishStill: { en: 'Still dark: {name}', ja: 'まだ灯りがない：{name}' },
+  wishExtra: { en: 'One more light', ja: 'もう一つの灯り' },
+  wishExtraLine: { en: 'No hurry. Each one raises prices by {p}%, for good.', ja: '急ぎません。1つ増えるごとに、値段がずっと {p}% 上がります。' },
+  wishExtraDone: { en: 'One more light in {town}. Prices +{p}%', ja: '{town}に灯りが一つ増えた。値段 +{p}%' },
+  wishAway: { en: 'While you were out: {x}', ja: '留守のあいだに：{x}' },
+  finale: { en: 'The night of the lights', ja: '灯りの夜' },
+  finaleSkip: { en: 'Skip', ja: '飛ばす' },
+  finaleTap: { en: 'Tap to continue', ja: '押すと進みます' },
+  finaleFirst: { en: '{d} days. {n} things sold. The first one was a candle.', ja: '{d}日。売れたもの、{n}個。最初の一つは、キャンドルでした。' },
+  finaleAgain: { en: 'See the night of the lights again', ja: '「灯りの夜」をもう一度見る' },
   nextTown: { en: 'Next town', ja: '次の町' },
   noLoves: { en: 'No special tastes. A good place to start.', ja: '好みは特になし。はじめるのに良い町。' },
   loves: { en: 'Loves {list} (×{n} price)', ja: '人気商品：{list}（値段 ×{n}）' },

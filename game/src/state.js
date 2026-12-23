@@ -2,6 +2,7 @@
 import {
   PRODUCTS, UPGRADES, IDEAS, PHASES, DAY_SEC, MILESTONES, KEEPSAKES, TOWNS, ORDER, DAY_KINDS, DAY_FAVOR, CAT,
   HIRE_GROWTH, STAR_GROWTH, WAITING_MAX, SHELF_MIN, SHELF_SEC, OFFLINE_CAP_SEC,
+  WISH, WISH_NEEDS, LIGHTS, HOME,
   TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS, PARCEL_SEC, PARCEL_MIN, SHOP_MAX,
 } from './data.js';
 import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS } from './story.js';
@@ -11,6 +12,7 @@ const PRODUCT = byId(PRODUCTS);
 const UPGRADE = byId(UPGRADES);
 const IDEA = byId(IDEAS);
 const KEEPSAKE = byId(KEEPSAKES);
+const TOWN = byId(TOWNS);
 export const productDef = (id) => PRODUCT[id];
 
 const freshProducts = () => Object.fromEntries(PRODUCTS.map((p) => [p.id,
@@ -24,7 +26,7 @@ export function createState() {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
     order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
     // ずっと残る
-    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, guests: {}, shops: [],
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {},
     stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
     savedAt: Date.now(),
   };
@@ -44,7 +46,7 @@ export const totalDays = (state) => state.stats.days + 1;
 
 export function phaseDemand(state, id) {
   if (id === 'night' && state.ideas.lanterns) return 1;
-  if (id === 'evening' && state.ideas.music) return 3;
+  if (id === 'evening') return (state.ideas.music ? 3 : 2) + (isLit(state, 'river') ? LIGHTS.river.evening : 0);
   return PHASES.find((p) => p.id === id).demand;
 }
 const avgPhaseDemand = (state) => PHASES.reduce((a, p) => a + phaseDemand(state, p.id) * p.sec, 0) / DAY_SEC;
@@ -60,6 +62,7 @@ export function dayKind(state, day = dayNumber(state)) {
   for (const k of DAY_KINDS) { r -= k.weight; if (r < 0) return k; }
   return DAY_KINDS[0];
 }
+export const dayFavor = (state) => (isLit(state, 'hill') ? LIGHTS.hill.dayFavor : DAY_FAVOR);
 export const isToday = (state, id) => dayKind(state).fav.includes(id);
 
 // ---- 1商品の数字 ----
@@ -77,7 +80,7 @@ export function starInfo(state, id) {
   return { stars, prev, next, t: Math.min(1, (fans - prev) / (next - prev)) };
 }
 
-export const currentTown = (state) => TOWNS[state.moves % TOWNS.length];
+export const currentTown = (state) => TOWN[state.town];
 export const isFavorite = (state, id) => currentTown(state).fav.includes(id);
 
 export function speedMult(state) {
@@ -87,15 +90,19 @@ export function speedMult(state) {
 export function demandMult(state) {
   return UPGRADE.sign.mult ** state.upgrades.sign * KEEPSAKE.bell.mult ** state.keepsakes.bell;
 }
+export const guestBonus = (state) => (isLit(state, 'maple') ? LIGHTS.maple.guestBonus : GUEST_BONUS);
 export function priceMult(state) {
   return UPGRADE.quality.mult ** state.upgrades.quality * KEEPSAKE.coin.mult ** state.keepsakes.coin
-    * (1 + TIE_BONUS * state.ties) * (1 + GUEST_BONUS * Object.keys(state.guests).length);
+    * (1 + TIE_BONUS * state.ties) * (1 + guestBonus(state) * Object.keys(state.guests).length)
+    * (isLit(state, HOME) ? LIGHTS[HOME].price : 1) * (1 + WISH.extraBonus * extraLights(state));
 }
 // 職人が作る速さ（1秒あたり）
 export function supplyOf(state, id) {
   const n = state.products[id].crafters;
   return (n * 2 ** milestonesReached(n) * speedMult(state)) / PRODUCT[id].craftTime;
 }
+// そのうち棚に並ぶ分（町の願いに半分届けているときは、残りの半分）
+export const shelfSupplyOf = (state, id) => supplyOf(state, id) * (wishShare(state, id) ? 1 - WISH.share : 1);
 // 時間帯をならした、欲しい人の数（1秒あたり）
 export function baseDemandOf(state, id) {
   return PRODUCT[id].demand * 2 ** starInfo(state, id).stars * demandMult(state);
@@ -107,7 +114,7 @@ export function sellPrice(state, id) {
   let mult = priceMult(state);
   for (let i = 1; i <= 4; i++) if (state.ideas[id + i]) mult *= IDEA[id + i].mult;
   if (isFavorite(state, id)) mult *= TOWN_FAVOR;
-  if (isToday(state, id)) mult *= DAY_FAVOR;
+  if (isToday(state, id)) mult *= dayFavor(state);
   return PRODUCT[id].price * mult;
 }
 export function shelfCap(state, id) {
@@ -130,7 +137,7 @@ export function statusOf(state, id) {
 export function incomeOf(state, id) {
   const p = state.products[id];
   if (!p.unlocked || orderActiveFor(state, id)) return 0;
-  const supply = supplyOf(state, id);
+  const supply = shelfSupplyOf(state, id);
   const demand = demandOf(state, id);
   return (p.stock > 1 && supply > 0 ? demand : Math.min(supply, demand)) * sellPrice(state, id);
 }
@@ -139,7 +146,7 @@ export const incomePerSec = (state) => PRODUCTS.reduce((a, p) => a + incomeOf(st
 // 1日をならした見込み売上（注文の報酬・ボット用）
 export function averageIncomeOf(state, id) {
   if (!state.products[id].unlocked) return 0;
-  return Math.min(supplyOf(state, id), baseDemandOf(state, id) * avgPhaseDemand(state)) * sellPrice(state, id);
+  return Math.min(shelfSupplyOf(state, id), baseDemandOf(state, id) * avgPhaseDemand(state)) * sellPrice(state, id);
 }
 export const averageIncome = (state) => PRODUCTS.reduce((a, p) => a + averageIncomeOf(state, p.id), 0);
 
@@ -150,7 +157,7 @@ function earn(state, amount) {
   state.totalEarned += amount;
 }
 
-// 作ったものを、注文箱 → 棚の順に入れる。棚に入らなかった分は作られない
+// 作ったものを、注文箱 → 町の願いの箱（半分）→ 棚の順に入れる。棚からあふれた分は願いの箱へ。どこにも入らなければ作られない
 function putAway(state, id, amount) {
   const p = state.products[id];
   if (orderActiveFor(state, id)) {
@@ -160,8 +167,10 @@ function putAway(state, id, amount) {
     amount -= used;
     if (o.got >= o.need - 1e-9) o.got = o.need;
   }
+  if (amount > 0 && wishShare(state, id)) amount -= giveWish(state, id, amount * WISH.share);
   const cap = shelfCap(state, id);
   if (p.stock + amount >= cap) {
+    giveWish(state, id, p.stock + amount - Math.max(p.stock, cap));
     p.stock = Math.max(p.stock, cap);
     if (amount > 0) state.stats.shelfFull = 1;
   } else p.stock += amount;
@@ -172,7 +181,7 @@ function putAway(state, id, amount) {
  * 返り値：{ earned, sales: { 商品id: 売れた数 }, order: 完了した注文 | null, newDay }
  */
 export function tick(state, dt, rng = Math.random) {
-  const result = { earned: 0, sales: {}, order: null, newDay: false };
+  const result = { earned: 0, sales: {}, order: null, newDay: false, wish: null };
   if (!(dt > 0)) return result;
   const today = dayNumber(state);
   for (const def of PRODUCTS) {
@@ -188,7 +197,7 @@ export function tick(state, dt, rng = Math.random) {
       p.stock = Math.max(0, p.stock - sold);
       p.waiting = Math.max(0, p.waiting - sold);
       p.sold += sold;
-      p.fans += sold;
+      p.fans += sold * fanMult(state);
       state.stats.sold += sold;
       result.sales[def.id] = sold;
       result.earned += sold * sellPrice(state, def.id);
@@ -197,6 +206,7 @@ export function tick(state, dt, rng = Math.random) {
   }
   if (result.earned) earn(state, result.earned);
   if (state.order?.accepted && state.order.got >= state.order.need) result.order = finishOrder(state, rng);
+  result.wish = finishStage(state);
   tickOrders(state, dt, rng);
   tickCat(state, dt, rng);
   if (state.boost > 0) state.boost = Math.max(0, state.boost - dt);
@@ -217,12 +227,13 @@ export function offlineCap(state) {
 }
 export function advance(state, seconds, step = 1) {
   const total = Math.min(Math.max(0, seconds), offlineCap(state));
-  const out = { earned: 0, sales: {}, seconds: total };
+  const out = { earned: 0, sales: {}, seconds: total, wish: null };
   const pause = [state.orderIn, state.catIn];
   for (let t = 0; t < total; t += step) {
     state.orderIn = state.catIn = Infinity; state.cat = 0;
     const r = tick(state, Math.min(step, total - t));
     out.earned += r.earned;
+    if (r.wish) out.wish = r.wish;
     if (r.order) out.earned += r.order.reward;
     for (const id in r.sales) out.sales[id] = (out.sales[id] || 0) + r.sales[id];
   }
@@ -260,7 +271,7 @@ export function makeOrder(state, ready, rng) {
 }
 export function orderReward(state, o = state.order) {
   const book = (state.ideas.orderbook ? IDEA.orderbook.orderMult : 1) * (state.ideas.orderbook2 ? IDEA.orderbook2.orderMult : 1);
-  return o.need * sellPrice(state, o.product) * ORDER.reward * book;
+  return o.need * sellPrice(state, o.product) * ORDER.reward * book * (isLit(state, 'harbor') ? LIGHTS.harbor.orderMult : 1);
 }
 export function acceptOrder(state) {
   const o = state.order;
@@ -282,13 +293,89 @@ function finishOrder(state, rng) {
   const reward = orderReward(state, o);
   earn(state, reward);
   const p = state.products[o.product];
-  p.fans += o.need * ORDER.fans;
+  p.fans += o.need * ORDER.fans * fanMult(state);
   p.sold += o.need;
   state.stats.sold += o.need;
   state.stats.orders += 1;
   state.order = null;
   state.orderIn = nextOrderIn(state, rng);
   return { ...o, reward };
+}
+
+// ---- 町の願い ----
+// wishes[町] = { stage: 終わった段階, got: { 商品: 届けた数 }, half: 半分を届けるか, lit: 灯りをつけたか }
+export const isLit = (state, town) => state.wishes[town]?.lit === true;
+export const litTowns = (state) => TOWNS.filter((t) => isLit(state, t.id));
+export const extraLights = (state) => Object.values(state.wishes).reduce((a, w) => a + Math.max(0, w.stage - 3), 0);
+const fanMult = (state) => (isLit(state, 'snow') ? LIGHTS.snow.fans : 1);
+
+// 今の段階に必要な数。3段階が済んだ後（もう一つの灯り）は、足した灯りの数だけ大きくなって続く
+const HOME_NEED = Object.assign({}, ...WISH_NEEDS[HOME]);
+export function wishNeed(state, town = state.town) {
+  const { stage } = state.wishes[town];
+  if (stage < 3) return WISH_NEEDS[town][stage];
+  const k = WISH.extraBase * WISH.extraGrowth ** extraLights(state);
+  return Object.fromEntries(Object.keys(WISH_NEEDS[town][stage % 3]).map((id) => [id, nice(HOME_NEED[id] * k)]));
+}
+/**
+ * 今の町の願い。
+ * phase: 'none'（まだ話してもらえない）| 'later'（ほかの町の灯りを待っている）| 'ask' | 'work' | 'ready'（灯りをつけられる）
+ */
+export function wishInfo(state) {
+  const town = state.town;
+  const w = state.wishes[town];
+  const done = isLit(state, HOME);
+  if (!w || (w.lit && !done)) {
+    if (w?.lit) return { town, phase: 'lit', stage: 3 };
+    if (town === HOME && !state.moves) return { town, phase: 'none' };
+    if (town === HOME && litTowns(state).length < TOWNS.length - 1) return { town, phase: 'later' };
+    const open = PRODUCTS.filter((d) => state.products[d.id].unlocked).length;
+    return { town, phase: open >= WISH.from ? 'ask' : 'none', stage: 0 };
+  }
+  if (w.stage === 3 && !w.lit) return { town, phase: 'ready', stage: 3 };
+  const need = wishNeed(state);
+  const items = Object.keys(need).map((id) => ({ id, need: need[id], got: Math.min(need[id], w.got[id] || 0) }));
+  return { town, phase: 'work', stage: w.stage, half: w.half, items };
+}
+const working = (state) => {
+  const w = state.wishes[state.town];
+  return w && (w.stage < 3 || (w.lit && isLit(state, HOME))) ? w : null;
+};
+// この商品があといくつ要るか（0 なら頼まれていない）
+export function wishNeeds(state, id) {
+  const w = working(state);
+  return w ? Math.max(0, (wishNeed(state)[id] || 0) - (w.got[id] || 0)) : 0;
+}
+export const wishShare = (state, id) => (state.wishes[state.town]?.half === true && wishNeeds(state, id) > 0);
+function giveWish(state, id, amount) {
+  const used = Math.min(amount, wishNeeds(state, id));
+  if (!(used > 0)) return 0;
+  const { got } = state.wishes[state.town];
+  got[id] = (got[id] || 0) + used;
+  return used;
+}
+export function acceptWish(state) {
+  if (wishInfo(state).phase !== 'ask') return false;
+  state.wishes[state.town] = { stage: 0, got: {}, half: true, lit: false };
+  return true;
+}
+export function toggleWishHalf(state) {
+  const w = state.wishes[state.town];
+  if (w) w.half = !w.half;
+}
+function finishStage(state) {
+  const w = working(state);
+  if (!w) return null;
+  const need = wishNeed(state);
+  for (const id in need) if ((w.got[id] || 0) < need[id] - 1e-6) return null;
+  w.stage += 1; w.got = {};
+  return { town: state.town, stage: w.stage };
+}
+// 自分の手で灯りをつける
+export function lightUp(state) {
+  if (wishInfo(state).phase !== 'ready') return null;
+  state.wishes[state.town].lit = true;
+  return state.town;
 }
 
 // ---- 猫のボタン ----
@@ -326,7 +413,7 @@ export function handPower(state, id) {
 export function craft(state, id) {
   const p = state.products[id];
   if (!p || !p.unlocked) return 0;
-  if (!orderActiveFor(state, id) && p.stock >= shelfCap(state, id)) return 0;
+  if (!orderActiveFor(state, id) && !wishNeeds(state, id) && p.stock >= shelfCap(state, id)) return 0;
   const n = handPower(state, id);
   putAway(state, id, n);
   state.stats.made += 1;
@@ -410,9 +497,11 @@ export function guestProgress(state, g) {
     sold: () => state.stats.sold, made: () => state.stats.made, orders: () => state.stats.orders,
     day: () => totalDays(state), moves: () => state.moves, away: () => state.stats.away, rain: () => state.stats.rain, petted: () => state.stats.petted, shelfFull: () => state.stats.shelfFull,
     crafters: () => PRODUCTS.reduce((a, p) => a + state.products[p.id].crafters, 0),
+    lit: () => litTowns(state).length,
     products: () => PRODUCTS.filter((p) => state.products[p.id].unlocked).length,
     bestStars: () => Math.max(...PRODUCTS.map((p) => starInfo(state, p.id).stars)),
   };
+  if (w.light) return [isLit(state, w.light) ? 1 : 0, 1];
   const key = Object.keys(w)[0];
   return [Math.min(now[key](), w[key]), w[key]];
 }
@@ -444,13 +533,28 @@ export function parcelNow(state) {
 const freshLetters = (state) => state.shops.filter((s) => LETTER_DAYS.includes(shopDays(state, s)))
   .map((s) => ({ town: s.town, text: lettersOf(state, s).at(-1) }));
 
-export function moveTown(state) {
+// 移れる町：行ったことのある町と、まだ行っていない次の町
+export const visited = (state, id) => id === state.town || state.shops.some((s) => s.town === id);
+export const newTown = (state) => TOWNS.find((t) => !visited(state, t.id)) ?? null;
+export const canVisit = (state, id) => id !== state.town && (visited(state, id) || newTown(state)?.id === id);
+// おすすめの行き先：まだの町 → 灯りのついていない町（はじまりの通りは最後）→ 順番どおり
+export function nextTown(state) {
+  const fresh = newTown(state);
+  if (fresh) return fresh.id;
+  const i = TOWNS.findIndex((t) => t.id === state.town);
+  const round = TOWNS.map((_, k) => TOWNS[(i + 1 + k) % TOWNS.length].id).filter((id) => id !== state.town);
+  return round.find((id) => id !== HOME && !isLit(state, id)) ?? (isLit(state, HOME) || state.town === HOME ? round[0] : HOME);
+}
+
+export function moveTown(state, to = nextTown(state)) {
+  if (!canVisit(state, to)) return 0;
   const gain = tiesOnMove(state);
   if (gain < 1) return 0;
   const town = currentTown(state).id;
   if (!state.shops.some((s) => s.town === town)) state.shops.push({ town, day: totalDays(state) });
   state.ties += gain;
   state.moves += 1;
+  state.town = to;
   Object.assign(state, {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
     order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
@@ -522,13 +626,24 @@ export function deserialize(json) {
   if (Array.isArray(data.shops)) {
     for (const x of data.shops) if (x && APPRENTICES[x.town] && !base.shops.some((y) => y.town === x.town)) base.shops.push({ town: x.town, day: Math.max(1, int(x.day, 1)) });
   }
+  base.town = TOWN[data.town] ? data.town : TOWNS[base.moves % TOWNS.length].id;
+  for (const x of TOWNS) {
+    const w = data.wishes?.[x.id];
+    if (!w || typeof w !== 'object') continue;
+    const stage = int(w.stage);
+    base.wishes[x.id] = { stage, got: {}, half: w.half !== false, lit: w.lit === true && stage >= 3 };
+  }
+  for (const id in base.wishes) { // 足した灯りの数が決まってから、届けた分を読む
+    const need = wishNeed(base, id);
+    for (const k in need) { const got = Math.min(need[k], num(data.wishes[id].got?.[k])); if (got) base.wishes[id].got[k] = got; }
+  }
   for (const u of UPGRADES) base.upgrades[u.id] = int(data.upgrades?.[u.id]);
   for (const k of KEEPSAKES) base.keepsakes[k.id] = Math.min(k.max, int(data.keepsakes?.[k.id]));
   for (const i of IDEAS) if (data.ideas?.[i.id] === true) base.ideas[i.id] = true;
   for (const g of GUESTBOOK) if (num(data.guests?.[g.id])) base.guests[g.id] = data.guests[g.id];
   for (const k in base.stats) base.stats[k] = num(data.stats?.[k]);
   // 便りの仕組みができる前に任せた店
-  for (const x of TOWNS.slice(0, base.moves)) if (!base.shops.some((y) => y.town === x.id)) base.shops.push({ town: x.id, day: base.stats.days + 1 });
+  if (!Array.isArray(data.shops)) for (const x of TOWNS.slice(0, base.moves)) if (!base.shops.some((y) => y.town === x.id)) base.shops.push({ town: x.id, day: base.stats.days + 1 });
   if (!data.stats) base.stats.sold = PRODUCTS.reduce((a, d) => a + base.products[d.id].sold, 0);
   const o = data.order;
   if (o && PRODUCT[o.product] && base.products[o.product].unlocked && num(o.need) >= 1) {

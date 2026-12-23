@@ -3,8 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
-import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, LETTER_DAYS } from '../game/src/story.js';
+import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, LETTER_DAYS, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -234,6 +234,7 @@ test('ゲストブックは全部、条件を調べられて、いつか埋め�
   for (const g of GUESTBOOK) { const [a, b] = S.guestProgress(s, g); assert.ok(Number.isFinite(a) && b > 0, g.id); }
   for (const p of PRODUCTS) Object.assign(s.products[p.id], { unlocked: true, crafters: 100, fans: 1e12 });
   Object.assign(s.stats, { sold: 1e9, made: 1e4, orders: 100, days: 100, away: 9, shelfFull: 1, rain: 1, petted: 99 }); s.moves = 9;
+  for (const t of TOWNS) s.wishes[t.id] = { stage: 3, got: {}, half: true, lit: true };
   S.collectGuests(s);
   assert.equal(Object.keys(s.guests).length, GUESTBOOK.length);
   assert.equal(new Set(GUESTBOOK.map((g) => g.id)).size, GUESTBOOK.length);
@@ -274,14 +275,103 @@ test('任せた店：便りが日を追って届き、毎朝の仕送りがあ�
   assert.equal(letters, 4);
   assert.equal(S.lettersOf(s, s.shops[0]).length, 4);
   // 同じ町に戻っても、店は増えない
-  s.moves = 6; s.runEarned = S.earnedForTies(1) * 1.01; S.moveTown(s);
-  assert.equal(s.shops.length, 1);
+  for (const to of ['harbor', 'lantern', 'harbor']) { s.town = to === 'harbor' ? 'lantern' : 'harbor'; s.runEarned = S.earnedForTies(1) * 1.01; assert.ok(S.moveTown(s, to)); }
+  assert.deepEqual(s.shops.map((x) => x.town), ['lantern', 'harbor']);
 });
 
 test('便りの仕組みができる前のセーブでも、任せた店が並ぶ', () => {
   const s = S.deserialize(JSON.stringify({ moves: 2, stats: { days: 30 } }));
   assert.deepEqual(s.shops.map((x) => x.town), ['lantern', 'harbor']);
   assert.equal(S.deserialize('{"shops":[{"town":"x"},null,{"town":"hill"},{"town":"hill"}]}').shops.length, 1);
+});
+
+// ---- 町の願い ----
+const litAll = (s, ids) => { for (const id of ids) s.wishes[id] = { stage: 3, got: {}, half: true, lit: true }; return s; };
+const FIVE = TOWNS.map((t) => t.id).filter((id) => id !== 'lantern');
+function atTown(town) { // 商品を2つ置いて、その町にいる
+  const s = createState(); s.town = town; s.moves = 1; s.products.bookmark.unlocked = true; s.orderIn = s.catIn = 1e12;
+  return s;
+}
+
+test('町の願い：頼まれ、届け、段階が進み、自分で灯りをつける', () => {
+  const s = atTown('harbor');
+  s.products.bookmark.unlocked = false; assert.equal(S.wishInfo(s).phase, 'none'); assert.equal(S.acceptWish(s), false);
+  s.products.bookmark.unlocked = true; assert.equal(S.wishInfo(s).phase, 'ask');
+  assert.ok(S.acceptWish(s)); assert.equal(S.acceptWish(s), false);
+  Object.values(s.products).forEach((p) => { p.unlocked = true; });
+  for (let st = 0; st < 3; st++) {
+    assert.deepEqual([S.wishInfo(s).phase, S.wishInfo(s).stage], ['work', st]);
+    assert.equal(S.lightUp(s), null);
+    const need = S.wishNeed(s); for (const id in need) s.wishes.harbor.got[id] = need[id];
+    assert.deepEqual(tick(s, 0.1).wish, { town: 'harbor', stage: st + 1 });
+  }
+  assert.equal(S.wishInfo(s).phase, 'ready'); assert.equal(tick(s, 0.1).wish, null);
+  assert.equal(S.collectGuests(s).some((g) => g.id === 'n_l_harbor'), false);
+  assert.equal(S.lightUp(s), 'harbor'); assert.equal(S.lightUp(s), null);
+  assert.ok(S.collectGuests(s).some((g) => g.id === 'n_l_harbor'));
+  assert.equal(S.wishInfo(s).phase, 'lit');
+});
+
+test('町の願い：作った分の半分が届き、止めると棚からあふれた分だけ届く', () => {
+  const s = atTown('harbor'); S.acceptWish(s);
+  Object.assign(s.products.mug, { unlocked: true, crafters: 5, waiting: 0 }); s.clock = 200;
+  const made = S.supplyOf(s, 'mug') * 10;
+  for (let i = 0; i < 100; i++) tick(s, 0.1);
+  assert.ok(Math.abs(s.wishes.harbor.got.mug - made / 2) < 1e-6);
+  assert.equal(S.shelfSupplyOf(s, 'mug'), S.supplyOf(s, 'mug') / 2);
+  S.toggleWishHalf(s); s.wishes.harbor.got = {};
+  s.products.mug.stock = 0; tick(s, 0.1); assert.equal(s.wishes.harbor.got.mug, undefined);
+  s.products.mug.stock = S.shelfCap(s, 'mug'); s.products.mug.waiting = 0;
+  assert.ok(S.craft(s, 'mug') > 0); // 棚がいっぱいでも、町のために作れる
+  assert.ok(s.wishes.harbor.got.mug > 0);
+  // 頼まれた数より多くは届けない
+  s.wishes.harbor.got.mug = 7999.5; s.wishes.harbor.half = true; s.products.mug.stock = 0; S.craft(s, 'mug');
+  assert.equal(s.wishes.harbor.got.mug, 8000);
+});
+
+test('はじまりの通りの願いは、五つの町に灯りがついてから。その後も灯りを足せる', () => {
+  const s = createState(); s.products.bookmark.unlocked = true;
+  assert.equal(S.wishInfo(s).phase, 'none');
+  s.moves = 1; assert.equal(S.wishInfo(s).phase, 'later');
+  litAll(s, FIVE); assert.equal(S.wishInfo(s).phase, 'ask');
+  const p0 = S.sellPrice(s, 'candle');
+  litAll(s, ['lantern']); assert.equal(S.sellPrice(s, 'candle'), p0 * 2);
+  let before = 0;
+  for (let i = 1; i <= 7; i++) {
+    const w = S.wishInfo(s); assert.equal(w.phase, 'work');
+    const need = S.wishNeed(s); for (const id in need) s.wishes.lantern.got[id] = need[id];
+    if ((i - 1) % 3 === 0) { assert.ok(need.candle > before); before = need.candle; }
+    tick(s, 0.1); assert.equal(S.extraLights(s), i);
+  }
+});
+
+test('灯りのごほうびは、それぞれの仕組みを強くする', () => {
+  const s = createState(); s.guests.hazel1 = 1; s.clock = DAY_SEC + 1;
+  s.order = { product: 'candle', who: 'hazel', line: 0, need: 10, got: 0, accepted: false };
+  const a = [S.orderReward(s), S.guestBonus(s), S.phaseDemand(s, 'evening'), S.dayFavor(s)];
+  litAll(s, ['harbor']); assert.equal(S.orderReward(s), a[0] * 2);
+  litAll(s, ['maple', 'river', 'hill']);
+  assert.equal(S.guestBonus(s), a[1] * 2); assert.equal(S.phaseDemand(s, 'evening'), a[2] + 1); assert.equal(S.dayFavor(s), 3);
+  const t1 = createState(); const t2 = litAll(createState(), ['snow']);
+  for (const t of [t1, t2]) { t.products.candle.stock = 5; t.products.candle.waiting = 5; tick(t, 0.1); }
+  assert.equal(t2.products.candle.fans, t1.products.candle.fans * 2); assert.equal(t2.products.candle.sold, t1.products.candle.sold);
+});
+
+test('地図：1周目は順番どおり。行ったことのある町へは戻れ、最後は、はじまりの通りへ', () => {
+  const s = createState(); const go = (to) => { s.runEarned = S.earnedForTies(1) * 1.01; return S.moveTown(s, to); };
+  assert.equal(go('hill'), 0); assert.equal(go('lantern'), 0);
+  for (const id of FIVE) { assert.equal(S.nextTown(s), id); assert.ok(go(undefined)); assert.equal(s.town, id); }
+  assert.equal(S.nextTown(s), 'harbor'); // 灯りのない町が先
+  litAll(s, FIVE); assert.equal(S.nextTown(s), 'lantern');
+  assert.ok(go('river')); assert.equal(s.town, 'river'); assert.equal(s.shops.length, 6);
+  s.wishes = {}; litAll(s, ['harbor']);
+  const back = S.deserialize(S.serialize(s)); assert.equal(back.town, 'river'); assert.deepEqual(back.wishes, s.wishes);
+});
+
+test('町の願いのないセーブや、おかしな値も読める', () => {
+  const s = S.deserialize(JSON.stringify({ moves: 2, wishes: { harbor: { stage: 1, got: { blanket: 1e99, watch: -3, x: 1 } }, maple: 3, nowhere: { stage: 1 }, hill: { stage: 1, lit: true } } }));
+  assert.equal(s.town, 'maple');
+  assert.deepEqual(s.wishes, { harbor: { stage: 1, got: { blanket: 2500 }, half: true, lit: false }, hill: { stage: 1, got: {}, half: true, lit: false } });
 });
 
 test('形見の品は上限まで。上限を超えて買えない', () => {
@@ -341,6 +431,13 @@ test('文言は英語と日本語がそろっている', () => {
   for (const n of SHOP_NOTES) both(n.by, n.id);
   for (const r of REGULARS) { both(r.name, r.id); both(r.who, r.id); for (const l of ORDER_LINES[r.id]) { both(l, r.id); assert.ok(l.en.includes('{n}') && l.ja.includes('{n}')); } }
   for (const x of TOWNS) { const a = APPRENTICES[x.id]; both(a.name, x.id); assert.equal(a.letters.length, LETTER_DAYS.length); a.letters.forEach((l) => both(l, x.id)); }
+  for (const { id } of TOWNS) {
+    const w = WISHES[id]; for (const x of [w.mark, w.name, w.ask, w.lit, LIGHTS[id].desc, FINALE.towns[id]]) both(x, `願い ${id}`);
+    assert.equal(w.steps.length, 3); assert.equal(WISH_NEEDS[id].length, 3);
+    for (const x of w.steps) { both(x.name, id); both(x.done, id); }
+    for (const n of WISH_NEEDS[id]) for (const k in n) assert.ok(S.productDef(k) && n[k] > 0, `${id} ${k}`);
+  }
+  both(WISHES.lantern.later, 'later'); for (const r of REGULARS) both(FINALE.regulars[r.id], r.id);
   ORDER_THANKS.forEach((x, i) => both(x, `thanks${i}`));
   // アイコンは1文字
   for (const x of [...PRODUCTS, ...UPGRADES, ...KEEPSAKES, ...IDEAS.filter((i) => i.mark)]) { assert.equal([...x.mark.en].length, 1); assert.equal([...x.mark.ja].length, 1); }

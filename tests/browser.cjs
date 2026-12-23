@@ -178,7 +178,57 @@ const VIEWS = [
       check(gone[0] === 0 && gone[1] < 5 && gone[2], `${name}: セーブを消して最初から始められる`);
       await page.close();
 
-      // 4. 留守のあと
+      // 4. 町の願い：引き受ける → 灯りをつける → ごほうび
+      const LIT = { stage: 3, got: {}, half: true, lit: true };
+      page = await open(name, viewport, locale, { ...PROMO_SAVE, town: 'harbor', moves: 1, orderIn: 900, runEarned: 1e12, ties: 12, shops: [{ town: 'lantern', day: 3 }] });
+      await page.waitForTimeout(800);
+      await noProblem(page, '町の願い');
+      await click(page, '[data-action=wish]');
+      await page.waitForTimeout(700);
+      check(await page.evaluate(() => window.__game.state.wishes.harbor?.stage) === 0, `${name}: 町の願いを引き受けられる`);
+      await click(page, '[data-action=wish-half]');
+      check(await page.evaluate(() => window.__game.state.wishes.harbor.half) === false, `${name}: 半分を届けるのを止められる`);
+      await page.evaluate(() => { window.__game.state.wishes.harbor.got = { mug: 8000 }; });
+      await page.waitForTimeout(1500);
+      await shot(page, '10-wish');
+      await noProblem(page, '届けている間');
+      await page.evaluate(() => { window.__game.state.wishes.harbor.stage = 3; });
+      await page.waitForTimeout(400);
+      await click(page, '[data-action=wish]');
+      await page.waitForTimeout(3900);
+      await shot(page, '11-lit');
+      await click(page, '[data-action=lit-close]');
+      check(await page.evaluate(() => window.__game.state.wishes.harbor.lit), `${name}: 灯りをつけられる`);
+      await click(page, '[data-tab=move]');
+      await page.waitForTimeout(400);
+      await shot(page, '12-map');
+      await noProblem(page, '灯りの地図');
+      await click(page, '[data-town=lantern]');
+      await click(page, '[data-action=move]');
+      await click(page, '[data-action=move-yes]');
+      await page.waitForTimeout(4200);
+      check(await page.evaluate(() => window.__game.state.town) === 'lantern', `${name}: 地図で選んだ町へ行ける`);
+      await page.close();
+
+      // 5. 結末「灯りの夜」
+      page = await open(name, viewport, locale, { ...LATE_SAVE, orderIn: 900, moves: 6, ties: 900, wishes: { harbor: LIT, maple: LIT, river: LIT, snow: LIT, hill: LIT, lantern: { ...LIT, lit: false } } });
+      await page.waitForTimeout(800);
+      await click(page, '[data-action=wish]');
+      await page.waitForSelector('dialog.finale', { timeout: 6000 });
+      for (let i = 0; i < 9; i++) { await page.waitForTimeout(450); await page.mouse.click(viewport.width / 2, viewport.height * 0.8); }
+      await page.waitForTimeout(500);
+      await shot(page, '13-finale');
+      await page.locator('[data-action=finale-skip]').click({ timeout: 5000 });
+      await page.waitForTimeout(900);
+      await shot(page, '14-finale-end');
+      check(await page.locator('.f-crowd .person').count() === 10, `${name}: 結末に常連さんが全員そろう`);
+      await noProblem(page, '結末');
+      await click(page, '[data-action=finale-close]');
+      await page.waitForTimeout(1200);
+      check(await page.locator('dialog').count() === 0 && await page.locator('.card.wish').isVisible(), `${name}: 結末の後、店に戻って続けられる`);
+      await page.close();
+
+      // 6. 留守のあと
       page = await open(name, viewport, locale, { ...PROMO_SAVE, savedAt: Date.now() - 5 * 3600 * 1000 });
       await page.waitForTimeout(600);
       await shot(page, '9-welcome');

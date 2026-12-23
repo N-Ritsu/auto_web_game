@@ -614,6 +614,18 @@ export function serialize(state, at = Date.now()) {
   return JSON.stringify({ ...state, savedAt: at });
 }
 
+// 控えの文字。先頭の印で、途中までしか貼られていないものや別の文字を見分ける
+const CODE = 'TCS1.';
+export function toCode(state) {
+  const body = btoa(serialize(state));
+  return `${CODE}${body}.${body.length.toString(36)}`;
+}
+export function fromCode(text) {
+  const [head, body, len] = String(text).replace(/\s+/g, '').split('.');
+  if (`${head}.` !== CODE || !body || parseInt(len, 36) !== body.length) return null;
+  try { const json = atob(body); return JSON.parse(json).products ? deserialize(json) : null; } catch { return null; }
+}
+
 // 古いセーブや壊れたセーブでも動くように、既定値で埋める
 export function deserialize(json) {
   const base = createState();

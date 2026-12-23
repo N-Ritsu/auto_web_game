@@ -124,7 +124,7 @@ export function createUI(root, app) {
     w.items.forEach((x, i) => {
       const b = wishBars[i];
       setText(b.n, x.got >= x.need ? `✓ ${fmt(x.need)}` : `${fmt(Math.floor(x.got))} / ${fmt(x.need)}`);
-      setVar(b.fill, 'width', `${((x.got / x.need) * 100).toFixed(1)}%`);
+      setVar(b.fill, '--w', `${((x.got / x.need) * 100).toFixed(1)}%`);
       b.node.classList.toggle('done', x.got >= x.need);
     });
   }
@@ -361,7 +361,7 @@ export function createUI(root, app) {
     setText(mGain, fmt(gain));
     const from = S.earnedForTies(gain); const to = S.earnedForTies(gain + 1);
     setText(mNext, t(gain ? TEXT.tiesNext : TEXT.tiesFirst, { n: fmt(Math.max(0, to - state.runEarned)) }));
-    setVar(mFill, 'width', `${Math.min(100, ((state.runEarned - from) / (to - from)) * 100).toFixed(1)}%`);
+    setVar(mFill, '--w', `${Math.min(100, ((state.runEarned - from) / (to - from)) * 100).toFixed(1)}%`);
     const show = picked || S.nextTown(state); const town = TOWNS.find((x) => x.id === show);
     map.update(show);
     setText(mEye, t(show === state.town ? TEXT.here : TEXT.goHere));
@@ -498,12 +498,13 @@ export function createUI(root, app) {
   }
   function showSettings() {
     sound.play('tab');
-    const toggle = (key, label) => {
-      const b = el('button', 'switch'); b.setAttribute('role', 'switch'); b.dataset.setting = key; b.setAttribute('aria-label', label);
-      const draw = () => b.setAttribute('aria-checked', String(!!settings[key]));
-      draw(); b.append(el('i'));
-      b.addEventListener('click', () => { settings[key] = !settings[key]; draw(); sound.apply(); app.saveSettings(); sound.play('buy'); });
-      return el('div', 'set-row', el('span', null, label), b);
+    const volume = (key, label) => {
+      const r = el('input', 'slider'); r.type = 'range'; r.min = 0; r.max = 10; r.step = 1; r.dataset.setting = key; r.setAttribute('aria-label', label);
+      r.value = Math.round(settings[key] * 10);
+      const draw = () => { r.style.setProperty('--at', `${r.value * 10}%`); r.setAttribute('aria-valuetext', +r.value ? `${r.value * 10}%` : t(TEXT.off)); };
+      draw();
+      r.addEventListener('input', () => { settings[key] = r.value / 10; draw(); sound.apply(); app.saveSettings(); if (key === 'sound') sound.play('buy'); });
+      return el('label', 'set-row', el('span', null, label), r);
     };
     const langs = el('div', 'segs', ...[['en', 'English'], ['ja', '日本語']].map(([id, label]) => {
       const b = el('button', `seg${getLang() === id ? ' on' : ''}`, label); b.dataset.lang = id; b.lang = id;
@@ -512,12 +513,14 @@ export function createUI(root, app) {
     }));
     const st = state.stats; const lang = getLang();
     const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_cat, fmt(st.petted)], [TEXT.r_moves, fmt(state.moves)]];
+    const move = el('button', 'btn wide backup', t(TEXT.backup)); move.dataset.action = 'backup';
+    move.addEventListener('click', () => { close(); showBackup(); });
     const erase = el('button', 'btn text', t(TEXT.erase)); const done = el('button', 'btn primary', t(TEXT.close)); done.dataset.action = 'close';
     const again = S.isLit(state, HOME) ? el('button', 'btn wide again', t(TEXT.finaleAgain)) : null;
     if (again) again.addEventListener('click', () => { close(); playFinale(state, sound); });
     const close = sheet(t(TEXT.settings), [
-      toggle('sound', t(TEXT.sound)), toggle('music', t(TEXT.music)), el('div', 'set-row', el('span', null, t(TEXT.language)), langs),
-      el('h3', null, t(TEXT.records)), el('dl', 'records', ...rec.flatMap(([k, v]) => [el('dt', null, t(k)), el('dd', null, v)])), again,
+      volume('sound', t(TEXT.sound)), volume('music', t(TEXT.music)), el('div', 'set-row', el('span', null, t(TEXT.language)), langs),
+      el('h3', null, t(TEXT.records)), el('dl', 'records', ...rec.flatMap(([k, v]) => [el('dt', null, t(k)), el('dd', null, v)])), again, move,
       el('div', 'sheet-actions', erase, done)], 'settings');
     done.addEventListener('click', close);
     erase.addEventListener('click', () => {
@@ -527,7 +530,34 @@ export function createUI(root, app) {
       no.addEventListener('click', c2); no.focus();
       yes.addEventListener('click', () => { c2(); app.erase(); app.rebuild(); });
     });
-    done.focus();
+    done.focus({ preventScroll: true });
+  }
+
+  function showBackup() {
+    const box = el('textarea', 'code'); box.rows = 5; box.spellcheck = false; box.value = S.toCode(state); box.setAttribute('aria-label', t(TEXT.backup));
+    const bad = el('p', 'bad'); bad.setAttribute('role', 'alert');
+    const copy = el('button', 'btn', t(TEXT.backupCopy)); copy.autofocus = true; // 開いただけでスマホの文字入力が出ないように
+    const open = el('button', 'btn primary', t(TEXT.backupPaste)); open.dataset.action = 'backup-open';
+    const close = sheet(t(TEXT.backup), [el('p', null, t(TEXT.backupBody)), box, bad, el('div', 'sheet-actions', copy, open)]);
+    const mine = box.value; open.disabled = true;
+    box.addEventListener('focus', () => box.select());
+    box.addEventListener('input', () => { setText(bad, ''); open.disabled = !box.value.trim() || box.value === mine; copy.disabled = box.value !== mine; });
+    copy.addEventListener('click', async () => {
+      box.select();
+      let ok = false;
+      try { await navigator.clipboard.writeText(mine); ok = true; } catch { try { ok = document.execCommand('copy'); } catch { /* 選んだ状態のまま、手でコピーしてもらう */ } }
+      if (ok) { setText(copy, t(TEXT.backupCopied)); sound.play('buy'); }
+    });
+    open.addEventListener('click', () => {
+      const found = S.fromCode(box.value);
+      if (!found) { setText(bad, t(TEXT.backupBad)); sound.play('no'); return; }
+      close();
+      const sum = (s) => t(TEXT.backupSum, { t: formatTime(s.stats.playSec, getLang()), n: fmt(s.totalEarned) });
+      const yes = el('button', 'btn primary', t(TEXT.backupYes)); yes.dataset.action = 'backup-yes'; const no = el('button', 'btn', t(TEXT.cancel));
+      const c2 = sheet(t(TEXT.backupPaste), [el('p', null, t(TEXT.backupAsk, { a: sum(state), b: sum(found) })), el('div', 'sheet-actions', no, yes)]);
+      no.addEventListener('click', c2);
+      yes.addEventListener('click', () => { c2(); app.replace(found); app.rebuild(); });
+    });
   }
 
   // ---- 更新 ----
@@ -550,7 +580,7 @@ export function createUI(root, app) {
     order.classList.toggle('accepted', o.accepted);
     setText(oPay.n, fmt(S.orderReward(state)));
     setText(oCount, t(TEXT.orderProgress, { a: fmt(Math.floor(o.got)), b: fmt(o.need) }));
-    setVar(oFill, 'width', `${((o.got / o.need) * 100).toFixed(1)}%`);
+    setVar(oFill, '--w', `${((o.got / o.need) * 100).toFixed(1)}%`);
   }
 
   // 通りの高さ：商品が少ないうちは通りを大きく、増えるにつれて商品に場所をゆずる
@@ -595,7 +625,7 @@ export function createUI(root, app) {
       setAttr(c.heart, 'title', [loved && t(TEXT.favorite, { n: TOWN_FAVOR }), today && t(TEXT.favToday, { n: S.dayFavor(state) })].filter(Boolean).join(' / '));
       setText(c.stock, `${fmt(Math.floor(p.stock))}/${fmt(cap)}`);
       setAttr(c.stock, 'title', t(TEXT.stock, { a: fmt(Math.floor(p.stock)), b: fmt(cap) }));
-      setVar(c.stockFill, 'width', `${Math.min(100, (Math.floor(p.stock) / cap) * 100).toFixed(1)}%`);
+      setVar(c.stockFill, '--w', `${Math.min(100, (Math.floor(p.stock) / cap) * 100).toFixed(1)}%`);
       // 作りかけの1個（速くなったら満ちたまま）
       c.make.classList.toggle('fast', supply > 3);
       c.make.classList.toggle('stuck', st === 'full');
@@ -604,7 +634,7 @@ export function createUI(root, app) {
       setText(c.badge, String(p.crafters)); c.badge.hidden = !p.crafters;
       const info = S.starInfo(state, id);
       setText(c.starN, `★${info.stars}`);
-      setVar(c.starFill, 'width', `${(info.t * 100).toFixed(1)}%`);
+      setVar(c.starFill, '--w', `${(info.t * 100).toFixed(1)}%`);
       setAttr(c.star, 'title', t(TEXT.fansLabel, { n: info.stars, left: fmt(Math.max(1, info.next - p.fans)) }));
       if (info.stars > c.stars) {
         c.stars = info.stars; replay(c.star, 'bump', 400); sound.play('star');
@@ -618,7 +648,7 @@ export function createUI(root, app) {
       setText(c.hCost.n, formatCost(hc));
       c.hire.disabled = !able;
       const m = S.nextMilestone(p.crafters); const prev = MILESTONES.filter((x) => x <= p.crafters).pop() || 0;
-      setVar(c.hFill, 'width', m ? `${(((p.crafters - prev) / (m - prev)) * 100).toFixed(0)}%` : '100%');
+      setVar(c.hFill, '--w', m ? `${(((p.crafters - prev) / (m - prev)) * 100).toFixed(0)}%` : '100%');
       setAttr(c.hire, 'title', m ? `${t(TEXT.crafters, { n: p.crafters })}. ${t(TEXT.toMilestone, { n: m })}` : t(TEXT.crafters, { n: p.crafters }));
       if (st === 'idle') canMake = true;
     }
@@ -632,7 +662,7 @@ export function createUI(root, app) {
     if (nx) {
       setText(nTile, t(nx.mark)); nTile.style.setProperty('--c', nx.color);
       setText(nName, t(nx.name)); setText(nCost.n, formatCost(nx.unlockCost));
-      setVar(nFill, 'width', `${Math.min(100, (state.coins / nx.unlockCost) * 100).toFixed(1)}%`);
+      setVar(nFill, '--w', `${Math.min(100, (state.coins / nx.unlockCost) * 100).toFixed(1)}%`);
       setData(next, 'next', nx.id);
       nBtn.disabled = state.coins < nx.unlockCost;
       next.classList.toggle('ready', !nBtn.disabled);

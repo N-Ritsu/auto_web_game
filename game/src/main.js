@@ -10,8 +10,9 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, v); } catch { /* 保存できない環境でも遊べるようにする */ } },
 };
 
-const settings = { lang: null, sound: true, music: true };
+const settings = { lang: null, sound: 1, music: 1 }; // 音量は 0〜1
 try { Object.assign(settings, JSON.parse(store.get(SETTINGS_KEY) || '{}')); } catch { /* 既定値のまま */ }
+for (const k of ['sound', 'music']) settings[k] = Math.max(0, Math.min(1, Number(settings[k]) || 0)); // 前の版は true / false
 setLang(settings.lang);
 
 const raw = store.get(SAVE_KEY);
@@ -24,8 +25,9 @@ const app = {
   state, settings, sound, save,
   saveSettings: () => store.set(SETTINGS_KEY, JSON.stringify(settings)),
   // 中身を入れ替える（ui や scene が持っている state の参照はそのまま）
-  erase() {
-    const fresh = createState();
+  erase() { app.replace(createState()); },
+  replace(fresh) {
+    last = Date.now();
     for (const k of Object.keys(state)) delete state[k];
     Object.assign(state, fresh);
     save();
@@ -64,7 +66,7 @@ function frame() {
     const fresh = collectGuests(state);
     if (fresh.length) ui.wrote(fresh);
     state.stats.bestRate = Math.max(state.stats.bestRate, incomePerSec(state));
-    sound.setPhase(phaseAt(state.clock).id);
+    sound.setPlace(phaseAt(state.clock).id, state.town);
     ui.render();
   }
   requestAnimationFrame(frame);

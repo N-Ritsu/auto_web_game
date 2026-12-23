@@ -169,6 +169,24 @@ const VIEWS = [
       await shot(page, '8-newtown');
       await noProblem(page, '次の町');
       check(await page.locator('[data-shop=lantern]').count() === 1, `${name}: 任せた店が並ぶ`);
+      // 控えを書き出し、消してから読み込む
+      await click(page, '[data-action=settings]');
+      await click(page, '[data-action=backup]');
+      const code = await page.locator('textarea.code').inputValue();
+      await page.waitForTimeout(400);
+      await shot(page, '15-backup');
+      await page.evaluate(() => { document.querySelector('dialog').close(); document.querySelector('dialog').remove(); window.__game.app.erase(); window.__game.app.rebuild(); });
+      check(await page.evaluate(() => window.__game.state.moves) === 0, `${name}: 店が空になった`);
+      await click(page, '[data-action=settings]');
+      await click(page, '[data-action=backup]');
+      await page.locator('textarea.code').fill(code.slice(0, 60));
+      await click(page, '[data-action=backup-open]');
+      check((await page.locator('.bad').textContent()).length > 0, `${name}: 途中で切れた控えは読まない`);
+      await page.locator('textarea.code').fill(code);
+      await click(page, '[data-action=backup-open]');
+      await click(page, '[data-action=backup-yes]');
+      await page.waitForTimeout(400);
+      check(await page.evaluate(() => window.__game.state.moves) === 1, `${name}: 控えから店を開ける`);
       // セーブを消して最初から
       await click(page, '[data-action=settings]');
       await click(page, 'dialog .btn.text');

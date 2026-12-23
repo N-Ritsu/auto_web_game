@@ -427,6 +427,13 @@ test('最初の版（version 1）のセーブを引き継げる', () => {
   tick(s, 1); assert.ok(Number.isFinite(s.coins));
 });
 
+test('控えの文字：書き出して読み込むと同じ店。途中で切れたものは読まない', () => {
+  const s = rich(1234); s.guests.hazel1 = 5; s.town = 'maple'; s.moves = 2; s.nights = 3;
+  const code = S.toCode(s); const back = S.fromCode(`  ${code.slice(0, 40)}\n${code.slice(40)} `);
+  assert.deepEqual({ ...back, savedAt: 0 }, { ...S.deserialize(S.serialize(s)), savedAt: 0 });
+  for (const x of ['', 'hello', code.slice(0, -10), code.slice(5), null, 'TCS1.e30=.4']) assert.equal(S.fromCode(x), null);
+});
+
 test('壊れたセーブでも起動できる', () => {
   for (const bad of ['', 'not json', 'null', '42', '[]', '{"coins":-5,"products":{"candle":{"crafters":"x"}}}', '{"order":{"product":"globe","need":5}}', '{"order":{"product":"candle","need":"x"}}', '{"stats":7,"guests":3,"ideas":null,"clock":-1}']) {
     const s = S.deserialize(bad);

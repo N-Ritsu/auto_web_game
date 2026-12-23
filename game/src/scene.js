@@ -102,8 +102,13 @@ export function createScene(state) {
 
   // ---- 大きさ：高さ WORLD_H の世界を、枠の高さに合わせて拡大・縮小する ----
   let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null;
+  // 大きさは変わったときだけ受け取る（毎コマ測ると、そのたびに並べ直しが起きて重い）
+  let boxW = 0; let boxH = 0;
+  const measure = () => { boxW = root.clientWidth; boxH = root.clientHeight; };
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(root);
   function layout() {
-    const w = root.clientWidth; const h = root.clientHeight;
+    if (!boxW || !window.ResizeObserver) measure();
+    const w = boxW; const h = boxH; if (!w) return;
     const open = spots.filter((s) => state.products[s.def.id].unlocked).length;
     const alone = root.closest('.early') !== null;
     if (w === W && h === H && open === openCount && alone === solo) return;

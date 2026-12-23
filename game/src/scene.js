@@ -83,7 +83,7 @@ export function createScene(state) {
     r.style.left = `${((i * 61.803) % 104).toFixed(1)}%`; r.style.animationDelay = `${(-(i * 0.37) % 1).toFixed(2)}s`; r.style.opacity = (0.35 + (i % 4) * 0.15).toFixed(2);
     rain.append(r);
   }
-  root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), garland, rain, el('div', 'dusk'));
+  root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), garland, rain);
   const catBtn = el('button', 'cat', ...catParts()); const kitten = el('div', 'kitten', ...catParts()); catBtn.prepend(kitten);
   catBtn.hidden = true;
   world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, mark, el('div', 'ground'), lamps, shop, easel, crowd);

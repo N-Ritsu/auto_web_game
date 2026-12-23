@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS } from '../game/src/story.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, LETTER_DAYS } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -258,6 +258,32 @@ test('のれん分け：残るものと、新しくなるもの', () => {
   assert.equal(S.sellPrice(s, 'candle'), price, 'ご縁を使っても値段は下がらない');
 });
 
+test('任せた店：便りが日を追って届き、毎朝の仕送りがある', () => {
+  const s = createState(); s.runEarned = S.earnedForTies(1) * 1.01; s.stats.days = 5;
+  S.moveTown(s);
+  assert.deepEqual(s.shops, [{ town: 'lantern', day: 6 }]);
+  assert.equal(S.lettersOf(s, s.shops[0]).length, 0);
+  let letters = 0;
+  for (let d = 1; d <= 20; d++) {
+    s.clock = d * DAY_SEC - 0.05; s.order = null; s.orderIn = 1e9;
+    const r = tick(s, 0.1);
+    assert.ok(r.newDay && r.parcel > 0 && r.earned >= r.parcel);
+    assert.equal(r.letters.length, LETTER_DAYS.includes(d) ? 1 : 0);
+    letters += r.letters.length;
+  }
+  assert.equal(letters, 4);
+  assert.equal(S.lettersOf(s, s.shops[0]).length, 4);
+  // 同じ町に戻っても、店は増えない
+  s.moves = 6; s.runEarned = S.earnedForTies(1) * 1.01; S.moveTown(s);
+  assert.equal(s.shops.length, 1);
+});
+
+test('便りの仕組みができる前のセーブでも、任せた店が並ぶ', () => {
+  const s = S.deserialize(JSON.stringify({ moves: 2, stats: { days: 30 } }));
+  assert.deepEqual(s.shops.map((x) => x.town), ['lantern', 'harbor']);
+  assert.equal(S.deserialize('{"shops":[{"town":"x"},null,{"town":"hill"},{"town":"hill"}]}').shops.length, 1);
+});
+
 test('形見の品は上限まで。上限を超えて買えない', () => {
   const s = createState(); s.ties = 1e12;
   for (const k of KEEPSAKES) { for (let i = 0; i < k.max; i++) assert.ok(S.buyKeepsake(s, k.id), k.id); assert.equal(S.buyKeepsake(s, k.id), false); }
@@ -314,6 +340,7 @@ test('文言は英語と日本語がそろっている', () => {
   for (const g of GUESTBOOK) both(g.text, g.id);
   for (const n of SHOP_NOTES) both(n.by, n.id);
   for (const r of REGULARS) { both(r.name, r.id); both(r.who, r.id); for (const l of ORDER_LINES[r.id]) { both(l, r.id); assert.ok(l.en.includes('{n}') && l.ja.includes('{n}')); } }
+  for (const x of TOWNS) { const a = APPRENTICES[x.id]; both(a.name, x.id); assert.equal(a.letters.length, LETTER_DAYS.length); a.letters.forEach((l) => both(l, x.id)); }
   ORDER_THANKS.forEach((x, i) => both(x, `thanks${i}`));
   // アイコンは1文字
   for (const x of [...PRODUCTS, ...UPGRADES, ...KEEPSAKES, ...IDEAS.filter((i) => i.mark)]) { assert.equal([...x.mark.en].length, 1); assert.equal([...x.mark.ja].length, 1); }

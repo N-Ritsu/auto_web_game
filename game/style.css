@@ -398,6 +398,10 @@ button:disabled { cursor: default; }
 .townbox .name { font-size: 17px; }
 .townbox .eff { margin-top: 4px; }
 .move .body { margin-bottom: 13px; line-height: 1.6; font-size: 13px; }
+.old { margin-top: 22px; }
+.old .quiet { margin: 0 2px 9px; }
+.miniawning { flex: none; width: 36px; height: 30px; border-radius: 5px 5px 3px 3px; background: linear-gradient(90deg, var(--a) 6px, #fff6ea 6px 12px) 0 0 / 12px 13px repeat-x, #dcbf9b; box-shadow: inset 0 -9px 0 #a57a59; }
+[data-shop] { --a: var(--accent); } [data-shop=harbor] { --a: #4d8290; } [data-shop=maple] { --a: #a8693a; } [data-shop=river] { --a: #6f8f5c; } [data-shop=snow] { --a: #7486ad; } [data-shop=hill] { --a: #58618f; }
 .tie-cost { font-weight: 900; font-size: 15px; color: var(--berry); }
 .item:disabled .tie-cost { color: inherit; }
 

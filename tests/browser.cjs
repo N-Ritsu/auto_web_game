@@ -168,6 +168,14 @@ const VIEWS = [
       check(await page.evaluate(() => window.__game.state.products.candle.crafters) === 10, `${name}: 形見の品と交換できる`);
       await shot(page, '8-newtown');
       await noProblem(page, '次の町');
+      check(await page.locator('[data-shop=lantern]').count() === 1, `${name}: 任せた店が並ぶ`);
+      // セーブを消して最初から
+      await click(page, '[data-action=settings]');
+      await click(page, 'dialog .btn.text');
+      await click(page, '[data-action=erase-yes]');
+      await page.waitForTimeout(500);
+      const gone = await page.evaluate(() => [window.__game.state.moves, window.__game.state.totalEarned, document.querySelector('#app').classList.contains('early')]);
+      check(gone[0] === 0 && gone[1] < 5 && gone[2], `${name}: セーブを消して最初から始められる`);
       await page.close();
 
       // 4. 留守のあと

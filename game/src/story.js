@@ -163,3 +163,44 @@ export const ORDER_THANKS = [
   { en: 'I will tell people. Quietly.', ja: 'みんなに話します。小声で。' },
   { en: 'Worth the walk.', ja: '歩いてきたかいがありました。' },
 ];
+
+// ---- 任せた店からの便り（任せてから LETTER_DAYS 日たつと1通ずつ届く） ----
+export const LETTER_DAYS = [1, 4, 9, 16];
+export const APPRENTICES = {
+  lantern: { name: { en: 'Mina', ja: 'ミナ' }, letters: [
+    { en: 'Opened on time. Burned nothing. The stool says hello, in its way.', ja: '時間どおりに開けました。何も燃やしていません。椅子も、がたつきながら元気です。' },
+    { en: 'A boy asked for “the usual”. I had never seen him before. I gave him a candle. It was right.', ja: '「いつもの」と言う男の子が来ました。初めて見る子です。キャンドルを渡したら、合っていました。' },
+    { en: 'The lamplighter now leaves our lamp for last, so I can lock up in the light.', ja: '街灯の係の人が、うちの前を最後にしてくれます。戸締まりが明るいです。' },
+    { en: 'Someone asked if I was the owner. I looked behind me first. Then I said yes.', ja: '店主さんですかと聞かれました。一度うしろを見てから、はいと答えました。' },
+  ] },
+  harbor: { name: { en: 'Odd', ja: 'オッド' }, letters: [
+    { en: 'The sea is loud in the morning. I shout the prices. It is going well.', ja: '朝は海がうるさいので、値段は叫んで伝えます。うまくいっています。' },
+    { en: 'A gull took a mug. It has been back twice to look at the others.', ja: 'かもめがマグを持っていきました。ほかのも見に、二度来ています。' },
+    { en: 'The ferry waits if I am still wrapping. I did not ask for that. I do wrap faster now.', ja: '包み終わるまで、連絡船が待ってくれます。頼んだわけではないので、早く包むようになりました。' },
+    { en: 'The gull brought the mug back. Clean. I gave it the other one.', ja: 'かもめがマグを返しに来ました。洗ってありました。別のを渡しました。' },
+  ] },
+  maple: { name: { en: 'Saburo', ja: 'サブロウ' }, letters: [
+    { en: 'I sweep the leaves every morning. By noon it is a matter of opinion.', ja: '毎朝、落ち葉を掃いています。昼には、掃いたかどうか意見が分かれます。' },
+    { en: 'A poet bought nine notebooks. She returned one. It had a poem in it. I kept it on the shelf.', ja: '詩人が手帳を九冊買って、一冊返しに来ました。中に詩が一つ。棚に置いてあります。' },
+    { en: 'Four people have asked to buy that notebook. It is not for sale. They read it standing up.', ja: 'その手帳を欲しいという人が四人来ました。売り物ではないので、みんな立って読んでいきます。' },
+    { en: 'I stopped sweeping one corner. The children were using it.', ja: '一か所だけ、掃くのをやめました。子どもたちが使っているので。' },
+  ] },
+  river: { name: { en: 'Lotte', ja: 'ロッテ' }, letters: [
+    { en: 'The band practices next door. I now open the till in three-four time.', ja: '隣で楽団が練習しています。レジを三拍子で開けるようになりました。' },
+    { en: 'They were short one triangle player on Sunday. I would rather not talk about it.', ja: '日曜にトライアングルの人が休みました。その話は、あまりしたくありません。' },
+    { en: 'They asked me again. I have been practicing on the mugs.', ja: 'また頼まれました。マグで練習しています。' },
+    { en: 'One note, in the last bar. The whole street turned around. Then they came in and bought things.', ja: '最後の小節で、一回だけ鳴らしました。通りじゅうが振り向いて、それから買い物に来ました。' },
+  ] },
+  snow: { name: { en: 'Edvin', ja: 'エドヴィン' }, letters: [
+    { en: 'The door froze. We sold through the window. People liked the window.', ja: '戸が凍ったので、窓から売りました。窓のほうが評判が良かったです。' },
+    { en: 'The last train was three hours late. Eleven people, one kettle, and somebody knew a card game.', ja: '終電が三時間遅れました。十一人と、やかんが一つ。誰かがトランプを知っていました。' },
+    { en: 'They came back on Friday. The train was on time. They missed it on purpose.', ja: '金曜に、同じ人たちが来ました。電車は時間どおりでした。わざと乗り遅れていました。' },
+    { en: 'The stationmaster has added us to the announcements: “Those waiting may wait next door.”', ja: '駅の放送に入りました。「お待ちの方は、お隣でお待ちください」。' },
+  ] },
+  hill: { name: { en: 'Petra', ja: 'ペトラ' }, letters: [
+    { en: 'It is so dark here that I met a customer by walking into him. He bought a lamp.', ja: '暗いので、ぶつかって初めてお客さんに気づきました。ランプが売れました。' },
+    { en: 'The astronomers come at four in the morning. They call it “after lunch”.', ja: '天文台の人たちは朝の四時に来ます。「昼休みのあと」だそうです。' },
+    { en: 'They let me look. I asked which one was ours. They said, politely, that we live on it.', ja: '望遠鏡をのぞかせてもらいました。うちはどれですかと聞いたら、足元ですと丁寧に言われました。' },
+    { en: 'I turn our sign off at night too now. You can see it better that way. The sky, I mean.', ja: '夜は、うちも看板の灯りを消しています。そのほうがよく見えます。空が、です。' },
+  ] },
+};

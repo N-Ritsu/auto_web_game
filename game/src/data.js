@@ -266,7 +266,6 @@ export const TEXT = {
   r_cat: { en: 'Times Button was petted', ja: 'ボタンをなでた回数' },
   milestone: { en: '{name}: {n} crafters, twice as fast', ja: '{name}：職人{n}人。速さが2倍' },
   star: { en: '{name}: ★{n}, twice as many fans', ja: '{name}：★{n}。欲しい人が2倍' },
-  opened: { en: '{name} is on the shelf', ja: '{name}を置きました' },
   wrote: { en: '{name} wrote in the guestbook', ja: '{name}がゲストブックに書きました' },
   newPage: { en: 'A new page in the guestbook', ja: 'ゲストブックに新しい書き込み' },
   bookMark: { en: 'G', ja: '記' },

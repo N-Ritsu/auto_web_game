@@ -46,7 +46,7 @@ export function createUI(root, app) {
     scene.thankCat(); sound.play('cat');
     const icon = mark(t(TEXT.catMark), null, 'small plain');
     if (gift.kind === 'boost') notice(icon, t(TEXT.catBoost, { n: CAT.boost, s: CAT.boostSec }));
-    else { notice(icon, t(TEXT.catCoin, { n: fmt(gift.amount) })); float(scene.cat, `+${fmt(gift.amount)}`, 'light'); }
+    else { if (state.stats.petted === 1) notice(icon, t(TEXT.catCoin, { n: fmt(gift.amount) })); float(scene.cat, `+${fmt(gift.amount)}`, 'light'); }
     render();
   });
 
@@ -97,7 +97,9 @@ export function createUI(root, app) {
       if (S.milestonesReached(now) > before) {
         sound.play('milestone'); replay(card, 'glow', 1200);
         if (now >= 100) scene.lanterns(3);
-        notice(mark(t(def.mark), def.color, 'small'), t(TEXT.milestone, { name: t(def.name), n: MILESTONES.filter((m) => now >= m).pop() }));
+        // 文章で知らせるのは、初めてのときと大きな節目だけ（あとは光と音で足りる）
+        const total = PRODUCTS.reduce((a, p) => a + S.milestonesReached(state.products[p.id].crafters), 0);
+        if ((total === 1 && !state.moves) || now >= 50) notice(mark(t(def.mark), def.color, 'small'), t(TEXT.milestone, { name: t(def.name), n: MILESTONES.filter((m) => now >= m).pop() }));
       } else sound.play('buy');
       replay(badge, 'bump', 260);
       render();
@@ -129,7 +131,6 @@ export function createUI(root, app) {
     sound.play('open');
     const last = !S.nextProduct(state);
     scene.lanterns(last ? 36 : 5);
-    notice(mark(t(def.mark), def.color, 'small'), t(TEXT.opened, { name: t(def.name) }));
     render(); scene.update(0, noSales);
     const card = cards.find((c) => c.def === def).card;
     replay(card, 'arrive', 900);
@@ -491,7 +492,8 @@ export function createUI(root, app) {
       setAttr(c.star, 'title', t(TEXT.fansLabel, { n: info.stars, left: fmt(Math.max(1, info.next - p.fans)) }));
       if (info.stars > c.stars) {
         c.stars = info.stars; replay(c.star, 'bump', 400); sound.play('star');
-        if (info.stars === 1 || info.stars % 5 === 0) notice(mark(t(c.def.mark), c.def.color, 'small'), t(TEXT.star, { name: t(c.def.name), n: info.stars }));
+        const firstEver = !state.moves && PRODUCTS.reduce((a, p) => a + S.starInfo(state, p.id).stars, 0) === 1;
+        if (firstEver || info.stars % 5 === 0) notice(mark(t(c.def.mark), c.def.color, 'small'), t(TEXT.star, { name: t(c.def.name), n: info.stars }));
       } else c.stars = info.stars;
       const n = amount === 'max' ? Math.max(1, S.maxHire(state, id)) : amount;
       const hc = S.hireCost(state, id, n); const able = state.coins >= hc;

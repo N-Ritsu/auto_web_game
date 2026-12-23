@@ -1,44 +1,77 @@
 // 起動・ループ・セーブ
-import { SAVE_KEY, TEXT } from './data.js';
-import { createState, deserialize, serialize, tick, advance } from './state.js';
-import { createUI, t } from './ui.js';
-import { formatNumber } from './format.js';
+import { SAVE_KEY, SETTINGS_KEY } from './data.js';
+import { createState, deserialize, serialize, tick, advance, collectGuests, incomePerSec, phaseAt } from './state.js';
+import { createUI } from './ui.js';
+import { createSound } from './sound.js';
+import { setLang } from './i18n.js';
 
-function load() {
-  try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    return raw ? deserialize(raw) : createState();
-  } catch {
-    return createState();
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* 保存できない環境でも遊べるようにする */ } },
+};
+
+const settings = { lang: null, sound: true, music: true };
+try { Object.assign(settings, JSON.parse(store.get(SETTINGS_KEY) || '{}')); } catch { /* 既定値のまま */ }
+setLang(settings.lang);
+
+const raw = store.get(SAVE_KEY);
+const state = raw ? deserialize(raw) : createState();
+let last = Date.now(); // ここまでの時間は state に反映済み
+const save = () => store.set(SAVE_KEY, serialize(state, last));
+const sound = createSound(settings);
+
+const app = {
+  state, settings, sound, save,
+  saveSettings: () => store.set(SETTINGS_KEY, JSON.stringify(settings)),
+  // 中身を入れ替える（ui や scene が持っている state の参照はそのまま）
+  erase() {
+    const fresh = createState();
+    for (const k of Object.keys(state)) delete state[k];
+    Object.assign(state, fresh);
+    save();
+  },
+};
+let ui = createUI(document.getElementById('app'), app);
+app.rebuild = () => { ui.destroy(); setLang(settings.lang); ui = createUI(document.getElementById('app'), app); };
+
+// 留守中の分を進める。長ければ「おかえり」の画面を出す
+function catchUp(away) {
+  if (away < 5) return;
+  const out = advance(state, away);
+  if (away >= 60 && out.earned >= 1) {
+    if (away >= 600) state.stats.away += 1;
+    ui.showWelcome(out, away);
   }
+  ui.scene.reset();
 }
+catchUp((Date.now() - state.savedAt) / 1000);
 
-function save(state) {
-  try { localStorage.setItem(SAVE_KEY, serialize(state)); } catch { /* 保存できない環境でも遊べるようにする */ }
-}
-
-const state = load();
-const ui = createUI(document.getElementById('app'), state);
-
-const away = (Date.now() - state.savedAt) / 1000;
-if (away > 60) {
-  const earned = advance(state, away);
-  if (earned >= 1) ui.showToast(`${t(TEXT.offline)}: +${formatNumber(earned)}`);
-}
-
-let last = performance.now();
-function frame(now) {
-  const dt = Math.min(1, (now - last) / 1000);
+let slowAt = 0;
+function frame() {
+  const now = Date.now();
+  const gap = (now - last) / 1000;
   last = now;
-  tick(state, dt);
-  ui.render();
+  if (gap > 5) catchUp(gap); // タブが隠れていた・スリープしていた
+  else if (gap > 0) {
+    const r = tick(state, gap);
+    state.stats.playSec += gap; state.stats.runSec += gap;
+    ui.frame(gap, r);
+  }
+  if (now - slowAt > 120) {
+    slowAt = now;
+    const fresh = collectGuests(state);
+    if (fresh.length) ui.wrote(fresh);
+    state.stats.bestRate = Math.max(state.stats.bestRate, incomePerSec(state));
+    sound.setPhase(phaseAt(state.clock).id);
+    ui.render();
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
 
-setInterval(() => save(state), 5000);
-addEventListener('visibilitychange', () => { if (document.hidden) save(state); });
-addEventListener('pagehide', () => save(state));
+setInterval(save, 5000);
+addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+addEventListener('pagehide', save);
 
 // テストやデバッグ用（ゲームの動作には使わない）
-window.__game = { state, save: () => save(state) };
+window.__game = { state, save, app, get ui() { return ui; } };

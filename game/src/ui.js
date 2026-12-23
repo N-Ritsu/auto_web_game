@@ -1,148 +1,534 @@
-// 画面。DOM は最初に1回だけ作り、毎フレームは文字と状態だけ更新する。
-import { PRODUCTS, UPGRADES, TEXT } from './data.js';
-import {
-  craft, hire, unlock, buyUpgrade, hireCost, upgradeCost, stockCap, sellPrice, incomePerSec,
-} from './state.js';
-import { formatNumber as fmt } from './format.js';
+// 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
+import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, TIE_BONUS, GUEST_BONUS, MILESTONES } from './data.js';
+import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS } from './story.js';
+import * as S from './state.js';
+import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
+import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
+import { t, getLang } from './i18n.js';
+import { createScene, person } from './scene.js';
 
-const lang = (navigator.language || 'en').toLowerCase().startsWith('ja') ? 'ja' : 'en';
-export const t = (entry) => entry[lang] ?? entry.en;
+const defOf = (id) => S.productDef(id);
+const nameOf = (id) => t(defOf(id).name);
+const rateText = (n) => (n > 0 && n < 0.1 ? n.toFixed(2) : fmt(n));
 
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text != null) e.textContent = text;
-  return e;
-}
+function cost(cls) { const n = el('span', 'n'); return { root: el('span', `cost ${cls || ''}`, el('i', 'coin'), n), n }; }
+function mark(text, color, cls = '') { const m = el('div', `mark ${cls}`, text); if (color) m.style.setProperty('--c', color); return m; }
 
-export function createUI(root, state) {
-  document.documentElement.lang = lang;
-  document.title = t(TEXT.title);
+export function createUI(root, app) {
+  const { state, sound, settings } = app;
   root.innerHTML = '';
+  document.title = t(TEXT.title);
+  let alive = true;
+  const timers = [];
 
-  const header = el('header', 'top');
-  header.append(el('h1', 'title', t(TEXT.title)));
-  const wallet = el('div', 'wallet');
-  const coins = el('div', 'coins');
-  coins.dataset.testid = 'coins';
+  // ---- 上の帯 ----
+  const townName = el('span', 'town');
+  const coins = el('span', 'coins-n'); coins.dataset.testid = 'coins';
+  const wallet = el('div', 'wallet', el('i', 'coin big'), coins);
   const rate = el('div', 'rate');
-  wallet.append(coins, rate);
-  header.append(wallet);
+  const gear = el('button', 'gear', el('i'), el('i'), el('i'));
+  gear.dataset.action = 'settings'; gear.setAttribute('aria-label', t(TEXT.settings)); gear.title = t(TEXT.settings);
+  gear.addEventListener('click', showSettings);
+  const header = el('header', 'top',
+    el('div', 'brand', el('h1', null, t(TEXT.title)), townName),
+    el('div', 'purse', wallet, rate), gear);
 
-  const main = el('main', 'layout');
-  const list = el('section', 'products');
-  const side = el('aside', 'upgrades');
-  side.append(el('h2', null, t(TEXT.upgrades)));
-  main.append(list, side);
+  // ---- 通り ----
+  const scene = createScene(state);
+  const hint = el('div', 'hint', t(TEXT.makeHint));
+  const notices = el('div', 'notices'); notices.setAttribute('aria-live', 'polite');
 
-  const toast = el('div', 'toast');
-  root.append(header, main, toast);
+  // ---- 特別注文 ----
+  const oWho = el('div', 'o-who'); const oName = el('div', 'o-name'); const oLine = el('div', 'o-line');
+  const oFill = el('i'); const oCount = el('span', 'o-count'); const oPay = cost('pay');
+  const oBtn = el('button', 'btn primary', t(TEXT.orderAccept)); oBtn.dataset.action = 'accept';
+  const oTile = mark('', null, 'small');
+  const order = el('aside', 'order', oWho,
+    el('div', 'o-body', oName, oLine, el('div', 'o-foot', oTile, oPay.root, el('div', 'o-prog', el('div', 'bar', oFill), oCount), oBtn)));
+  order.hidden = true;
+  oBtn.addEventListener('click', () => { if (S.acceptOrder(state)) { sound.play('buy'); render(); } });
 
-  // 商品カード
-  const cards = PRODUCTS.map((def) => {
-    const card = el('article', 'card');
-    card.dataset.product = def.id;
-    const icon = el('div', 'mark', def.mark);
-    icon.style.setProperty('--c', def.color);
-    const info = el('div', 'info');
-    const name = el('div', 'name', t(def.name));
-    const meta = el('div', 'meta');
-    const bar = el('div', 'bar');
-    const fill = el('div', 'fill');
-    fill.style.setProperty('--c', def.color);
-    bar.append(fill);
-    info.append(name, meta, bar);
+  // ---- 商品 ----
+  const amounts = [1, 10, 'max']; let amount = 1;
+  const amountBtns = amounts.map((a) => {
+    const b = el('button', 'seg', a === 'max' ? t(TEXT.max) : `×${a}`); b.dataset.amount = a;
+    b.addEventListener('click', () => { amount = a; sound.play('tab'); render(); });
+    return b;
+  });
+  const amountBar = el('div', 'amount', el('span', null, t(TEXT.buyAmount)), el('div', 'segs', ...amountBtns));
+  const list = el('section', 'goods-list');
 
-    const actions = el('div', 'actions');
-    const craftBtn = el('button', 'btn primary', t(TEXT.craft));
-    craftBtn.dataset.action = 'craft';
-    const hireBtn = el('button', 'btn');
-    hireBtn.dataset.action = 'hire';
-    const unlockBtn = el('button', 'btn primary');
-    unlockBtn.dataset.action = 'unlock';
-    actions.append(craftBtn, hireBtn, unlockBtn);
-
-    craftBtn.addEventListener('click', () => {
-      if (craft(state, def.id)) pop(craftBtn, '+1');
-      else flash(card, t(TEXT.full));
+  const cards = PRODUCTS.map((def, i) => {
+    const card = el('article', 'card'); card.dataset.product = def.id; card.style.setProperty('--c', def.color);
+    const fill = el('i', 'fill');
+    const badge = el('span', 'badge');
+    const make = el('button', 'make', fill, el('span', 'letter', t(def.mark)), badge);
+    make.dataset.action = 'craft'; make.setAttribute('aria-label', t(TEXT.make, { name: t(def.name) })); make.title = t(TEXT.make, { name: t(def.name) });
+    const heart = el('span', 'heart', `×${TOWN_FAVOR}`); heart.title = t(TEXT.favorite, { n: TOWN_FAVOR });
+    const price = cost('price');
+    const stockFill = el('i'); const stock = el('span', 'stock-n');
+    const status = el('span', 'status');
+    const starN = el('span'); const starFill = el('i');
+    const star = el('span', 'star', starN, el('span', 'starbar', starFill));
+    const hCost = cost(); const hLabel = el('span', 'h-label'); const hFill = el('i'); const hNote = el('span', 'h-note');
+    const hire = el('button', 'btn hire', hLabel, hCost.root, el('span', 'h-bar', hFill)); hire.dataset.action = 'hire';
+    card.append(make, el('div', 'info',
+      el('div', 'row', el('span', 'name', t(def.name)), heart, price.root),
+      el('div', 'row', el('div', 'bar stock', stockFill), stock),
+      el('div', 'row', status, star)), hire);
+    pressable(make, (held) => doMake(i, held), { every: 130 });
+    pressable(hire, () => {
+      const n = amount === 'max' ? Math.max(1, S.maxHire(state, def.id)) : amount;
+      const before = S.milestonesReached(state.products[def.id].crafters);
+      if (!S.hire(state, def.id, n)) return false;
+      const now = state.products[def.id].crafters;
+      if (S.milestonesReached(now) > before) {
+        sound.play('milestone'); replay(card, 'glow', 1200);
+        notice(mark(t(def.mark), def.color, 'small'), t(TEXT.milestone, { name: t(def.name), n: MILESTONES.filter((m) => now >= m).pop() }));
+      } else sound.play('buy');
+      replay(badge, 'bump', 260);
+      render();
+      return amount !== 'max';
     });
-    hireBtn.addEventListener('click', () => { if (hire(state, def.id)) pop(hireBtn, '+1'); });
-    unlockBtn.addEventListener('click', () => { unlock(state, def.id); });
-
-    card.append(icon, info, actions);
     list.append(card);
-    return { def, card, meta, fill, craftBtn, hireBtn, unlockBtn };
+    return { def, card, make, fill, badge, heart, price, stockFill, stock, status, star, starN, starFill, hire, hLabel, hCost, hFill, hNote, stars: S.starInfo(state, def.id).stars };
   });
 
-  // 改装
-  const ups = UPGRADES.map((def) => {
-    const row = el('button', 'upgrade');
-    row.dataset.upgrade = def.id;
-    const top = el('div', 'up-top');
-    const name = el('span', 'up-name', t(def.name));
-    const lv = el('span', 'up-lv');
-    top.append(name, lv);
-    const desc = el('div', 'up-desc', t(def.desc));
-    const cost = el('div', 'up-cost');
-    row.append(top, desc, cost);
-    row.addEventListener('click', () => { if (buyUpgrade(state, def.id)) pop(row, 'Lv+1'); });
-    side.append(row);
-    return { def, row, lv, cost };
+  function doMake(i, held) {
+    const c = cards[i]; const id = c.def.id;
+    if (!state.products[id].unlocked) return false;
+    const n = S.craft(state, id);
+    if (!n) { if (!held) { replay(c.card, 'nudge', 300); sound.play('no'); } return true; }
+    sound.play('make', i);
+    replay(c.make, 'press', 160);
+    float(c.make, `+${fmt(n)}`);
+    render();
+    return true;
+  }
+
+  // 次の商品
+  const nTile = mark('', null, 'ghost'); const nName = el('div', 'name'); const nFill = el('i'); const nCost = cost();
+  const nBtn = el('button', 'btn primary', el('span', null, t(TEXT.open)), nCost.root); nBtn.dataset.action = 'unlock';
+  const next = el('article', 'card next', nTile, el('div', 'info', el('div', 'eyebrow', t(TEXT.nextUp)), nName, el('div', 'bar', nFill)), nBtn);
+  nBtn.addEventListener('click', () => {
+    const def = S.nextProduct(state);
+    if (!def || !S.unlock(state, def.id)) return;
+    sound.play('open');
+    notice(mark(t(def.mark), def.color, 'small'), t(TEXT.opened, { name: t(def.name) }));
+    render(); scene.update(0, noSales);
+    const card = cards.find((c) => c.def === def).card;
+    replay(card, 'arrive', 900);
+    card.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
   });
+  list.append(next);
+
+  // ---- 右のパネル：店づくり ----
+  const ups = UPGRADES.map((def) => {
+    const lv = el('span', 'lv'); const c = cost();
+    const row = el('button', 'item', mark(t(def.mark), null, 'small plain'), el('div', 'i-body', el('div', 'row', el('span', 'name', t(def.name)), lv), el('div', 'desc', t(def.desc))), c.root);
+    row.dataset.upgrade = def.id;
+    pressable(row, () => { if (!S.buyUpgrade(state, def.id)) return false; sound.play('upgrade'); replay(row, 'bought', 400); render(); return true; }, { every: 180 });
+    return { def, row, lv, c };
+  });
+  const ideaBox = el('div', 'items'); const ideaNote = el('p', 'quiet');
+  const ideaRows = new Map();
+  const shopPanel = el('div', 'panel-body',
+    el('h2', null, t(TEXT.renovations)), el('div', 'items', ...ups.map((u) => u.row)),
+    el('h2', null, t(TEXT.ideas)), ideaBox, ideaNote);
+
+  function ideaEffect(def) {
+    if (def.product) return t(TEXT.effPrice, { name: nameOf(def.product), n: def.mult });
+    if (def.hands) return t(TEXT.effHands, { n: Math.round(def.hands * 100) });
+    if (def.orderMult) return t(TEXT.effOrder, { n: def.orderMult });
+    return t({ lanterns: TEXT.effNight, music: TEXT.effEvening, cellar: TEXT.effShelf }[def.id]);
+  }
+  function renderIdeas() {
+    const show = S.visibleIdeas(state).slice(0, 8);
+    const ids = new Set(show.map((d) => d.id));
+    for (const [id, r] of ideaRows) if (!ids.has(id)) { r.row.remove(); ideaRows.delete(id); }
+    show.forEach((def, i) => {
+      let r = ideaRows.get(def.id);
+      if (!r) {
+        const c = cost(); const p = def.product && defOf(def.product);
+        const row = el('button', 'item idea', mark(t(p ? p.mark : def.mark), p?.color, `small${p ? '' : ' plain'}`),
+          el('div', 'i-body', el('div', 'name', t(def.name)), el('div', 'eff', ideaEffect(def)), el('div', 'note', t(def.note))), c.root);
+        row.dataset.idea = def.id;
+        setText(c.n, formatCost(def.cost));
+        row.addEventListener('click', () => { if (S.buyIdea(state, def.id)) { sound.play('idea'); render(); } });
+        r = { row, def }; ideaRows.set(def.id, r);
+        replay(row, 'arrive', 700);
+      }
+      if (ideaBox.children[i] !== r.row) ideaBox.insertBefore(r.row, ideaBox.children[i] || null);
+      r.row.disabled = state.coins < def.cost;
+    });
+    const used = IDEAS.filter((d) => state.ideas[d.id]).length;
+    setText(ideaNote, show.length ? (used ? t(TEXT.ideasDone, { n: used }) : '') : t(TEXT.ideasEmpty));
+  }
+
+  // ---- ゲストブック ----
+  const bookSum = el('p', 'quiet'); const bookList = el('div', 'pages');
+  const bookPanel = el('div', 'panel-body book', bookSum, bookList);
+  let bookKey = '';
+  const unread = new Set();
+  function renderBook() {
+    const key = Object.keys(state.guests).length + ':' + PRODUCTS.filter((p) => state.products[p.id].unlocked).length + ':' + state.moves;
+    if (key === bookKey) return;
+    bookKey = key;
+    const have = Object.keys(state.guests).length;
+    setText(bookSum, t(TEXT.bookSum, { a: have, b: GUESTBOOK.length, p: Math.round(GUEST_BONUS * 100) }));
+    const pages = [];
+    pages.push(el('h2', null, t(TEXT.bookRegulars)));
+    for (const r of REGULARS) {
+      const arc = GUESTBOOK.filter((g) => g.by === r.id);
+      const got = arc.filter((g) => state.guests[g.id]);
+      const open = state.products[r.product].unlocked;
+      const known = got.length > 0;
+      const token = person(known ? r.color : 'var(--line)', known ? r.initial : '?');
+      const head = el('div', 'p-head', token, el('div', null,
+        el('div', 'name', known ? t(r.name) : t(TEXT.bookUnknown, { name: nameOf(r.product) })),
+        el('div', 'desc', known ? t(r.who) : open ? '' : t(TEXT.bookNotYet))),
+      el('div', 'dots', ...arc.map((g) => el('i', state.guests[g.id] ? 'on' : ''))));
+      const page = el('article', `page${known ? '' : ' unknown'}`, head);
+      page.dataset.guest = r.id;
+      if (known) page.append(el('div', 'entries', ...got.map((g) => el('p', unread.has(g.id) ? 'new' : '', t(g.text)))));
+      const nextG = arc.find((g) => !state.guests[g.id]);
+      if (nextG && open) page.append(el('div', 'p-next', t(TEXT.bookNext, { name: nameOf(r.product), n: nextG.when.stars })));
+      if (known || open || pages.filter((p) => p.classList.contains('unknown')).length < 2) pages.push(page);
+    }
+    pages.push(el('h2', null, t(TEXT.bookOthers)));
+    const gotNotes = SHOP_NOTES.filter((n) => state.guests[n.id]);
+    for (const n of gotNotes) {
+      const body = el('p', unread.has(n.id) ? 'new' : '', t(n.text));
+      const page = el('article', 'page slip', body, el('div', 'by', t(n.by)));
+      if (n.paw) { const paws = el('div', 'paws'); for (let i = 0; i < n.paw; i++) paws.append(el('i', null, el('b'), el('b'), el('b'))); page.prepend(paws); }
+      pages.push(page);
+    }
+    const left = SHOP_NOTES.length - gotNotes.length;
+    if (left) pages.push(el('div', 'blanks', ...Array.from({ length: Math.min(left, 12) }, () => { const b = el('i'); b.title = t(TEXT.bookHidden); return b; })));
+    bookList.replaceChildren(...pages);
+  }
+
+  // ---- のれん分け ----
+  const mGain = el('div', 'gain-n'); const mNext = el('p', 'quiet'); const mFill = el('i');
+  const mTown = el('div', 'name'); const mTownNote = el('p', 'note'); const mLoves = el('div', 'eff');
+  const mBtn = el('button', 'btn primary wide', t(TEXT.moveBtn)); mBtn.dataset.action = 'move';
+  mBtn.addEventListener('click', confirmMove);
+  const mHave = el('span', 'lv');
+  const keeps = KEEPSAKES.map((def) => {
+    const lv = el('span', 'lv'); const c = el('span', 'tie-cost');
+    const row = el('button', 'item', mark(t(def.mark), null, 'small tie'), el('div', 'i-body', el('div', 'row', el('span', 'name', t(def.name)), lv), el('div', 'desc', t(def.desc))), c);
+    row.dataset.keepsake = def.id;
+    row.addEventListener('click', () => { if (S.buyKeepsake(state, def.id)) { sound.play('idea'); replay(row, 'bought', 400); render(); } });
+    return { def, row, lv, c };
+  });
+  const keepBox = el('div', null, el('div', 'h-row', el('h2', null, t(TEXT.keepsakes)), mHave), el('div', 'items', ...keeps.map((k) => k.row)));
+  const movePanel = el('div', 'panel-body move',
+    el('div', 'gain', el('div', 'desc', t(TEXT.tiesNow)), mGain, el('div', 'bar', mFill), mNext),
+    el('div', 'townbox', el('div', 'eyebrow', t(TEXT.nextTown)), mTown, mTownNote, mLoves),
+    el('p', 'body', t(TEXT.moveBody)), mBtn,
+    el('p', 'quiet', t(TEXT.tiesNote, { p: Math.round(TIE_BONUS * 100) })), keepBox);
+
+  function renderMove() {
+    const gain = S.tiesOnMove(state);
+    setText(mGain, fmt(gain));
+    const from = S.earnedForTies(gain); const to = S.earnedForTies(gain + 1);
+    setText(mNext, t(gain ? TEXT.tiesNext : TEXT.tiesFirst, { n: fmt(Math.max(0, to - state.runEarned)) }));
+    setVar(mFill, 'width', `${Math.min(100, ((state.runEarned - from) / (to - from)) * 100).toFixed(1)}%`);
+    const town = TOWNS[(state.moves + 1) % TOWNS.length];
+    setText(mTown, t(town.name)); setText(mTownNote, t(town.note));
+    setText(mLoves, !town.fav.length ? t(TEXT.noLoves) : t(TEXT.loves, { list: town.fav.map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: TOWN_FAVOR }));
+    mBtn.disabled = gain < 1;
+    keepBox.hidden = !state.ties;
+    // 2軒目からは、形見の品を先に見せる
+    if (state.moves && movePanel.firstChild !== keepBox) movePanel.prepend(keepBox);
+    else if (!state.moves && movePanel.lastChild !== keepBox) movePanel.append(keepBox);
+    setText(mHave, t(TEXT.tiesHave, { n: S.tiesLeft(state) }));
+    for (const k of keeps) {
+      const lv = state.keepsakes[k.def.id]; const full = lv >= k.def.max; const c = S.keepsakeCost(state, k.def.id);
+      setText(k.lv, lv ? t(TEXT.level, { n: lv }) : '');
+      setText(k.c, full ? '✓' : fmt(c));
+      k.row.disabled = full || S.tiesLeft(state) < c;
+    }
+  }
+
+  function confirmMove() {
+    const gain = S.tiesOnMove(state); if (gain < 1) return;
+    const town = TOWNS[(state.moves + 1) % TOWNS.length];
+    const yes = el('button', 'btn primary', t(TEXT.moveBtn)); yes.dataset.action = 'move-yes';
+    const no = el('button', 'btn', t(TEXT.notYet));
+    const close = sheet(t(TEXT.moveConfirm, { town: t(town.name) }), [el('p', 'note', t(town.note)), el('p', null, t(TEXT.moveGain, { n: gain })), el('div', 'sheet-actions', no, yes)]);
+    no.addEventListener('click', close);
+    yes.addEventListener('click', () => {
+      close();
+      sound.play('move');
+      const veil = el('div', 'veil', el('div', null, el('div', 'eyebrow', t(TEXT.nextTown)), el('strong', null, t(town.name)), el('p', null, t(town.note))));
+      document.body.append(veil);
+      setTimeout(() => {
+        S.moveTown(state); amount = 1; scene.clear(); app.save();
+        cards.forEach((c) => { c.stars = 0; });
+        openTab(state.ties ? 'move' : 'goods'); render();
+      }, 900);
+      setTimeout(() => veil.classList.add('out'), 2900);
+      setTimeout(() => veil.remove(), 3700);
+    });
+  }
+
+  // ---- タブ ----
+  const panels = { shop: shopPanel, book: bookPanel, move: movePanel };
+  const tabs = ['goods', 'shop', 'book', 'move'].map((id) => {
+    const dot = el('i', 'dot');
+    const b = el('button', 'tab', t({ goods: TEXT.tabGoods, shop: TEXT.tabShop, book: TEXT.tabBook, move: TEXT.tabMove }[id]), dot);
+    b.dataset.tab = id; b.addEventListener('click', () => { sound.play('tab'); openTab(id); render(); });
+    return { id, b, dot };
+  });
+  const panel = el('section', 'panel', shopPanel, bookPanel, movePanel);
+  const nav = el('nav', 'tabs', ...tabs.map((x) => x.b));
+  let tab = 'goods';
+  function openTab(id) {
+    if (tab === 'book' && id !== 'book' && unread.size) { unread.clear(); bookKey = ''; }
+    tab = id;
+    setData(root, 'tab', id);
+    const shown = id === 'goods' ? 'shop' : id;
+    for (const k in panels) panels[k].hidden = k !== shown;
+    for (const x of tabs) { x.b.classList.toggle('on', x.id === id); x.b.classList.toggle('on-wide', x.id === shown); }
+    panel.scrollTop = 0;
+  }
+
+  const left = el('div', 'left', el('div', 'stage', scene.root, scene.pill, hint, order), amountBar, list);
+  root.append(header, el('main', 'layout', left, el('div', 'right', panel)), nav, notices);
+  openTab('goods');
+
+  // ---- 知らせ（1つずつ、静かに） ----
+  const noticeQueue = []; let showing = false;
+  function notice(icon, text, sub, onClick) {
+    if (noticeQueue.length > 4) noticeQueue.splice(1, 1);
+    noticeQueue.push({ icon, text, sub, onClick }); pump();
+  }
+  function pump() {
+    if (showing || !noticeQueue.length || !alive) return;
+    showing = true;
+    const { icon, text, sub, onClick } = noticeQueue.shift();
+    const n = el(onClick ? 'button' : 'div', 'notice', icon, el('div', null, el('div', 'n-title', text), sub ? el('div', 'n-sub', sub) : null));
+    const bye = () => { if (!n.isConnected) return; n.classList.add('out'); setTimeout(() => { n.remove(); showing = false; pump(); }, 260); };
+    if (onClick) n.addEventListener('click', () => { onClick(); bye(); });
+    notices.append(n);
+    timers.push(setTimeout(bye, sub ? 5600 : 2600));
+  }
+  function wrote(list2) {
+    for (const g of list2) {
+      unread.add(g.id);
+      const r = REGULARS.find((x) => x.id === g.by);
+      notice(r ? person(r.color, r.initial) : mark(t(TEXT.bookMark), null, 'small plain'), r ? t(TEXT.wrote, { name: t(r.name) }) : t(TEXT.newPage), t(g.text), () => { openTab('book'); render(); });
+    }
+    sound.play('letter');
+  }
+
+  // 数字を浮かせる
+  function float(target, text) {
+    if (document.querySelectorAll('.pop').length > 12) return;
+    const r = target.getBoundingClientRect();
+    const p = el('div', 'pop', text);
+    p.style.left = `${r.left + r.width / 2 + (Math.random() - 0.5) * 24}px`; p.style.top = `${r.top}px`;
+    document.body.append(p);
+    setTimeout(() => p.remove(), 700);
+  }
+
+  // ---- 重ねて出す画面 ----
+  function sheet(title, children, cls = '') {
+    const d = el('dialog', `sheet ${cls}`, el('h2', null, title), ...children);
+    document.body.append(d);
+    const close = () => { if (!d.isConnected) return; d.close(); d.remove(); };
+    d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
+    d.addEventListener('click', (e) => { if (e.target === d) close(); });
+    d.showModal();
+    return close;
+  }
+  function showWelcome(out, away) {
+    const top = PRODUCTS.filter((p) => out.sales[p.id]).sort((a, b) => out.sales[b.id] * S.sellPrice(state, b.id) - out.sales[a.id] * S.sellPrice(state, a.id)).slice(0, 3);
+    const btn = el('button', 'btn primary wide', t(TEXT.thanks)); btn.dataset.action = 'welcome-close';
+    const capped = away > out.seconds + 1;
+    const lang = getLang();
+    const close = sheet(t(TEXT.welcome), [
+      el('p', null, capped ? t(TEXT.welcomeCap, { t: formatTime(out.seconds, lang) }) : t(TEXT.welcomeBody, { t: formatTime(away, lang) })),
+      el('div', 'big-earn', el('i', 'coin big'), `+${fmt(out.earned)}`),
+      el('div', 'sold-list', ...top.map((p) => el('div', null, mark(t(p.mark), p.color, 'small'), el('span', null, t(p.name)), el('b', null, fmt(out.sales[p.id]))))),
+      btn], 'welcome');
+    btn.addEventListener('click', () => { close(); sound.play('sale'); });
+    btn.focus();
+  }
+  function showSettings() {
+    sound.play('tab');
+    const toggle = (key, label) => {
+      const b = el('button', 'switch'); b.setAttribute('role', 'switch'); b.dataset.setting = key; b.setAttribute('aria-label', label);
+      const draw = () => b.setAttribute('aria-checked', String(!!settings[key]));
+      draw(); b.append(el('i'));
+      b.addEventListener('click', () => { settings[key] = !settings[key]; draw(); sound.apply(); app.saveSettings(); sound.play('buy'); });
+      return el('div', 'set-row', el('span', null, label), b);
+    };
+    const langs = el('div', 'segs', ...[['en', 'English'], ['ja', '日本語']].map(([id, label]) => {
+      const b = el('button', `seg${getLang() === id ? ' on' : ''}`, label); b.dataset.lang = id; b.lang = id;
+      b.addEventListener('click', () => { if (getLang() === id) return; settings.lang = id; app.saveSettings(); close(); app.rebuild(); });
+      return b;
+    }));
+    const st = state.stats; const lang = getLang();
+    const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_moves, fmt(state.moves)]];
+    const erase = el('button', 'btn text', t(TEXT.erase)); const done = el('button', 'btn primary', t(TEXT.close)); done.dataset.action = 'close';
+    const close = sheet(t(TEXT.settings), [
+      toggle('sound', t(TEXT.sound)), toggle('music', t(TEXT.music)), el('div', 'set-row', el('span', null, t(TEXT.language)), langs),
+      el('h3', null, t(TEXT.records)), el('dl', 'records', ...rec.flatMap(([k, v]) => [el('dt', null, t(k)), el('dd', null, v)])),
+      el('div', 'sheet-actions', erase, done)], 'settings');
+    done.addEventListener('click', close);
+    erase.addEventListener('click', () => {
+      close();
+      const yes = el('button', 'btn danger', t(TEXT.eraseYes)); yes.dataset.action = 'erase-yes'; const no = el('button', 'btn primary', t(TEXT.cancel));
+      const c2 = sheet(t(TEXT.erase), [el('p', null, t(TEXT.eraseAsk)), el('div', 'sheet-actions', yes, no)]);
+      no.addEventListener('click', c2); no.focus();
+      yes.addEventListener('click', () => { c2(); app.erase(); app.rebuild(); });
+    });
+    done.focus();
+  }
+
+  // ---- 更新 ----
+  let orderKey = '';
+  function renderOrder() {
+    const o = state.order;
+    order.hidden = !o;
+    setData(root, 'order', o ? 1 : 0);
+    if (!o) { orderKey = ''; return; }
+    const key = `${o.product}${o.need}${o.line}`;
+    if (key !== orderKey) {
+      if (orderKey === '' && !o.accepted) sound.play('bell');
+      orderKey = key;
+      const r = REGULARS.find((x) => x.id === o.who); const def = defOf(o.product);
+      oWho.replaceChildren(person(r.color, r.initial));
+      setText(oName, t(TEXT.orderFrom, { name: t(r.name) }));
+      setText(oLine, t(ORDER_LINES[o.who][o.line], { n: formatCount(o.need) }));
+      setText(oTile, t(def.mark)); oTile.style.setProperty('--c', def.color); oFill.style.background = def.color;
+    }
+    order.classList.toggle('accepted', o.accepted);
+    setText(oPay.n, fmt(S.orderReward(state)));
+    setText(oCount, t(TEXT.orderProgress, { a: fmt(Math.floor(o.got)), b: fmt(o.need) }));
+    setVar(oFill, 'width', `${((o.got / o.need) * 100).toFixed(1)}%`);
+  }
 
   function render() {
-    coins.textContent = `${fmt(state.coins)}`;
-    rate.textContent = `+${fmt(incomePerSec(state))} ${t(TEXT.perSec)}`;
-    const cap = stockCap(state);
+    if (!alive) return;
+    setText(coins, fmt(state.coins));
+    setText(rate, t(TEXT.perSec, { n: fmt(S.incomePerSec(state)) }));
+    setText(townName, t(S.currentTown(state).name));
+    let crew = 0; let canHire = false; let canMake = false;
     for (const c of cards) {
-      const p = state.products[c.def.id];
-      c.card.classList.toggle('locked', !p.unlocked);
-      c.craftBtn.hidden = c.hireBtn.hidden = !p.unlocked;
-      c.unlockBtn.hidden = p.unlocked;
-      if (!p.unlocked) {
-        c.meta.textContent = `${t(TEXT.price)} ${fmt(sellPrice(state, c.def.id))}`;
-        c.unlockBtn.textContent = `${t(TEXT.open)} · ${fmt(c.def.unlockCost)}`;
-        c.unlockBtn.disabled = state.coins < c.def.unlockCost;
-        c.fill.style.width = '0%';
-        continue;
-      }
-      c.meta.textContent = `${t(TEXT.price)} ${fmt(sellPrice(state, c.def.id))} · ${t(TEXT.crafters)} ${p.crafters} · ${t(TEXT.stock)} ${Math.floor(p.stock)}/${cap}`;
-      c.fill.style.width = `${Math.min(100, (p.stock / cap) * 100)}%`;
-      const hc = hireCost(state, c.def.id);
-      c.hireBtn.textContent = `${t(TEXT.hire)} · ${fmt(hc)}`;
-      c.hireBtn.disabled = state.coins < hc;
-      c.craftBtn.disabled = p.stock >= cap;
+      const id = c.def.id; const p = state.products[id];
+      c.card.hidden = !p.unlocked;
+      if (!p.unlocked) { c.stars = 0; continue; }
+      crew += p.crafters;
+      const cap = S.shelfCap(state, id); const st = S.statusOf(state, id);
+      const supply = S.supplyOf(state, id); const demand = S.demandOf(state, id);
+      setData(c.card, 'status', st);
+      setText(c.status, t(TEXT[`st_${st}`]));
+      const tip = `${t(TEXT.made, { n: rateText(supply) })} / ${t(TEXT.wanted, { n: rateText(demand) })}`;
+      setAttr(c.status, 'title', tip);
+      setText(c.price.n, fmt(S.sellPrice(state, id)));
+      c.heart.hidden = !S.isFavorite(state, id);
+      setText(c.stock, `${fmt(Math.floor(p.stock))}/${fmt(cap)}`);
+      setAttr(c.stock, 'title', t(TEXT.stock, { a: fmt(Math.floor(p.stock)), b: fmt(cap) }));
+      setVar(c.stockFill, 'width', `${Math.min(100, (Math.floor(p.stock) / cap) * 100).toFixed(1)}%`);
+      // 作りかけの1個（速くなったら満ちたまま）
+      c.make.classList.toggle('fast', supply > 3);
+      c.make.classList.toggle('stuck', st === 'full');
+      const part = orderPart(id, p);
+      setVar(c.fill, '--p', supply > 3 ? '1' : supply ? part.toFixed(3) : '0');
+      setText(c.badge, String(p.crafters)); c.badge.hidden = !p.crafters;
+      const info = S.starInfo(state, id);
+      setText(c.starN, `★${info.stars}`);
+      setVar(c.starFill, 'width', `${(info.t * 100).toFixed(1)}%`);
+      setAttr(c.star, 'title', t(TEXT.fansLabel, { n: info.stars, left: fmt(Math.max(1, info.next - p.fans)) }));
+      if (info.stars > c.stars) {
+        c.stars = info.stars; replay(c.star, 'bump', 400); sound.play('star');
+        if (info.stars === 1 || info.stars % 5 === 0) notice(mark(t(c.def.mark), c.def.color, 'small'), t(TEXT.star, { name: t(c.def.name), n: info.stars }));
+      } else c.stars = info.stars;
+      const n = amount === 'max' ? Math.max(1, S.maxHire(state, id)) : amount;
+      const hc = S.hireCost(state, id, n); const able = state.coins >= hc;
+      canHire = canHire || able;
+      setText(c.hLabel, n > 1 ? t(TEXT.hireN, { n }) : t(TEXT.hire));
+      setText(c.hCost.n, formatCost(hc));
+      c.hire.disabled = !able;
+      const m = S.nextMilestone(p.crafters); const prev = MILESTONES.filter((x) => x <= p.crafters).pop() || 0;
+      setVar(c.hFill, 'width', m ? `${(((p.crafters - prev) / (m - prev)) * 100).toFixed(0)}%` : '100%');
+      setAttr(c.hire, 'title', m ? `${t(TEXT.crafters, { n: p.crafters })}. ${t(TEXT.toMilestone, { n: m })}` : t(TEXT.crafters, { n: p.crafters }));
+      if (st === 'idle') canMake = true;
     }
+    amountBar.hidden = crew < 10 && !state.moves;
+    amounts.forEach((a, i) => amountBtns[i].classList.toggle('on', a === amount));
+
+    const early = state.runEarned < 25 && !state.moves;
+    const nx = S.nextProduct(state);
+    // 最初は何も見せず、少し売れたら次の商品をのぞかせる
+    next.hidden = !nx || early || (state.runEarned < nx.unlockCost * 0.12 && !state.moves);
+    if (nx) {
+      setText(nTile, t(nx.mark)); nTile.style.setProperty('--c', nx.color);
+      setText(nName, t(nx.name)); setText(nCost.n, formatCost(nx.unlockCost));
+      setVar(nFill, 'width', `${Math.min(100, (state.coins / nx.unlockCost) * 100).toFixed(1)}%`);
+      setData(next, 'next', nx.id);
+      nBtn.disabled = state.coins < nx.unlockCost;
+      next.classList.toggle('ready', !nBtn.disabled);
+    }
+    const first = state.stats.made < 3 && !state.moves && crew === 0;
+    hint.hidden = !first; cards[0].make.classList.toggle('call', first && canMake);
+
+    let affordUp = false;
     for (const u of ups) {
-      const cost = upgradeCost(state, u.def.id);
-      u.lv.textContent = `${t(TEXT.level)} ${state.upgrades[u.def.id]}`;
-      u.cost.textContent = fmt(cost);
-      u.row.disabled = state.coins < cost;
+      const c = S.upgradeCost(state, u.def.id); const able = state.coins >= c; affordUp = affordUp || able;
+      setText(u.lv, state.upgrades[u.def.id] ? t(TEXT.level, { n: state.upgrades[u.def.id] }) : '');
+      setText(u.c.n, formatCost(c)); u.row.disabled = !able;
     }
+    const wide = innerWidth > 860;
+    const shown = tab === 'goods' ? 'shop' : tab;
+    if (shown === 'shop' && (wide || tab === 'shop')) renderIdeas();
+    if (tab === 'book') renderBook();
+    if (tab === 'move') renderMove();
+
+    // 必要になったものから現れる
+    root.classList.toggle('early', early);
+    const seen = { goods: true, shop: true, book: Object.keys(state.guests).length > 1, move: state.moves > 0 || state.runEarned > S.earnedForTies(1) * 0.02 };
+    const alert = {
+      goods: (state.order && !state.order.accepted) || canHire || (nx && !nBtn.disabled && !next.hidden),
+      shop: affordUp || S.visibleIdeas(state).some((d) => d.cost <= state.coins),
+      book: unread.size > 0, move: S.tiesOnMove(state) >= 1 && !state.moves,
+    };
+    for (const x of tabs) { x.b.hidden = !seen[x.id]; x.dot.hidden = !alert[x.id] || x.id === tab; }
+    renderOrder();
+    scene.slow();
+  }
+  function orderPart(id, p) {
+    const v = S.orderActiveFor(state, id) ? state.order.got : p.stock;
+    return v - Math.floor(v + 1e-9);
   }
 
-  function showToast(message) {
-    toast.textContent = message;
-    toast.classList.add('show');
-    setTimeout(() => toast.classList.remove('show'), 4000);
+  const noSales = { price: () => 0 };
+  // 毎フレーム
+  function frame(dt, result) {
+    const sales = result.sales; sales.price = (id) => S.sellPrice(state, id);
+    for (let i = 0; i < cards.length; i++) if (sales[cards[i].def.id]) { sound.play('sale', i % 5); break; }
+    if (result.order) {
+      sound.play('order');
+      const o = result.order; const r = REGULARS.find((x) => x.id === o.who);
+      notice(person(r.color, r.initial), t(TEXT.orderDone, { n: fmt(o.reward) }), t(ORDER_THANKS[(o.need + o.line) % ORDER_THANKS.length]));
+      replay(wallet, 'bump', 500);
+    }
+    scene.update(Math.min(dt, 0.1), sales);
   }
 
-  return { render, showToast };
-}
+  const onKey = (e) => { // 数字キーで作る
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
+    const i = '1234567890'.indexOf(e.key);
+    if (i >= 0 && e.key.length === 1) doMake(i, false);
+  };
+  addEventListener('keydown', onKey);
 
-// ボタンの上に小さく数字を浮かせる
-function pop(target, text) {
-  const r = target.getBoundingClientRect();
-  const p = el('div', 'pop', text);
-  p.style.left = `${r.left + r.width / 2}px`;
-  p.style.top = `${r.top}px`;
-  document.body.append(p);
-  setTimeout(() => p.remove(), 700);
-}
-
-function flash(card, text) {
-  card.classList.remove('shake');
-  void card.offsetWidth;
-  card.classList.add('shake');
-  pop(card, text);
+  render();
+  return {
+    render, frame, wrote, showWelcome, scene,
+    destroy() { alive = false; timers.forEach(clearTimeout); removeEventListener('keydown', onKey); document.querySelectorAll('.pop').forEach((n) => n.remove()); },
+  };
 }

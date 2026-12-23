@@ -1,49 +1,288 @@
-// ゲームのデータ（商品・アップグレード・文言）。ロジックは state.js、画面は ui.js。
+// ゲームのデータ（商品・改装・工夫・町・数字・短い文言）。ロジックは state.js、画面は ui.js / scene.js。
+// 文言は { en, ja }。物語と注文の台詞は story.js。
 
 export const SAVE_KEY = 'tiny-shop-save-v1';
-export const OFFLINE_CAP_SEC = 8 * 60 * 60; // 留守中の売上は最大8時間分
-export const DEMAND_BASE = 0.6; // 1商品あたり、1秒に来るお客さんの数（基本）
-export const STOCK_CAP_BASE = 25;
+export const SETTINGS_KEY = 'tiny-shop-settings-v1';
+export const OFFLINE_CAP_SEC = 8 * 60 * 60; // 留守中に職人が続けてくれる時間（形見の品で延びる）
 
-// mark: 商品アイコン代わりの1文字、color: アイコンの色
+// ---- 商品 ----
+// demand: 1秒に欲しがる人の数（基本） / fans: 最初の★に必要な売れた数（以後 STAR_GROWTH 倍ずつ）
 export const PRODUCTS = [
-  { id: 'candle', mark: 'C', color: '#e8a44a', price: 1, craftTime: 1, unlockCost: 0, hireBase: 10,
+  { id: 'candle', mark: { en: 'C', ja: '灯' }, color: '#e39a3b', price: 1, craftTime: 2, demand: 3, fans: 60, unlockCost: 0, hireBase: 8,
     name: { en: 'Candle', ja: 'キャンドル' } },
-  { id: 'bookmark', mark: 'B', color: '#d1708a', price: 8, craftTime: 3, unlockCost: 60, hireBase: 90,
-    name: { en: 'Pressed-flower Bookmark', ja: '押し花のしおり' } },
-  { id: 'mug', mark: 'M', color: '#5f9ea0', price: 45, craftTime: 8, unlockCost: 700, hireBase: 900,
+  { id: 'bookmark', mark: { en: 'B', ja: '栞' }, color: '#cf6f86', price: 6, craftTime: 3, demand: 2.2, fans: 80, unlockCost: 45, hireBase: 60,
+    name: { en: 'Flower Bookmark', ja: '押し花のしおり' } },
+  { id: 'mug', mark: { en: 'M', ja: '器' }, color: '#5b9a9c', price: 36, craftTime: 5, demand: 1.5, fans: 100, unlockCost: 700, hireBase: 850,
     name: { en: 'Ceramic Mug', ja: 'マグカップ' } },
-  { id: 'notebook', mark: 'N', color: '#8a6a4f', price: 260, craftTime: 20, unlockCost: 8000, hireBase: 9000,
+  { id: 'notebook', mark: { en: 'N', ja: '帳' }, color: '#93694a', price: 220, craftTime: 8, demand: 1, fans: 150, unlockCost: 16000, hireBase: 19000,
     name: { en: 'Leather Notebook', ja: '革の手帳' } },
-  { id: 'pen', mark: 'P', color: '#4a5d8a', price: 1600, craftTime: 50, unlockCost: 100000, hireBase: 110000,
+  { id: 'pen', mark: { en: 'P', ja: '筆' }, color: '#4f6394', price: 2200, craftTime: 12, demand: 0.72, fans: 160, unlockCost: 2.4e5, hireBase: 2.6e5,
     name: { en: 'Fountain Pen', ja: '万年筆' } },
+  { id: 'blanket', mark: { en: 'K', ja: '毛' }, color: '#b0593f', price: 24000, craftTime: 18, demand: 0.5, fans: 170, unlockCost: 1e7, hireBase: 1.1e7,
+    name: { en: 'Knit Blanket', ja: '手編みのひざかけ' } },
+  { id: 'tunebox', mark: { en: 'T', ja: '音' }, color: '#7f6aa3', price: 280000, craftTime: 25, demand: 0.38, fans: 180, unlockCost: 2.4e8, hireBase: 2.6e8,
+    name: { en: 'Tune Box', ja: 'オルゴール' } },
+  { id: 'watch', mark: { en: 'W', ja: '時' }, color: '#6f7f5a', price: 3.6e6, craftTime: 35, demand: 0.28, fans: 190, unlockCost: 6e9, hireBase: 6.5e9,
+    name: { en: 'Pocket Watch', ja: '懐中時計' } },
+  { id: 'lamp', mark: { en: 'L', ja: '硝' }, color: '#3f8a78', price: 5e7, craftTime: 50, demand: 0.2, fans: 200, unlockCost: 1.6e11, hireBase: 1.7e11,
+    name: { en: 'Stained-glass Lamp', ja: '色ガラスのランプ' } },
+  { id: 'globe', mark: { en: 'S', ja: '星' }, color: '#3c4a78', price: 7.5e8, craftTime: 70, demand: 0.15, fans: 210, unlockCost: 4.5e12, hireBase: 4.8e12,
+    name: { en: 'Star Globe', ja: '星の天球儀' } },
 ];
 
 export const HIRE_GROWTH = 1.15;
+export const MILESTONES = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500]; // 職人がこの人数になるたび、速さ×2
+export const STAR_GROWTH = 5; // 次の★に必要な数の伸び
+export const WAITING_MAX = 5; // 品切れのとき、並んで待ってくれる人数
+export const SHELF_MIN = 20;
+export const SHELF_SEC = 12; // 棚に置けるのは「欲しい人」の何秒ぶんか（改装「棚」1段階ごとに同じだけ増える）
 
+// ---- 1日の流れ（秒） ----
+export const PHASES = [
+  { id: 'morning', sec: 60, demand: 1, name: { en: 'Morning', ja: '朝' } },
+  { id: 'day', sec: 80, demand: 1, name: { en: 'Afternoon', ja: '昼' } },
+  { id: 'evening', sec: 60, demand: 2, name: { en: 'Evening rush', ja: '夕方のにぎわい' } },
+  { id: 'night', sec: 40, demand: 0.5, name: { en: 'Night', ja: '夜' } },
+];
+export const DAY_SEC = PHASES.reduce((a, p) => a + p.sec, 0);
+
+// ---- 改装（何度でも。段階が上がるほど高い） ----
 export const UPGRADES = [
-  { id: 'sign', base: 100, growth: 4,
-    name: { en: 'Bigger Sign', ja: '大きな看板' },
-    desc: { en: 'More customers (x1.5)', ja: 'お客さんが増える（×1.5）' } },
-  { id: 'shelf', base: 50, growth: 3,
-    name: { en: 'More Shelves', ja: '棚を増やす' },
-    desc: { en: 'Stock limit +25', ja: '在庫の上限 +25' } },
-  { id: 'quality', base: 400, growth: 5,
-    name: { en: 'Better Materials', ja: '材料を良くする' },
-    desc: { en: 'Prices x1.25', ja: '値段が ×1.25' } },
+  { id: 'sign', mark: { en: 'S', ja: '看' }, base: 80, growth: 6, mult: 1.25,
+    name: { en: 'Shop sign', ja: '看板' }, desc: { en: '25% more people want things', ja: '欲しい人が 25% 増える' } },
+  { id: 'bench', mark: { en: 'W', ja: '台' }, base: 120, growth: 6.5, mult: 1.25,
+    name: { en: 'Workbench', ja: '作業台' }, desc: { en: 'Everything is made 25% faster', ja: 'すべて 25% 速く作れる' } },
+  { id: 'quality', mark: { en: 'M', ja: '材' }, base: 250, growth: 7, mult: 1.25,
+    name: { en: 'Better materials', ja: '良い材料' }, desc: { en: 'Everything sells for 25% more', ja: 'すべて 25% 高く売れる' } },
+  { id: 'shelf', mark: { en: 'H', ja: '棚' }, base: 60, growth: 4.5, mult: 1,
+    name: { en: 'Shelves', ja: '棚' }, desc: { en: 'Room to stock up for the evening', ja: '夕方に備えて、多く置ける' } },
 ];
 
+// ---- 工夫（一度きり） ----
+// 商品ごと：職人が at 人になると思いつく
+const IDEA_STEPS = [
+  { at: 5, cost: 25, mult: 2 },
+  { at: 25, cost: 900, mult: 2 },
+  { at: 50, cost: 60000, mult: 2 },
+  { at: 100, cost: 1e8, mult: 3 },
+];
+const PRODUCT_IDEAS = {
+  candle: [
+    [{ en: 'Beeswax', ja: '蜜蝋' }, { en: 'The bees were very reasonable.', ja: '蜂は、話のわかる相手だった。' }],
+    [{ en: 'Braided wicks', ja: '三つ編みの芯' }, { en: 'Three threads burn calmer than one.', ja: '一本より三本のほうが、火が落ち着く。' }],
+    [{ en: 'Scent of rain', ja: '雨の匂い' }, { en: 'Took eleven rainy days to get right.', ja: '雨の日が、十一日いった。' }],
+    [{ en: 'Candles that wait', ja: '待っていられる灯り' }, { en: 'Leave the room. It will still be there.', ja: '席を外しても、減らずに待っている。' }],
+  ],
+  bookmark: [
+    [{ en: 'Morning picking', ja: '朝摘みの花' }, { en: 'Before the dew notices.', ja: '露が気づく前に摘む。' }],
+    [{ en: 'Heavier books', ja: '重たい本' }, { en: 'Finally, a use for the tax code.', ja: '分厚い法律書に、ようやく出番が来た。' }],
+    [{ en: 'Silk tassels', ja: '絹の房' }, { en: 'Button has been told no.', ja: '猫のボタンには、だめだと伝えてある。' }],
+    [{ en: 'Four-leaf clovers', ja: '四つ葉' }, { en: 'We know a field. We are not saying where.', ja: '生えている場所は知っている。言わない。' }],
+  ],
+  mug: [
+    [{ en: 'Thumb rest', ja: '親指の置き場' }, { en: 'A small dent, exactly where you wanted one.', ja: 'ほしかった所に、小さなくぼみ。' }],
+    [{ en: 'River clay', ja: '川の土' }, { en: 'From the bend where nobody swims.', ja: '誰も泳がない、曲がり角の土。' }],
+    [{ en: 'Slow glaze', ja: 'ゆっくりの釉薬' }, { en: 'Two days in the kiln. No peeking.', ja: '窯に二日。のぞくのは禁止。' }],
+    [{ en: 'Never-cold mugs', ja: '冷めない器' }, { en: 'You can finish the chapter first.', ja: '章の終わりまで、読んでからで大丈夫。' }],
+  ],
+  notebook: [
+    [{ en: 'Lies flat', ja: '平らに開く綴じ' }, { en: 'It stays open. So do you.', ja: '手を離しても、閉じない。' }],
+    [{ en: 'Cream paper', ja: 'クリーム色の紙' }, { en: 'White was a little too strict.', ja: '白は、少し厳しすぎた。' }],
+    [{ en: 'One hidden pocket', ja: '隠しポケット' }, { en: 'For the ticket you meant to throw away.', ja: '捨てるつもりだった切符のために。' }],
+    [{ en: 'Endless last page', ja: '終わらない最後の頁' }, { en: 'There is always room for one more line.', ja: 'いつも、あと一行ぶん空いている。' }],
+  ],
+  pen: [
+    [{ en: 'Softer nibs', ja: 'やわらかいペン先' }, { en: 'Even shopping lists look sincere.', ja: '買い物メモまで、丁寧に見える。' }],
+    [{ en: 'Midnight ink', ja: '真夜中のインク' }, { en: 'Blue until you look twice.', ja: '二度見るまでは、青。' }],
+    [{ en: 'Cherrywood barrels', ja: '桜の軸' }, { en: 'Warms up faster than the writer.', ja: '書く人より先に、温まる。' }],
+    [{ en: 'Ink that forgives', ja: '許してくれるインク' }, { en: 'Dries only when you mean it.', ja: '本心だけ、乾いて残る。' }],
+  ],
+  blanket: [
+    [{ en: 'Rounder needles', ja: '丸い編み針' }, { en: 'Quieter, too.', ja: '音も静かになった。' }],
+    [{ en: 'Hill wool', ja: '丘の羊毛' }, { en: 'The sheep have names. We had to learn them.', ja: '羊には名前がある。全部覚えた。' }],
+    [{ en: 'Tea-dyed yarn', ja: '紅茶染めの糸' }, { en: 'One pot for the yarn, one for us.', ja: '一杯は糸に、一杯は自分たちに。' }],
+    [{ en: 'The size of a Sunday', ja: '日曜日の大きさ' }, { en: 'Covers you, the chair, and the plans you had.', ja: '人も椅子も、予定まで包む。' }],
+  ],
+  tunebox: [
+    [{ en: 'Tuned teeth', ja: '調律した櫛歯' }, { en: 'One was flat. It knew.', ja: '一本だけ低かった。本人も気にしていた。' }],
+    [{ en: 'Walnut boxes', ja: '胡桃の箱' }, { en: 'Wood remembers a tune better than brass.', ja: '真鍮より、木のほうが曲を覚える。' }],
+    [{ en: 'The second verse', ja: '二番の歌詞' }, { en: 'Everyone hums it. Nobody knows the words.', ja: 'みんな口ずさむ。歌詞は誰も知らない。' }],
+    [{ en: 'Songs you had lost', ja: 'なくした歌' }, { en: 'Wind it, and it finds the one you meant.', ja: '巻くと、思い出せなかった曲が鳴る。' }],
+  ],
+  watch: [
+    [{ en: 'Blue screws', ja: '青いねじ' }, { en: 'Nobody will see them. That is the point.', ja: '誰も見ない。だから青くする。' }],
+    [{ en: 'A calmer tick', ja: '落ち着いた秒針' }, { en: 'Same seconds, less fuss.', ja: '同じ一秒を、騒がずに刻む。' }],
+    [{ en: 'Moon dial', ja: '月の文字盤' }, { en: 'Tells you when to go home.', ja: '帰る頃合いを教えてくれる。' }],
+    [{ en: 'Five extra minutes', ja: 'あと五分' }, { en: 'Kept under the lid, for mornings.', ja: '蓋の裏に、朝のぶんを入れてある。' }],
+  ],
+  lamp: [
+    [{ en: 'Thicker lead', ja: '太い鉛線' }, { en: 'The outlines make the light braver.', ja: '輪郭があると、光は強気になる。' }],
+    [{ en: 'Sea glass', ja: '海の硝子' }, { en: 'Softened by someone else’s patience.', ja: '波が、気長に丸めてくれた。' }],
+    [{ en: 'Dusk amber', ja: '夕暮れの琥珀色' }, { en: 'We matched it at the window, at 5:40.', ja: '五時四十分の窓辺で、色を合わせた。' }],
+    [{ en: 'A window anywhere', ja: 'どこにでも窓を' }, { en: 'Put it on a wall. Now there is a view.', ja: '壁に置けば、そこが眺めになる。' }],
+  ],
+  globe: [
+    [{ en: 'Silver pins', ja: '銀のピン' }, { en: '4,512 stars. We counted aloud.', ja: '四千五百十二個。声に出して数えた。' }],
+    [{ en: 'A slow turn', ja: 'ゆっくり回る台' }, { en: 'Once a night, like the real one.', ja: '本物と同じ、一晩に一回り。' }],
+    [{ en: 'Unnamed stars', ja: '名のない星' }, { en: 'We left some blank for you.', ja: 'いくつか、空けておいた。' }],
+    [{ en: 'Our street, in the sky', ja: '空にある、この通り' }, { en: 'Seven small lights in a row. Look.', ja: '小さな灯りが七つ、並んでいる。' }],
+  ],
+};
+
+export const IDEAS = [];
+for (const p of PRODUCTS) {
+  PRODUCT_IDEAS[p.id].forEach(([name, note], i) => {
+    const s = IDEA_STEPS[i];
+    IDEAS.push({ id: `${p.id}${i + 1}`, product: p.id, at: s.at, cost: p.hireBase * s.cost, mult: s.mult, name, note });
+  });
+}
+// 店全体：when を満たすと思いつく（state.js の ideaVisible）
+IDEAS.push(
+  { id: 'hands1', cost: 250, when: { made: 40 }, hands: 0.1, mark: { en: 'H', ja: '手' }, name: { en: 'Warm hands', ja: '温めた手' }, note: { en: 'Hold the mug first. Then work.', ja: '先にマグを持つ。それから作る。' } },
+  { id: 'lanterns', cost: 3000, when: { day: 2 }, mark: { en: 'L', ja: '灯' }, name: { en: 'Lanterns by the door', ja: '軒先のランタン' }, note: { en: 'Night walkers now have somewhere to walk to.', ja: '夜の散歩に、行き先ができた。' } },
+  { id: 'orderbook', cost: 20000, when: { orders: 3 }, orderMult: 1.5, mark: { en: 'O', ja: '注' }, name: { en: 'A proper order book', ja: 'ちゃんとした注文帳' }, note: { en: 'No more notes on the back of the cat’s bill.', ja: '猫の餌代の裏に書くのは、もうやめる。' } },
+  { id: 'hands2', cost: 250000, when: { made: 200 }, hands: 0.15, mark: { en: 'H', ja: '手' }, name: { en: 'Rolled-up sleeves', ja: 'まくった袖' }, note: { en: 'It looks faster. It is, a bit.', ja: '速そうに見える。実際、少し速い。' } },
+  { id: 'music', cost: 3e6, when: { day: 8 }, mark: { en: 'M', ja: '奏' }, name: { en: 'Someone with an accordion', ja: 'アコーディオンの人' }, note: { en: 'We never hired him. He just comes at five.', ja: '雇ってはいない。五時になると来る。' } },
+  { id: 'cellar', cost: 5e7, when: { shelf: 6 }, mark: { en: 'B', ja: '蔵' }, name: { en: 'The back room', ja: '奥の部屋' }, note: { en: 'We thought it was a cupboard.', ja: 'ずっと、押し入れだと思っていた。' } },
+  { id: 'orderbook2', cost: 2e9, when: { orders: 20 }, orderMult: 1.5, mark: { en: 'O', ja: '注' }, name: { en: 'Ribbon on every parcel', ja: '包みには必ずリボン' }, note: { en: 'People keep the ribbon.', ja: 'みんな、リボンも取っておく。' } },
+  { id: 'hands3', cost: 2e10, when: { made: 600 }, hands: 0.25, mark: { en: 'H', ja: '手' }, name: { en: 'Hands that know', ja: '覚えている手' }, note: { en: 'You were thinking about lunch the whole time.', ja: 'その間ずっと、昼ごはんのことを考えていた。' } },
+);
+
+// ---- 特別注文 ----
+export const ORDER = {
+  firstIn: 45, every: [80, 130], // 次の人が来るまでの秒数
+  sec: 20, min: 5, // 注文の数：その商品を作る速さの何秒ぶんか
+  reward: 4, // 普通に売る値段の何倍か
+  fans: 5, // 1個あたりの★の貯まりやすさ
+};
+
+// ---- のれん分け ----
+export const TIE_BASE = 3e10; // 今の店の売上がこれだけで、ご縁が1つ
+export const TIE_POWER = 0.26;
+export const TIE_BONUS = 0.02; // ご縁1つにつき値段 +2%（使っても減らない）
+export const TOWN_FAVOR = 3; // 町で好まれる商品の値段の倍率
+
+export const TOWNS = [
+  { id: 'lantern', fav: [], name: { en: 'Lantern Lane', ja: 'ランタン通り' }, note: { en: 'Where it started. The lamps come on by themselves.', ja: 'はじまりの場所。灯りは、ひとりでにつく。' } },
+  { id: 'harbor', fav: ['mug', 'watch'], name: { en: 'Harbor Steps', ja: '港の石段' }, note: { en: 'Cold mornings, exact departures.', ja: '朝は冷えて、出航は時間どおり。' } },
+  { id: 'maple', fav: ['notebook', 'blanket'], name: { en: 'Mapletop', ja: 'もみじ坂' }, note: { en: 'Everyone here is writing something.', ja: 'この町の人は、みんな何か書いている。' } },
+  { id: 'river', fav: ['bookmark', 'tunebox'], name: { en: 'Riverside Arcade', ja: '川沿いの商店街' }, note: { en: 'Second-hand books, and a bandstand.', ja: '古本屋と、小さな野外ステージ。' } },
+  { id: 'snow', fav: ['candle', 'lamp'], name: { en: 'Snowbell Station', ja: '雪鈴の駅前' }, note: { en: 'The last train is often late. People wait inside.', ja: '終電はよく遅れる。みんな店の中で待つ。' } },
+  { id: 'hill', fav: ['pen', 'globe'], name: { en: 'Observatory Hill', ja: '天文台の丘' }, note: { en: 'They turn the streetlights off for the stars.', ja: '星のために、街灯を消す町。' } },
+];
+
+// 形見の品（ご縁と交換。ずっと残る）
+export const KEEPSAKES = [
+  { id: 'apron', mark: { en: 'A', ja: '前' }, cost: 1, growth: 2.2, max: 10, mult: 1.25, name: { en: 'Worn-in apron', ja: '着慣れた前掛け' }, desc: { en: 'Everything is made 25% faster', ja: 'すべて 25% 速く作れる' } },
+  { id: 'bell', mark: { en: 'B', ja: '鈴' }, cost: 1, growth: 2.2, max: 10, mult: 1.25, name: { en: 'Brass doorbell', ja: '真鍮のドアベル' }, desc: { en: '25% more people want things', ja: '欲しい人が 25% 増える' } },
+  { id: 'coin', mark: { en: 'F', ja: '初' }, cost: 2, growth: 2.4, max: 10, mult: 1.3, name: { en: 'The first coin', ja: '最初の一枚' }, desc: { en: 'Everything sells for 30% more', ja: 'すべて 30% 高く売れる' } },
+  { id: 'key', mark: { en: 'K', ja: '鍵' }, cost: 2, growth: 3, max: 5, name: { en: 'Old shop key', ja: '前の店の鍵' }, desc: { en: 'Start with 10 crafters on one more product', ja: 'もう1商品、職人10人つきで始まる' } },
+  { id: 'address', mark: { en: 'D', ja: '帳' }, cost: 3, growth: 3, max: 3, name: { en: 'Address book', ja: '住所録' }, desc: { en: 'Special orders come 25% sooner', ja: '特別注文が 25% 早く来る' } },
+  { id: 'lamp', mark: { en: 'L', ja: '夜' }, cost: 2, growth: 2.5, max: 4, name: { en: 'Night lamp', ja: '夜なべの灯り' }, desc: { en: 'Crafters keep going 4 hours longer while you are away', ja: '留守中、職人が 4 時間長く続けてくれる' } },
+];
+
+export const GUEST_BONUS = 0.02; // ゲストブック1つにつき値段 +2%
+
+// ---- 画面の短い文言（{x} は置き換える） ----
 export const TEXT = {
   title: { en: 'Tiny Craft Shop', ja: 'ちいさな雑貨屋' },
-  perSec: { en: '/sec', ja: '/秒' },
-  craft: { en: 'Make', ja: '作る' },
-  hire: { en: 'Hire crafter', ja: '職人を雇う' },
-  open: { en: 'Start selling', ja: '取り扱い開始' },
-  crafters: { en: 'Crafters', ja: '職人' },
-  stock: { en: 'Stock', ja: '在庫' },
-  price: { en: 'Price', ja: '値段' },
-  upgrades: { en: 'Shop upgrades', ja: 'お店の改装' },
-  level: { en: 'Lv', ja: 'Lv' },
-  full: { en: 'Shelf full!', ja: '棚がいっぱい！' },
-  offline: { en: 'While you were away you earned', ja: '留守中の売上' },
+  perSec: { en: '{n} / sec', ja: '毎秒 {n}' },
+  dayN: { en: 'Day {n}', ja: '{n}日目' },
+  make: { en: 'Make {name}', ja: '{name}を作る' },
+  makeHint: { en: 'Someone is waiting. Tap to make a candle.', ja: '待っている人がいます。押すと作れます' },
+  hire: { en: 'Hire', ja: '雇う' },
+  hireN: { en: 'Hire {n}', ja: '{n}人雇う' },
+  crafters: { en: '{n} crafters', ja: '職人 {n}人' },
+  crafter1: { en: '1 crafter', ja: '職人 1人' },
+  toMilestone: { en: 'Twice as fast at {n}', ja: '{n}人で速さ2倍' },
+  max: { en: 'Max', ja: '最大' },
+  buyAmount: { en: 'Hire at once', ja: 'まとめて雇う' },
+  open: { en: 'Start selling', ja: '取り扱う' },
+  nextUp: { en: 'Next on the shelf', ja: '次に置く商品' },
+  st_idle: { en: 'People waiting', ja: '人が待っています' },
+  st_waiting: { en: 'Not enough made', ja: '人手が足りない' },
+  st_ok: { en: 'Selling well', ja: '順調に売れている' },
+  st_full: { en: 'Shelf is full', ja: '棚がいっぱい' },
+  st_order: { en: 'Filling the order', ja: '注文の分を作っている' },
+  made: { en: 'Made {n}/s', ja: '作る {n}/秒' },
+  wanted: { en: 'Wanted {n}/s', ja: '欲しい人 {n}/秒' },
+  stock: { en: '{a} of {b} on the shelf', ja: '棚に {a}／{b}' },
+  favorite: { en: 'Loved in this town: sells for ×{n}', ja: 'この町の人気商品：値段 ×{n}' },
+  fansLabel: { en: 'Fans ★{n}. {left} more sales until twice as many people want it', ja: 'ファン ★{n}。あと{left}個売れると、欲しい人が2倍' },
+  tabGoods: { en: 'Goods', ja: '商品' },
+  tabShop: { en: 'Shop', ja: '店づくり' },
+  tabBook: { en: 'Guestbook', ja: 'ゲストブック' },
+  tabMove: { en: 'New town', ja: 'のれん分け' },
+  renovations: { en: 'Renovations', ja: '改装' },
+  ideas: { en: 'Ideas', ja: '工夫' },
+  ideasEmpty: { en: 'New ideas come once a product has 5, 25, 50 and 100 crafters.', ja: '職人が5・25・50・100人になると、新しい工夫を思いつきます。' },
+  ideasDone: { en: '{n} ideas in use', ja: '取り入れた工夫 {n}' },
+  level: { en: 'Lv {n}', ja: 'Lv {n}' },
+  effPrice: { en: '{name} sells for ×{n}', ja: '{name}の値段 ×{n}' },
+  effHands: { en: 'Making by hand adds {n}% of a second’s work', ja: '手で作ると、職人1秒ぶんの {n}% が上乗せ' },
+  effNight: { en: 'Nights are as busy as days', ja: '夜も昼と同じだけお客さんが来る' },
+  effEvening: { en: 'Evening rush: ×3 customers instead of ×2', ja: '夕方のお客さんが 2倍から3倍に' },
+  effShelf: { en: 'Shelves hold twice as much', ja: '棚に置ける数が2倍' },
+  effOrder: { en: 'Special orders pay ×{n}', ja: '特別注文の代金 ×{n}' },
+  orderFrom: { en: '{name} has an order', ja: '{name}からの注文' },
+  orderAccept: { en: 'Take the order', ja: '引き受ける' },
+  orderPay: { en: 'Pays {n}', ja: '代金 {n}' },
+  orderProgress: { en: '{a} of {b} packed', ja: '{b}個中 {a}個 用意できた' },
+  orderDone: { en: 'Order delivered: +{n}', ja: '注文を届けた：+{n}' },
+  orderTip: { en: 'Making it by hand helps', ja: '手で作ると早く済みます' },
+  milestone: { en: '{name}: {n} crafters, twice as fast', ja: '{name}：職人{n}人。速さが2倍' },
+  star: { en: '{name}: ★{n}, twice as many fans', ja: '{name}：★{n}。欲しい人が2倍' },
+  opened: { en: '{name} is on the shelf', ja: '{name}を置きました' },
+  wrote: { en: '{name} wrote in the guestbook', ja: '{name}がゲストブックに書きました' },
+  newPage: { en: 'A new page in the guestbook', ja: 'ゲストブックに新しい書き込み' },
+  bookMark: { en: 'G', ja: '記' },
+  bookSum: { en: '{a} of {b} pages written. Each one raises prices by {p}%.', ja: '{b}件のうち {a}件。1件につき、値段が {p}% 上がります。' },
+  bookRegulars: { en: 'Regulars', ja: '常連さん' },
+  bookOthers: { en: 'Others', ja: 'そのほか' },
+  bookNext: { en: 'Writes again at {name} ★{n}', ja: '{name}が★{n}になると、続きを書いてくれます' },
+  bookUnknown: { en: 'Someone who likes {name}', ja: '{name}が好きな人' },
+  bookNotYet: { en: 'Not in stock yet', ja: 'まだ置いていない商品' },
+  bookHidden: { en: 'A blank page', ja: '白いページ' },
+  moveTitle: { en: 'Leave the shop to your apprentice', ja: '店を弟子に任せて、次の町へ' },
+  moveBody: { en: 'They keep it running. You open a new one in the next town, from one candle again. The coins, crafters and ideas stay here. The guestbook, your ties and your keepsakes come with you.', ja: 'この店は弟子が続けます。あなたは次の町で、またキャンドル1つから始めます。コイン・職人・工夫はここに残し、ゲストブック・ご縁・形見の品を持っていきます。' },
+  ties: { en: 'Ties', ja: 'ご縁' },
+  tiesNow: { en: 'Ties you would take', ja: 'いま持っていけるご縁' },
+  tiesNext: { en: 'One more tie after {n} more in sales', ja: 'あと {n} 売ると、もう1つ' },
+  tiesFirst: { en: 'Your first tie comes after {n} more in sales', ja: 'あと {n} 売ると、最初のご縁ができます' },
+  tiesNote: { en: 'Each tie raises prices by {p}%, for good. Spending them on keepsakes does not lower this.', ja: 'ご縁1つにつき、値段がずっと {p}% 上がります。形見の品と交換しても減りません。' },
+  tiesHave: { en: '{n} to spend', ja: '使えるご縁 {n}' },
+  nextTown: { en: 'Next town', ja: '次の町' },
+  noLoves: { en: 'No special tastes. A good place to start.', ja: '好みは特になし。はじめるのに良い町。' },
+  loves: { en: 'Loves {list} (×{n} price)', ja: '人気商品：{list}（値段 ×{n}）' },
+  moveBtn: { en: 'Hand over the keys', ja: '鍵を渡す' },
+  moveConfirm: { en: 'Move to {town}?', ja: '{town}へ移りますか' },
+  moveGain: { en: 'You take {n} ties with you.', ja: 'ご縁を {n} 持っていきます。' },
+  notYet: { en: 'Stay for now', ja: 'まだここにいる' },
+  keepsakes: { en: 'Keepsakes', ja: '形見の品' },
+  owned: { en: 'All collected', ja: 'すべて集めた' },
+  welcome: { en: 'Welcome back', ja: 'おかえりなさい' },
+  welcomeBody: { en: 'You were out for {t}. The crafters kept going.', ja: '{t}のあいだ、職人たちが続けていました。' },
+  welcomeCap: { en: 'They worked for {t}, then locked up and went home.', ja: '{t}働いて、戸締まりをして帰りました。' },
+  sold: { en: 'Sold', ja: '売れたもの' },
+  thanks: { en: 'Back to the shop', ja: '店に戻る' },
+  settings: { en: 'Settings', ja: '設定' },
+  sound: { en: 'Sound', ja: '効果音' },
+  music: { en: 'Music', ja: '音楽' },
+  language: { en: 'Language', ja: '言語' },
+  records: { en: 'Records', ja: 'これまでの記録' },
+  r_time: { en: 'Time in the shop', ja: '店にいた時間' },
+  r_earned: { en: 'Earned in total', ja: '売上の合計' },
+  r_sold: { en: 'Things sold', ja: '売れた数' },
+  r_made: { en: 'Made by hand', ja: '手で作った回数' },
+  r_orders: { en: 'Orders delivered', ja: '届けた注文' },
+  r_days: { en: 'Days open', ja: '営業した日数' },
+  r_moves: { en: 'Shops handed over', ja: '任せた店' },
+  r_best: { en: 'Best sales per second', ja: '毎秒の売上の最高' },
+  erase: { en: 'Erase everything', ja: 'セーブを消す' },
+  eraseAsk: { en: 'This erases every shop, page and keepsake. It cannot be undone.', ja: '店もゲストブックも形見の品も、すべて消えます。元に戻せません。' },
+  eraseYes: { en: 'Erase and start over', ja: '消して最初から' },
+  cancel: { en: 'Cancel', ja: 'やめる' },
+  close: { en: 'Close', ja: '閉じる' },
+  on: { en: 'On', ja: 'オン' },
+  off: { en: 'Off', ja: 'オフ' },
 };

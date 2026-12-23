@@ -102,7 +102,7 @@ button:disabled { cursor: default; }
 
 /* ---- 通り ---- */
 .stage { position: relative; flex: none; }
-.street { contain: strict; position: relative; height: 236px; transition: height 0.9s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; isolation: isolate; --wall: #e9cfae; --awning: var(--accent); --roof: #a5573a; --hill: #e3cfb4; --far: #ecd9bf; --road: #d8c3a4; }
+.street { contain: strict; position: relative; height: var(--street-h, 236px); transition: height 0.9s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; isolation: isolate; --wall: #e9cfae; --awning: var(--accent); --roof: #a5573a; --hill: #e3cfb4; --far: #ecd9bf; --road: #d8c3a4; }
 .world { position: absolute; left: 0; bottom: 0; height: 236px; transform-origin: 0 100%; z-index: 2; }
 .sky { position: absolute; inset: 0; opacity: 0; transition: opacity 4s linear; z-index: 0; }
 .sky.morning { background: linear-gradient(#cfe3e2, #fbe7d2 70%); }
@@ -642,7 +642,6 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 
 /* ---- 小さめの iframe ---- */
 @media (max-height: 640px) and (min-width: 861px) {
-  .street { height: 190px; }
   .top { padding-block: 5px 3px; }
   .wallet { font-size: 25px; }
   .daypill { top: 12px; }
@@ -667,7 +666,7 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
   .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
   .left, .right { grid-area: 1 / 1; }
   .right { padding: 0; display: none; }
-  .street { height: 196px; }
+  #app:not([data-tab=goods]) .street { height: 196px; transition: none; }
   #app:not([data-tab=goods]) .right { display: flex; margin-top: 196px; }
   #app:not([data-tab=goods]) :is(.goods-list, .amount) { display: none; }
   .panel { padding: 16px 14px 24px; }

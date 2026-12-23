@@ -553,6 +553,21 @@ export function createUI(root, app) {
     setVar(oFill, 'width', `${((o.got / o.need) * 100).toFixed(1)}%`);
   }
 
+  // 通りの高さ：商品が少ないうちは通りを大きく、増えるにつれて商品に場所をゆずる
+  let roomKey = '';
+  function shareRoom() {
+    if (tab !== 'goods' && innerWidth <= 860) return;
+    const key = [innerWidth, innerHeight, amountBar.hidden, wishKey, ...[...list.children].map((c) => +c.hidden)].join();
+    if (key === roomKey) return;
+    roomKey = key;
+    const shown = [...list.children].filter((c) => !c.hidden).pop();
+    if (!shown) return;
+    const phone = innerWidth <= 860; const base = phone ? 196 : innerHeight <= 640 ? 190 : 236;
+    const need = shown.offsetTop + shown.offsetHeight - list.offsetTop + (phone ? 134 : 22); // スマホは注文の札の分を空けておく
+    const room = left.clientHeight - (amountBar.hidden ? 0 : amountBar.offsetHeight) - need;
+    setVar(root, '--street-h', `${Math.round(Math.max(base, Math.min(room, left.clientHeight * 0.62)))}px`);
+  }
+
   function render() {
     if (!alive) return;
     setText(coins, fmt(state.coins));
@@ -646,7 +661,7 @@ export function createUI(root, app) {
       book: unread.size > 0, move: S.tiesOnMove(state) >= 1 && (!state.moves || (S.wishInfo(state).phase === 'lit')), // 灯りがついたら、次の町へ
     };
     for (const x of tabs) { x.b.hidden = !seen[x.id]; x.dot.hidden = !alert[x.id] || x.id === tab; }
-    renderOrder(); renderWish();
+    renderOrder(); renderWish(); shareRoom();
     scene.slow();
   }
   function orderPart(id, p) {

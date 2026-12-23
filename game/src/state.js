@@ -272,7 +272,7 @@ export function makeOrder(state, ready, rng) {
   let r = rng() * (pool.length * (pool.length + 1)) / 2;
   let def = pool[pool.length - 1];
   for (let i = 0; i < pool.length; i++) { r -= i + 1; if (r < 0) { def = pool[i]; break; } }
-  const need = Math.max(ORDER.min, nice(supplyOf(state, def.id) * ORDER.sec));
+  const need = Math.max(ORDER.min, nice(supplyOf(state, def.id) * (state.stats.orders ? ORDER.sec : ORDER.firstSec)));
   const who = regularOf(def.id).id;
   const line = Math.floor(rng() * ORDER_LINES[who].length) % ORDER_LINES[who].length;
   return { product: def.id, who, line, need, got: 0, accepted: false };

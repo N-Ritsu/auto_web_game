@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, LETTER_DAYS, WISHES, FINALE } from '../game/src/story.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, LETTER_DAYS, NIGHT_LOG, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -146,6 +146,24 @@ test('工夫：条件を満たすと見え、一度だけ買え、値段が上�
   assert.equal(S.sellPrice(s, 'candle'), before * 2);
   assert.equal(S.buyIdea(s, 'candle1'), false);
   assert.equal(S.buyIdea(s, 'nope'), false);
+});
+
+test('まとめて：買える工夫だけを安い順に取り入れ、節目までの人数が合う', () => {
+  const s = rich(0); s.runEarned = 1e9; Object.assign(s.products.candle, { crafters: 50 }); s.stats.made = 50;
+  const c = S.visibleIdeas(s).map((d) => d.cost); s.coins = c[0] + c[1] + 1;
+  assert.equal(S.affordableIdeas(s).length, 2); assert.equal(S.buyIdeas(s), 2); assert.ok(Math.abs(s.coins - 1) < 1e-6);
+  assert.equal(S.buyIdeas(s), 0);
+  assert.equal(S.toMilestone(s, 'candle'), 50); s.products.candle.crafters = 9; assert.equal(S.toMilestone(s, 'candle'), 1);
+  s.products.candle.crafters = 700; assert.equal(S.toMilestone(s, 'candle'), 10);
+});
+
+test('夜番の日誌：1時間以上の留守ごとに1つ進み、最後に子猫が来る', () => {
+  const s = createState();
+  assert.equal(S.writeNight(s, 3599), 0);
+  for (let i = 1; i <= NIGHT_LOG.length; i++) { assert.equal(S.hasKitten(s), false); assert.equal(S.writeNight(s, 4000), i); }
+  assert.equal(S.writeNight(s, 1e6), 0); assert.ok(S.hasKitten(s));
+  assert.equal(S.deserialize(S.serialize(s)).nights, NIGHT_LOG.length);
+  assert.equal(S.deserialize('{"nights":999}').nights, NIGHT_LOG.length);
 });
 
 test('手で作る量は、工夫で職人の速さに応じて増える', () => {
@@ -437,6 +455,7 @@ test('文言は英語と日本語がそろっている', () => {
     for (const x of w.steps) { both(x.name, id); both(x.done, id); }
     for (const n of WISH_NEEDS[id]) for (const k in n) assert.ok(S.productDef(k) && n[k] > 0, `${id} ${k}`);
   }
+  NIGHT_LOG.forEach((x, i) => both(x, `日誌${i}`));
   both(WISHES.lantern.later, 'later'); for (const r of REGULARS) both(FINALE.regulars[r.id], r.id);
   ORDER_THANKS.forEach((x, i) => both(x, `thanks${i}`));
   // アイコンは1文字

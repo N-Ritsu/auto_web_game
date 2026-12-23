@@ -1,6 +1,6 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
 import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE_BONUS, MILESTONES, LIGHTS, WISH, HOME } from './data.js';
-import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, WISHES } from './story.js';
+import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
 import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
@@ -137,13 +137,15 @@ export function createUI(root, app) {
   }
 
   // ---- 商品 ----
-  const amounts = [1, 10, 'max']; let amount = 1;
+  const amounts = [1, 10, 'next', 'max']; let amount = 1;
   const amountBtns = amounts.map((a) => {
-    const b = el('button', 'seg', a === 'max' ? t(TEXT.max) : `×${a}`); b.dataset.amount = a;
+    const b = el('button', 'seg', a === 'max' ? t(TEXT.max) : a === 'next' ? t(TEXT.toNext) : `×${a}`); b.dataset.amount = a;
+    if (a === 'next') b.title = t(TEXT.toNextTip);
     b.addEventListener('click', () => { amount = a; sound.play('tab'); render(); });
     return b;
   });
   const amountBar = el('div', 'amount', el('span', null, t(TEXT.buyAmount)), el('div', 'segs', ...amountBtns));
+  const howMany = (id) => (amount === 'max' ? Math.max(1, S.maxHire(state, id)) : amount === 'next' ? S.toMilestone(state, id) : amount);
   const list = el('section', 'goods-list');
 
   const cards = PRODUCTS.map((def, i) => {
@@ -166,7 +168,7 @@ export function createUI(root, app) {
       el('div', 'row', status, tag, star)), hire);
     pressable(make, (held) => doMake(i, held), { every: 130 });
     pressable(hire, () => {
-      const n = amount === 'max' ? Math.max(1, S.maxHire(state, def.id)) : amount;
+      const n = howMany(def.id);
       const before = S.milestonesReached(state.products[def.id].crafters);
       if (!S.hire(state, def.id, n)) return false;
       const now = state.products[def.id].crafters;
@@ -179,7 +181,7 @@ export function createUI(root, app) {
       } else sound.play('buy');
       replay(badge, 'bump', 260);
       render();
-      return amount !== 'max';
+      return typeof amount === 'number'; // 「節目まで」「最大」は、押しっぱなしで続けない
     });
     list.append(card);
     return { def, card, make, fill, badge, heart, price, stockFill, stock, status, tag, star, starN, starFill, hire, hLabel, hCost, hFill, hNote, stars: S.starInfo(state, def.id).stars };
@@ -224,9 +226,11 @@ export function createUI(root, app) {
   });
   const ideaBox = el('div', 'items'); const ideaNote = el('p', 'quiet');
   const ideaRows = new Map();
+  const ideaAll = el('button', 'btn small'); ideaAll.dataset.action = 'ideas-all';
+  ideaAll.addEventListener('click', () => { if (S.buyIdeas(state)) { sound.play('idea'); render(); } });
   const shopPanel = el('div', 'panel-body',
     el('h2', null, t(TEXT.renovations)), el('div', 'items', ...ups.map((u) => u.row)),
-    el('h2', null, t(TEXT.ideas)), ideaBox, ideaNote);
+    el('div', 'h-row', el('h2', null, t(TEXT.ideas)), ideaAll), ideaBox, ideaNote);
 
   function ideaEffect(def) {
     if (def.product) return t(TEXT.effPrice, { name: nameOf(def.product), n: def.mult });
@@ -254,6 +258,7 @@ export function createUI(root, app) {
       if (ideaBox.children[i] !== r.row) ideaBox.insertBefore(r.row, ideaBox.children[i] || null);
       r.row.disabled = state.coins < def.cost;
     });
+    const many = S.affordableIdeas(state).length; ideaAll.hidden = many < 3; setText(ideaAll, t(TEXT.ideasAll, { n: many }));
     const used = IDEAS.filter((d) => state.ideas[d.id]).length;
     setText(ideaNote, show.length ? (used ? t(TEXT.ideasDone, { n: used }) : '') : t(TEXT.ideasEmpty));
   }
@@ -264,7 +269,7 @@ export function createUI(root, app) {
   let bookKey = '';
   const unread = new Set();
   function renderBook() {
-    const key = Object.keys(state.guests).length + ':' + PRODUCTS.filter((p) => state.products[p.id].unlocked).length + ':' + state.moves + ':' + S.guestBonus(state);
+    const key = Object.keys(state.guests).length + ':' + PRODUCTS.filter((p) => state.products[p.id].unlocked).length + ':' + state.moves + ':' + S.guestBonus(state) + ':' + state.nights;
     if (key === bookKey) return;
     bookKey = key;
     const have = Object.keys(state.guests).length;
@@ -298,6 +303,11 @@ export function createUI(root, app) {
     }
     const left = SHOP_NOTES.length - gotNotes.length;
     if (left) pages.push(el('div', 'blanks', ...Array.from({ length: Math.min(left, 12) }, () => { const b = el('i'); b.title = t(TEXT.bookHidden); return b; })));
+    if (state.nights) {
+      const last = state.nights >= NIGHT_LOG.length;
+      pages.push(el('h2', null, t(TEXT.nightLog)), el('p', 'quiet', t(last ? TEXT.nightEnd : TEXT.nightNext)),
+        el('article', 'page log', el('div', 'entries', ...NIGHT_LOG.slice(0, state.nights).map((x) => el('p', null, t(x))))));
+    }
     bookList.replaceChildren(...pages);
   }
 
@@ -480,6 +490,7 @@ export function createUI(root, app) {
       el('p', null, capped ? t(TEXT.welcomeCap, { t: formatTime(out.seconds, lang) }) : t(TEXT.welcomeBody, { t: formatTime(away, lang) })),
       el('div', 'big-earn', el('i', 'coin big'), `+${fmt(out.earned)}`),
       el('div', 'sold-list', ...top.map((p) => el('div', null, mark(t(p.mark), p.color, 'small'), el('span', null, t(p.name)), el('b', null, fmt(out.sales[p.id]))))),
+      out.night ? el('div', 'nightlog', el('div', 'eyebrow', t(TEXT.nightN, { n: out.night })), el('p', null, t(NIGHT_LOG[out.night - 1]))) : null,
       out.wish ? el('p', 'note center', t(TEXT.wishAway, { x: t(WISHES[out.wish.town].steps[Math.min(3, out.wish.stage) - 1].done) })) : null,
       btn], 'welcome');
     btn.addEventListener('click', () => { close(); sound.play('sale'); });
@@ -585,7 +596,7 @@ export function createUI(root, app) {
         const firstEver = !state.moves && PRODUCTS.reduce((a, p) => a + S.starInfo(state, p.id).stars, 0) === 1;
         if (firstEver || info.stars % 5 === 0) notice(mark(t(c.def.mark), c.def.color, 'small'), t(TEXT.star, { name: t(c.def.name), n: info.stars }));
       } else c.stars = info.stars;
-      const n = amount === 'max' ? Math.max(1, S.maxHire(state, id)) : amount;
+      const n = howMany(id);
       const hc = S.hireCost(state, id, n); const able = state.coins >= hc;
       canHire = canHire || able;
       setText(c.hLabel, n > 1 ? t(TEXT.hireN, { n }) : t(TEXT.hire));

@@ -1,11 +1,11 @@
 // 結末「灯りの夜」。地図に灯りが順につき、常連さんが一人ずつ来て、店に戻る。押すと早く進み、いつでも飛ばせる
 import { TOWNS, HOME, TEXT } from './data.js';
 import { REGULARS, FINALE, WISHES } from './story.js';
-import { totalDays } from './state.js';
+import { totalDays, hasKitten } from './state.js';
 import { formatCount } from './format.js';
 import { el, setText, reducedMotion } from './dom.js';
 import { t } from './i18n.js';
-import { person, landmark } from './scene.js';
+import { person, landmark, catParts } from './scene.js';
 import { mapBase, place, SPOTS } from './map.js';
 
 // 建物が立つぶん、町の場所を下へ寄せる
@@ -57,7 +57,7 @@ export function playFinale(state, sound, onEnd = () => {}) {
   } }));
   steps.push({ ms: 3200, run: () => {
     for (const x of crowd.children) x.classList.remove('talk');
-    const cat = el('div', 'cat sit', el('i', 'tail'), el('i', 'body'), el('i', 'head', el('i'), el('i'), el('div', 'eyes', el('i'), el('i')))); crowd.append(cat);
+    const cat = el('div', 'cat sit', hasKitten(state) ? el('div', 'kitten', ...catParts()) : null, ...catParts()); crowd.append(cat);
     sound.play('cat'); say(t(TEXT.cat), t(FINALE.cat));
   } });
   steps.push({ ms: 0, run: () => {

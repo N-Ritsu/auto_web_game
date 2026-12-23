@@ -171,6 +171,25 @@ export const ORDER_THANKS = [
   { en: 'Worth the walk.', ja: '歩いてきたかいがありました。' },
 ];
 
+// ---- 夜番の日誌（1時間以上留守にして戻るたびに、1つずつ） ----
+export const NIGHT_LOG = [
+  { en: 'First night on my own. Locked up at nine. One candle short. Counted twice, then had a biscuit.', ja: '初めて一人で夜番をした。九時に戸締まり。キャンドルが一本足りない。二回数えて、ビスケットを食べた。' },
+  { en: 'Another candle gone. In its place, a button. Not the cat. The kind on coats. Brown, four holes.', ja: 'また一本足りない。代わりに、ボタンが一つ置いてある。猫ではなく、服のほうの。茶色で、穴が四つ。' },
+  { en: 'Asked around whether anyone had paid with a button. Got some looks.', ja: 'ボタンで支払いをした人はいないかと、みんなに聞いた。変な顔をされた。' },
+  { en: 'Two candles gone. Two buttons. Whoever it is, they are honest.', ja: '二本なくなり、ボタンが二つ。誰だか知らないが、正直な人だ。' },
+  { en: 'Stayed awake to catch them. Woke at six, under a blanket I had not fetched.', ja: '捕まえるつもりで、寝ずに番をした。六時に目が覚めた。覚えのないひざかけが、掛かっていた。' },
+  { en: 'My coat will not close. I am fairly sure it had five buttons.', ja: '上着の前が閉まらない。ボタンは、たしか五つあった。' },
+  { en: 'So I am the one who has been paying.', ja: 'つまり、払っていたのは私だった。' },
+  { en: 'Sprinkled flour by the door. This morning, one row of paw prints. They do not go out. They go to the back.', ja: '戸口に粉をまいておいた。今朝、足あとが一列。外ではなく、奥へ続いていた。' },
+  { en: 'The door to the back room is open. About one cat wide.', ja: '奥の部屋の戸が開いている。ちょうど、猫一匹ぶん。' },
+  { en: 'Button was in there. Looked at me the way I look at customers after nine.', ja: '中にボタンがいた。閉店後に来た客を見るような目で、こちらを見た。' },
+  { en: 'There is a second cat. It is about the size of a mug.', ja: 'もう一匹いた。マグと同じくらいの大きさだった。' },
+  { en: 'It does not care for the dark. That explains the candles. I have stopped counting them.', ja: '暗いのが苦手らしい。それでキャンドルだったのか。数えるのは、やめにした。' },
+  { en: 'We held a meeting about the name. It slept in the thread drawer the whole time. So, Thread.', ja: '名前を決める会議を開いた。本人は、糸の引き出しでずっと寝ていた。それで、イトになった。' },
+  { en: 'The two of them went out together this evening. Sewed my buttons back on. Left one loose, in case.', ja: '夕方、二匹で出かけていった。上着のボタンを縫い直した。一つだけ、ゆるくしておいた。念のため。' },
+];
+export const NIGHT_AWAY = 3600; // 秒
+
 // ---- 任せた店からの便り（任せてから LETTER_DAYS 日たつと1通ずつ届く） ----
 export const LETTER_DAYS = [1, 4, 9, 16];
 export const APPRENTICES = {

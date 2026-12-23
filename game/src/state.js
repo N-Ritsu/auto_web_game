@@ -5,7 +5,7 @@ import {
   WISH, WISH_NEEDS, LIGHTS, HOME,
   TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS, PARCEL_SEC, PARCEL_MIN, SHOP_MAX,
 } from './data.js';
-import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS } from './story.js';
+import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY } from './story.js';
 
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 const PRODUCT = byId(PRODUCTS);
@@ -26,7 +26,7 @@ export function createState() {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
     order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
     // ずっと残る
-    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {},
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0,
     stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
     savedAt: Date.now(),
   };
@@ -241,6 +241,14 @@ export function advance(state, seconds, step = 1) {
   return out;
 }
 
+// 夜番の日誌：十分に留守にして戻ると、続きが1つ書かれている（その番号。なければ 0）
+export function writeNight(state, away) {
+  if (!(away >= NIGHT_AWAY) || state.nights >= NIGHT_LOG.length) return 0;
+  state.nights += 1;
+  return state.nights;
+}
+export const hasKitten = (state) => state.nights >= NIGHT_LOG.length;
+
 // ---- 特別注文 ----
 function tickOrders(state, dt, rng) {
   if (state.order) return;
@@ -432,6 +440,11 @@ export function maxHire(state, id) {
   while (n > 0 && hireCost(state, id, n) > state.coins) n--;
   return n;
 }
+// 次に速さが2倍になるまでの人数（節目をすべて越えたら10人ずつ）
+export function toMilestone(state, id) {
+  const n = state.products[id].crafters;
+  return (nextMilestone(n) ?? n + 10) - n;
+}
 export function hire(state, id, count = 1) {
   const p = state.products[id];
   if (!p || !p.unlocked || !(count >= 1)) return false;
@@ -484,6 +497,15 @@ export function buyIdea(state, id) {
   state.coins -= def.cost;
   state.ideas[id] = true;
   return true;
+}
+
+// 買える工夫を、安い順にまとめて取り入れる。取り入れた数を返す
+export function affordableIdeas(state) {
+  let left = state.coins;
+  return visibleIdeas(state).filter((d) => d.cost <= left && (left -= d.cost, true));
+}
+export function buyIdeas(state) {
+  return affordableIdeas(state).filter((d) => buyIdea(state, d.id)).length;
 }
 
 // ---- ゲストブック ----
@@ -612,6 +634,7 @@ export function deserialize(json) {
   base.ties = int(data.ties);
   base.tiesSpent = Math.min(int(data.tiesSpent), base.ties);
   base.moves = int(data.moves);
+  base.nights = Math.min(NIGHT_LOG.length, int(data.nights));
   for (const def of PRODUCTS) {
     const src = data.products?.[def.id];
     if (!src) continue;

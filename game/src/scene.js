@@ -2,7 +2,7 @@
 // 絵は使わず、角丸・色・影だけで組む。人は「丸い体に点の目」。
 import { PRODUCTS, DAY_SEC, TEXT, CAT } from './data.js';
 import { REGULARS, regularOf } from './story.js';
-import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor, dayKind, wishInfo, isLit } from './state.js';
+import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor, dayKind, wishInfo, isLit, hasKitten } from './state.js';
 import { formatNumber as fmt } from './format.js';
 import { el, setText, setVar, setData, replay, reducedMotion } from './dom.js';
 import { t, getLang } from './i18n.js';
@@ -36,6 +36,8 @@ function skyline(cls, seed, count) {
   }
   return row;
 }
+
+export const catParts = () => [el('i', 'tail'), el('i', 'body'), el('i', 'head', el('i'), el('i'), el('div', 'eyes', el('i'), el('i')))];
 
 // 町の願いで建つもの（形は style.css の .landmark。町ごとに [data-town] で変わる）
 export const landmark = () => el('div', 'landmark', el('i', 'beam'), el('i', 'p3'), el('i', 'p2'), el('i', 'p1'), el('i', 'scaf'), el('i', 'glow'));
@@ -81,7 +83,7 @@ export function createScene(state) {
     rain.append(r);
   }
   root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), garland, rain, el('div', 'dusk'));
-  const catBtn = el('button', 'cat', el('i', 'tail'), el('i', 'body'), el('i', 'head', el('i'), el('i'), el('div', 'eyes', el('i'), el('i'))));
+  const catBtn = el('button', 'cat', ...catParts()); const kitten = el('div', 'kitten', ...catParts()); catBtn.prepend(kitten);
   catBtn.hidden = true;
   world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, mark, el('div', 'ground'), lamps, shop, crowd);
 
@@ -286,6 +288,7 @@ export function createScene(state) {
     const ph = phaseAt(state.clock);
     setData(root, 'phase', ph.id);
     setData(root, 'town', currentTown(state).id);
+    kitten.hidden = !hasKitten(state);
     const w = wishInfo(state);
     setData(root, 'built', w.phase === 'later' || w.phase === 'none' || w.phase === 'ask' ? '' : Math.min(3, w.stage));
     root.classList.toggle('lit', isLit(state, w.town));

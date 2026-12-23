@@ -232,6 +232,7 @@ const VIEWS = [
       page = await open(name, viewport, locale, { ...PROMO_SAVE, savedAt: Date.now() - 5 * 3600 * 1000 });
       await page.waitForTimeout(600);
       await shot(page, '9-welcome');
+      check(await page.locator('.nightlog').count() === 1, `${name}: 留守のあと、夜番の日誌が1つ進む`);
       await click(page, '[data-action=welcome-close]');
       check(await page.locator('dialog').count() === 0, `${name}: おかえりの画面を閉じられる`);
       await page.close();

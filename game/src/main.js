@@ -1,6 +1,6 @@
 // 起動・ループ・セーブ
 import { SAVE_KEY, SETTINGS_KEY } from './data.js';
-import { createState, deserialize, serialize, tick, advance, collectGuests, incomePerSec, phaseAt } from './state.js';
+import { createState, deserialize, serialize, tick, advance, writeNight, collectGuests, incomePerSec, phaseAt } from './state.js';
 import { createUI } from './ui.js';
 import { createSound } from './sound.js';
 import { setLang } from './i18n.js';
@@ -40,7 +40,9 @@ function catchUp(away) {
   const out = advance(state, away);
   if (away >= 60 && out.earned >= 1) {
     if (away >= 600) state.stats.away += 1;
+    out.night = writeNight(state, away);
     ui.showWelcome(out, away);
+    save(); // 読んだ日誌が、すぐ閉じても失われないように
   }
   ui.scene.reset();
 }

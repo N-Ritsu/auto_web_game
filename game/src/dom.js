@@ -20,6 +20,9 @@ export function setAttr(node, name, value) {
   const k = `_a${name}`;
   if (node[k] !== value) { node[k] = value; node.setAttribute(name, value); }
 }
+// 画面の形（style.css の @media と同じ条件）。isFlat は横向きのスマホ
+export const isFlat = () => innerHeight <= 480 && innerWidth >= 560;
+export const isPhone = () => innerWidth <= 860 || isFlat();
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // アニメーションをやり直す

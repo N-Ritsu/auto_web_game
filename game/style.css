@@ -196,7 +196,7 @@ button:disabled { cursor: default; }
 
 /* 店 */
 .shop { position: absolute; left: var(--shop-l); bottom: 30px; width: var(--shop-w); z-index: 4; transition: width 0.7s cubic-bezier(0.3, 1.2, 0.5, 1), left 0.9s cubic-bezier(0.4, 0, 0.2, 1); }
-.street.still .shop { transition: none; }
+.street.still .shop, .booting .street { transition: none; }
 .roof { height: 12px; margin: 0 -5px; border-radius: 9px 9px 3px 3px; background: var(--roof); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.12); }
 .upper { height: 48px; padding: 0 8px; display: flex; justify-content: center; align-items: flex-end; background: var(--wall); transition: background 4s; box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.05); }
 .cell { width: var(--spot); display: grid; place-items: end center; }
@@ -722,19 +722,21 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 .early .street { height: max(200px, calc(100dvh - 230px)); }
 
 /* ---- 小さめの iframe ---- */
-@media (max-height: 640px) and (min-width: 861px) {
+@media (max-height: 640px) and (min-height: 481px) and (min-width: 861px) {
   .top { padding-block: 5px 3px; }
   .wallet { font-size: 25px; }
   .daypill { top: 12px; }
   .tabs { top: 80px; } .right { padding-top: 58px; }
   .order.gift .o-line { -webkit-line-clamp: 2; margin-bottom: 5px; }
+}
+@media (max-height: 640px) and (min-width: 600px) {
   .giftsheet { width: min(660px, calc(100vw - 28px)); padding: 20px 24px; }
   .g-body:not(.wrapped) { display: grid; grid-template-columns: 1fr 1.15fr; gap: 0 22px; grid-template-rows: auto 1fr auto auto; }
   .g-body:not(.wrapped) .g-tiles { grid-area: 1 / 2 / 4 / 3; margin: 0; align-content: start; } .g-body .parcel { margin-top: 16px; }
   .g-body:not(.wrapped) .sheet-actions { grid-column: 1 / -1; margin-top: 14px; }
   .g-body.wrapped { width: min(400px, 100%); margin: auto; }
 }
-@media (max-width: 1080px) and (min-width: 861px) {
+@media (max-width: 1080px) and (min-width: 861px) and (min-height: 481px) {
   .layout { grid-template-columns: minmax(0, 1fr) 300px; }
   .tabs { width: 280px; }
   .goods-list { grid-template-columns: minmax(0, 1fr); }
@@ -743,7 +745,7 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 }
 
 /* ---- スマホ ---- */
-@media (max-width: 860px) {
+@media (max-width: 860px), (max-height: 480px) and (min-width: 560px) {
   #app { grid-template-rows: auto 1fr auto; }
   .top { padding: 7px 12px 5px; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px; }
   .brand h1 { font-size: 15px; overflow: hidden; text-overflow: ellipsis; }
@@ -786,6 +788,37 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
   .hint { left: 50%; right: auto; translate: -50% 0; width: max-content; max-width: calc(100vw - 30px); bottom: auto; top: 72px; }
   .hint::after { left: 50%; bottom: -5px; }
 }
+
+/* ---- 横向きのスマホ：左に通り、右に商品やパネル。タブは上の帯に入れる（dom.js の isFlat と同じ条件） ---- */
+@media (max-height: 480px) and (min-width: 560px) {
+  #app { grid-template-rows: auto 1fr; --side: 41%; }
+  .top { grid-template-columns: 140px 1fr auto auto; padding: 3px 12px 2px; }
+  .purse { grid-column: 3; display: flex; align-items: center; gap: 9px; } .wallet { font-size: 20px; } .gear { grid-column: 4; width: 36px; height: 34px; }
+  .tabs { position: absolute; z-index: 6; top: 0; left: 158px; right: 236px; background: none; box-shadow: none; padding: 0; }
+  .tab, .tab[data-tab=goods] { padding: 11px 2px 9px; }
+  .left { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .stage { grid-area: 1 / 1; } .amount { grid-area: 2 / 1; align-self: start; padding: 8px 10px 0; gap: 6px; } .seg { padding: 4px 8px; }
+  .goods-list { grid-area: 1 / 2 / 3 / 3; padding: 20px 12px 14px 8px; }
+  #app[data-order="1"] .goods-list { padding-bottom: 14px; }
+  #app:not([data-tab=goods]) .street { height: var(--street-h, 160px); }
+  #app:not([data-tab=goods]) .right { margin: 0 0 0 var(--side); } .panel { padding-top: 24px; }
+  .order, #app:not([data-tab=goods]) .order { position: relative; display: flex; left: auto; right: auto; bottom: auto; margin: 8px 10px 0; padding: 8px 11px; }
+  .order.gift .o-line { -webkit-line-clamp: 2; margin-bottom: 5px; } .o-line { margin-bottom: 5px; } .o-foot .btn { padding: 5px 11px; }
+  .notices { width: calc(41vw - 20px); top: 58px; } .notice { padding: 8px 12px; } .n-title { font-size: 12.5px; } .n-sub { font-size: 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } /* 続きは、押すと読める */
+  .stage > .cat { bottom: auto; top: calc(var(--street-h, 160px) - 52px); }
+  .sheet { padding: 16px 20px; } .welcome { width: min(560px, calc(100vw - 28px)); } .big-earn { font-size: 30px; margin: 6px 0 8px; }
+  .sold-list { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; } .sold-list span { display: none; } .sold-list b { margin: 0; } .nightlog { margin: 0 0 12px; padding-block: 8px; }
+  .g-body .parcel:not(.big) { height: 58px; margin: 12px auto 6px; } .g-body:not(.wrapped) .sheet-actions { margin-top: 6px; } .g-tile { padding: 6px 2px 4px; gap: 3px; }
+  .giftsheet:has(.wrapped) h2 { display: none; } .parcel.big { height: 70px; margin-top: 12px; } .g-result strong { font-size: 21px; margin: 0 0 2px; } .g-said { margin: 8px 0; } .g-said p { padding-block: 7px; } .g-pay { margin-bottom: 8px; }
+  .finale .map { bottom: 42%; } .finale::after, .f-words { height: 42%; } .f-words { gap: 2px; } .finale .landmark { scale: 0.38; } .f-shop { scale: 0.6; } .finale .m-name { font-size: 10px; top: 2px; }
+  .f-crowd { bottom: 37%; height: 44px; } .f-crowd .person { width: 24px; height: 28px; } .f-crowd .cat { scale: 0.8; transform-origin: 50% 100%; } .f-line { font-size: 16px; line-height: 1.5; } .f-words.last .f-who { font-size: 20px; } .f-words.last .f-line, .f-after { font-size: 13.5px; } .f-words .btn { margin-top: 5px; padding: 6px 14px; } .f-tap { bottom: 5px; }
+  .early .left { grid-template-columns: minmax(0, 1fr); } .early .goods-list { grid-area: 2 / 1; grid-template-columns: minmax(0, 460px); padding-top: 12px; }
+  .early .street { height: calc(100dvh - 158px); }
+  .hint { left: var(--hint-x, 50%); bottom: var(--hint-y, 80px); top: auto; translate: none; max-width: calc(50vw - 84px); } .hint::after { left: -6px; bottom: 12px; }
+}
+
+/* 狭いときは、店先のボタンを短くする */
+@media (max-width: 370px), (max-height: 480px) and (min-width: 560px) and (max-width: 760px) { .front b { display: none !important; } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

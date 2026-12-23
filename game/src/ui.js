@@ -3,7 +3,7 @@ import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE
 import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, REGULAR_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
-import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
+import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion, isPhone, isFlat } from './dom.js';
 import { t, getLang } from './i18n.js';
 import { createScene, person } from './scene.js';
 import { createMap } from './map.js';
@@ -485,6 +485,7 @@ export function createUI(root, app) {
   const left = el('div', 'left', el('div', 'stage', scene.root, scene.pill, scene.cat, hint, order), amountBar, list);
   root.append(header, el('main', 'layout', left, el('div', 'right', panel)), nav, notices);
   openTab('goods');
+  root.classList.add('booting'); timers.push(setTimeout(() => root.classList.remove('booting'), 400)); // 開いた瞬間は、通りの高さを動かさない
 
   // ---- 知らせ（1つずつ、静かに） ----
   const noticeQueue = []; let showing = false;
@@ -557,7 +558,7 @@ export function createUI(root, app) {
       btn], 'welcome');
     unseen = { out, away, close, open: () => btn.isConnected };
     btn.addEventListener('click', () => { close(); sound.play('sale'); });
-    btn.focus();
+    btn.focus({ preventScroll: true });
   }
   function showResting(reopen) {
     document.querySelectorAll('dialog').forEach((d) => { d.close(); d.remove(); });
@@ -665,13 +666,14 @@ export function createUI(root, app) {
   // 通りの高さ：商品が少ないうちは通りを大きく、増えるにつれて商品に場所をゆずる
   let roomKey = '';
   function shareRoom() {
-    if (tab !== 'goods' && innerWidth <= 860) return;
+    if (isFlat()) { setVar(root, '--street-h', `${Math.round(Math.max(130, Math.min(200, innerHeight - 226)))}px`); roomKey = ''; return; }
+    if (tab !== 'goods' && isPhone()) return;
     const key = [innerWidth, innerHeight, amountBar.hidden, wishKey, ...[...list.children].map((c) => +c.hidden)].join();
     if (key === roomKey) return;
     roomKey = key;
     const shown = [...list.children].filter((c) => !c.hidden).pop();
     if (!shown) return;
-    const phone = innerWidth <= 860; const base = phone ? 196 : innerHeight <= 640 ? 190 : 236;
+    const phone = isPhone(); const base = phone ? 196 : innerHeight <= 640 ? 190 : 236;
     const need = shown.offsetTop + shown.offsetHeight - list.offsetTop + (phone ? 134 : 22); // スマホは注文の札の分を空けておく
     const room = left.clientHeight - (amountBar.hidden ? 0 : amountBar.offsetHeight) - need;
     setVar(root, '--street-h', `${Math.round(Math.max(base, Math.min(room, left.clientHeight * 0.62)))}px`);
@@ -763,7 +765,7 @@ export function createUI(root, app) {
       setText(u.lv, state.upgrades[u.def.id] ? t(TEXT.level, { n: state.upgrades[u.def.id] }) : '');
       setText(u.c.n, formatCost(c)); u.row.disabled = !able;
     }
-    const wide = innerWidth > 860;
+    const wide = !isPhone();
     const shown = tab === 'goods' ? 'shop' : tab;
     if (shown === 'shop' && (wide || tab === 'shop')) renderIdeas();
     if (tab === 'book') renderBook();
@@ -799,7 +801,10 @@ export function createUI(root, app) {
         notice(mark(t(k.mark), null, 'small plain'), t(k.name), t(TEXT.todayFav, { list: (have.length ? have : k.fav).map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: S.dayFavor(state), note: t(k.note) }));
       }
     }
-    if (result.parcel) notice(mark(t(TEXT.parcelMark), null, 'small plain'), t(TEXT.parcel, { n: fmt(result.parcel) }));
+    if (result.parcel) { // 店を任せて間もないうちは文章で、あとは数字だけ
+      if (state.shops.some((s) => S.shopDays(state, s) <= 2)) notice(mark(t(TEXT.parcelMark), null, 'small plain'), t(TEXT.parcel, { n: fmt(result.parcel) }));
+      else float(wallet, `+${fmt(result.parcel)}`);
+    }
     for (const l of result.letters || []) {
       sound.play('letter');
       notice(mark(t(TEXT.letterMark), null, 'small tie'), t(TEXT.letterFrom, { name: t(APPRENTICES[l.town].name), town: townOf(l.town) }), t(l.text), () => { openTab('move'); render(); });

@@ -104,7 +104,7 @@ export function createScene(state) {
   });
 
   // ---- 大きさ：高さ WORLD_H の世界を、枠の高さに合わせて拡大・縮小する ----
-  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null; let stood = null;
+  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null; let stood = null; let glideUntil = 0;
   // 大きさは変わったときだけ受け取る（毎コマ測ると、そのたびに並べ直しが起きて重い）
   let boxW = 0; let boxH = 0;
   const measure = () => { boxW = root.clientWidth; boxH = root.clientHeight; };
@@ -115,7 +115,10 @@ export function createScene(state) {
     const open = spots.filter((s) => state.products[s.def.id].unlocked).length;
     const alone = root.closest('.early') !== null;
     if (w === W && h === H && open === openCount && alone === solo && !state.front === stood) return;
-    const first = openCount < 0 || (w !== W && h === H);
+    // 店が動いて見えるのは、品が増えたときだけ。枠の大きさが変わる間は、ついていくだけにする（遅れて画面の外へ飛び出すため）
+    const grew = openCount >= 0 && (open !== openCount || alone !== solo || !state.front !== stood);
+    if (grew) glideUntil = performance.now() + 900;
+    const first = performance.now() > glideUntil;
     W = w; H = h; openCount = open; solo = alone; stood = !state.front;
     K = Math.min(H / WORLD_H, W / 210); // 縦に余ったら、空を広げる
     const vw = W / K;

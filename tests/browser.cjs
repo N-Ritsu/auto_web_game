@@ -69,6 +69,8 @@ const VIEWS = [
   ['desktop', { width: 1280, height: 720 }, 'en-US'],
   ['mobile', { width: 390, height: 844 }, 'ja-JP'],
   ['small', { width: 907, height: 510 }, 'en-US'],
+  ['large', { width: 1920, height: 1080 }, 'en-US'],
+  ['flat', { width: 740, height: 360 }, 'en-US'], // 横向きのスマホ
 ];
 
 (async () => {
@@ -83,7 +85,7 @@ const VIEWS = [
   const check = (ok, msg) => { console.log(`${ok ? 'OK ' : 'NG '} ${msg}`); if (!ok) failed = true; };
 
   const open = async (name, viewport, locale, save, scale = 1) => {
-    const page = await browser.newPage({ viewport, locale, deviceScaleFactor: scale, hasTouch: name === 'mobile' });
+    const page = await browser.newPage({ viewport, locale, deviceScaleFactor: scale, hasTouch: name === 'mobile' || name === 'flat' });
     page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
     page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
     if (save) await page.addInitScript((s) => { if (!localStorage.getItem('tiny-shop-save-v1')) localStorage.setItem('tiny-shop-save-v1', JSON.stringify({ ...s, savedAt: s.savedAt || Date.now() })); }, save);
@@ -114,6 +116,8 @@ const VIEWS = [
 
       // 1. はじめから：作る → 売れる → 雇う → 自動で売れる
       let page = await open(name, viewport, locale);
+      await page.waitForTimeout(250); // 開いた直後に、店が横から滑り込んでいたことがある
+      check(await page.evaluate(() => { const s = document.querySelector('.shop').getBoundingClientRect(); return s.left > 0 && s.right < innerWidth && Math.abs(s.left + s.right - innerWidth) < 30; }), `${name}: はじめから、店が真ん中に見える`);
       await page.waitForTimeout(2500);
       await shot(page, '1-start');
       await noProblem(page, 'はじめ');
@@ -133,6 +137,8 @@ const VIEWS = [
       await page.waitForSelector('[data-testid=coins]');
       check(await page.evaluate(() => window.__game.state.products.candle.crafters) === 1, `${name}: 開き直しても続きから始まる`);
       await page.close();
+
+      if (name === 'large') continue; // 大きな画面は、はじめの見え方だけ
 
       // 2. 中盤：注文・パネル・ゲストブック
       page = await open(name, viewport, locale, PROMO_SAVE);
@@ -155,7 +161,7 @@ const VIEWS = [
       await click(page, '[data-action=front]');
       await click(page, '[data-front=mug]');
       check(await page.evaluate(() => window.__game.state.front) === 'mug', `${name}: 店先に品を飾れる`);
-      if (name === 'mobile') await click(page, '[data-tab=shop]');
+      if (name === 'mobile' || name === 'flat') await click(page, '[data-tab=shop]');
       await click(page, '[data-upgrade=shelf]');
       check(await page.evaluate(() => window.__game.state.upgrades.shelf) === 7, `${name}: 改装できる`);
       await shot(page, '3-shop');

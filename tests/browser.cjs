@@ -15,7 +15,7 @@ function loadPlaywright() {
 }
 
 const ROOT = path.join(__dirname, '..', 'game');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.txt': 'text/plain' };
 
 function serve() {
   const server = http.createServer((req, res) => {
@@ -33,18 +33,33 @@ async function launch(chromium) {
   return chromium.launch({ channel: 'chrome' });
 }
 
-// 宣伝用：ほどよく進んだお店（いろいろな商品と改装が見える状態）
+// 宣伝用：ほどよく進んだ、夕暮れのお店
 const PROMO_SAVE = {
-  version: 1, coins: 48230, totalEarned: 251000, savedAt: Date.now(),
+  version: 2, coins: 48.2e6, runEarned: 2.4e9, totalEarned: 2.4e9, clock: 240 * 6 + 166, orderIn: 0.2, savedAt: 0,
   products: {
-    candle: { unlocked: true, crafters: 24, stock: 31, sold: 9000 },
-    bookmark: { unlocked: true, crafters: 15, stock: 22, sold: 2000 },
-    mug: { unlocked: true, crafters: 8, stock: 12, sold: 600 },
-    notebook: { unlocked: true, crafters: 2, stock: 4, sold: 40 },
-    pen: { unlocked: false, crafters: 0, stock: 0, sold: 0 },
+    candle: { unlocked: true, crafters: 58, stock: 9000, waiting: 0, sold: 41000, fans: 41000 },
+    bookmark: { unlocked: true, crafters: 46, stock: 5200, waiting: 0, sold: 30000, fans: 30000 },
+    mug: { unlocked: true, crafters: 37, stock: 1500, waiting: 0, sold: 9000, fans: 9000 },
+    notebook: { unlocked: true, crafters: 28, stock: 700, waiting: 0, sold: 4200, fans: 4200 },
+    pen: { unlocked: true, crafters: 19, stock: 160, waiting: 0, sold: 900, fans: 900 },
+    blanket: { unlocked: true, crafters: 11, stock: 30, waiting: 0, sold: 260, fans: 260 },
   },
-  upgrades: { sign: 2, shelf: 1, quality: 2 },
+  upgrades: { sign: 7, bench: 7, quality: 6, shelf: 6 },
+  ideas: { candle1: true, candle2: true, bookmark1: true, bookmark2: true, mug1: true, mug2: true, notebook1: true, hands1: true, lanterns: true, orderbook: true },
+  guests: { hazel1: 1, hazel2: 1, theo1: 1, theo2: 1, bruno1: 1, ines1: 1, wren1: 1, olga1: 1, n_first: 1, n_hire: 1, n_cat1: 1, n_order1: 1, n_day3: 1, n_made: 1, n_five: 1, n_crew: 1, n_star: 1 },
+  stats: { made: 300, orders: 6, sold: 85000, days: 6, playSec: 1500, shelfFull: 1 },
 };
+// もっと進んだ状態（すべての商品・のれん分けの直前）
+const LATE_SAVE = {
+  ...PROMO_SAVE, coins: 3e13, runEarned: 8e14, totalEarned: 8e14,
+  products: Object.fromEntries(['candle', 'bookmark', 'mug', 'notebook', 'pen', 'blanket', 'tunebox', 'watch', 'lamp', 'globe'].map((id, i) => [id, { unlocked: true, crafters: 130 - i * 11, stock: 100, waiting: 0, sold: 1e6 / 3 ** i, fans: 1e6 / 3 ** i }])),
+};
+
+const VIEWS = [
+  ['desktop', { width: 1280, height: 720 }, 'en-US'],
+  ['mobile', { width: 390, height: 844 }, 'ja-JP'],
+  ['small', { width: 907, height: 510 }, 'en-US'],
+];
 
 (async () => {
   const { chromium } = loadPlaywright();
@@ -57,34 +72,112 @@ const PROMO_SAVE = {
   let failed = false;
   const check = (ok, msg) => { console.log(`${ok ? 'OK ' : 'NG '} ${msg}`); if (!ok) failed = true; };
 
+  const open = async (name, viewport, locale, save, scale = 1) => {
+    const page = await browser.newPage({ viewport, locale, deviceScaleFactor: scale, hasTouch: name === 'mobile' });
+    page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
+    if (save) await page.addInitScript((s) => { if (!localStorage.getItem('tiny-shop-save-v1')) localStorage.setItem('tiny-shop-save-v1', JSON.stringify({ ...s, savedAt: s.savedAt || Date.now() })); }, save);
+    await page.goto(url);
+    await page.waitForSelector('[data-testid=coins]');
+    return page;
+  };
+  // 画面からはみ出した要素・切れたボタンの文字を探す
+  const layoutProblems = (page) => page.evaluate(() => {
+    const bad = [];
+    if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('横にはみ出している');
+    for (const b of document.querySelectorAll('button')) {
+      const r = b.getBoundingClientRect();
+      if (!r.width) continue;
+      if (r.left < -1 || r.right > innerWidth + 1) bad.push(`画面の外：${b.textContent.slice(0, 20)}`);
+      if (b.scrollWidth > b.clientWidth + 2 && !b.classList.contains('make')) bad.push(`文字が切れている：${b.textContent.slice(0, 30)}`);
+    }
+    return bad;
+  });
+
   try {
-    for (const [name, viewport] of [['desktop', { width: 1280, height: 720 }], ['mobile', { width: 390, height: 844 }]]) {
-      const page = await browser.newPage({ viewport, locale: name === 'mobile' ? 'ja-JP' : 'en-US' });
-      page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
-      page.on('console', (m) => { if (m.type() === 'error') errors.push(`${name}: ${m.text()}`); });
-      await page.goto(url);
-      await page.waitForSelector('[data-testid=coins]');
+    for (const [name, viewport, locale] of VIEWS) {
+      const shot = (page, n) => page.screenshot({ path: path.join(outDir, `${name}-${n}.png`) });
+      const noProblem = async (page, where) => { const p = await layoutProblems(page); check(!p.length, `${name}: ${where}の表示が崩れていない${p.length ? '\n  ' + p.join('\n  ') : ''}`); };
+      const click = (page, sel) => page.locator(sel).first().click({ timeout: 5000 });
 
-      const craftBtn = page.locator('[data-product=candle] [data-action=craft]');
-      for (let i = 0; i < 10; i++) await craftBtn.click();
+      // 1. はじめから：作る → 売れる → 雇う → 自動で売れる
+      let page = await open(name, viewport, locale);
       await page.waitForTimeout(2500);
-      const coins = await page.evaluate(() => window.__game.state.coins);
-      check(coins > 0, `${name}: 作った商品が売れてコインが増える (${coins.toFixed(1)})`);
+      await shot(page, '1-start');
+      await noProblem(page, 'はじめ');
+      for (let i = 0; i < 40 && !(await page.evaluate(() => window.__game.state.coins >= 8)); i++) {
+        await click(page, '[data-product=candle] [data-action=craft]');
+        await page.waitForTimeout(250);
+      }
+      check(await page.evaluate(() => window.__game.state.coins >= 8), `${name}: 作った商品が売れてコインが増える`);
+      await click(page, '[data-product=candle] [data-action=hire]');
+      const c0 = await page.evaluate(() => [window.__game.state.products.candle.crafters, window.__game.state.stats.sold]);
+      check(c0[0] === 1, `${name}: 職人を1人だけ雇える (${c0[0]})`);
+      await page.waitForTimeout(4500);
+      check(await page.evaluate((n) => window.__game.state.stats.sold > n, c0[1]), `${name}: 手を止めても売れる`);
+      // 保存して開き直す
+      await page.evaluate(() => window.__game.save());
+      await page.reload();
+      await page.waitForSelector('[data-testid=coins]');
+      check(await page.evaluate(() => window.__game.state.products.candle.crafters) === 1, `${name}: 開き直しても続きから始まる`);
+      await page.close();
 
-      // 横にはみ出していないか
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1);
-      check(!overflow, `${name}: 横にはみ出していない`);
+      // 2. 中盤：注文・パネル・ゲストブック
+      page = await open(name, viewport, locale, PROMO_SAVE);
+      await page.waitForTimeout(3500);
+      await shot(page, '2-middle');
+      await noProblem(page, '中盤');
+      await click(page, '[data-action=accept]');
+      await page.waitForTimeout(300);
+      check(await page.evaluate(() => !window.__game.state.order || window.__game.state.order.accepted), `${name}: 注文を引き受けられる`);
+      if (name === 'mobile') await click(page, '[data-tab=shop]');
+      await click(page, '[data-upgrade=shelf]');
+      check(await page.evaluate(() => window.__game.state.upgrades.shelf) === 7, `${name}: 改装できる`);
+      await shot(page, '3-shop');
+      await noProblem(page, '店づくり');
+      await click(page, '[data-tab=book]');
+      await page.waitForTimeout(300);
+      await shot(page, '4-book');
+      await noProblem(page, 'ゲストブック');
+      await click(page, '[data-action=settings]');
+      await page.waitForTimeout(400);
+      await shot(page, '5-settings');
+      await click(page, `[data-lang=${locale === 'ja-JP' ? 'en' : 'ja'}]`);
+      await page.waitForTimeout(300);
+      check(await page.evaluate(() => document.documentElement.lang) === (locale === 'ja-JP' ? 'en' : 'ja'), `${name}: 言語を切り替えられる`);
+      await noProblem(page, '切り替えた言語');
+      await page.close();
 
-      await page.screenshot({ path: path.join(outDir, `${name}.png`), fullPage: true });
+      // 3. 終盤：のれん分け
+      page = await open(name, viewport, locale, LATE_SAVE);
+      await page.waitForTimeout(2500);
+      await shot(page, '6-late');
+      await noProblem(page, '終盤');
+      await click(page, '[data-tab=move]');
+      await page.waitForTimeout(300);
+      await shot(page, '7-move');
+      await click(page, '[data-action=move]');
+      await click(page, '[data-action=move-yes]');
+      await page.waitForTimeout(4200);
+      check(await page.evaluate(() => window.__game.state.moves) === 1, `${name}: のれん分けできる`);
+      await click(page, '[data-keepsake=key]');
+      check(await page.evaluate(() => window.__game.state.products.candle.crafters) === 10, `${name}: 形見の品と交換できる`);
+      await shot(page, '8-newtown');
+      await noProblem(page, '次の町');
+      await page.close();
+
+      // 4. 留守のあと
+      page = await open(name, viewport, locale, { ...PROMO_SAVE, savedAt: Date.now() - 5 * 3600 * 1000 });
+      await page.waitForTimeout(600);
+      await shot(page, '9-welcome');
+      await click(page, '[data-action=welcome-close]');
+      check(await page.locator('dialog').count() === 0, `${name}: おかえりの画面を閉じられる`);
       await page.close();
     }
 
     // 宣伝用のメイン画像
-    const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 2, locale: 'en-US' });
-    await page.addInitScript((save) => localStorage.setItem('tiny-shop-save-v1', JSON.stringify(save)), PROMO_SAVE);
-    await page.goto(url);
-    await page.waitForSelector('[data-testid=coins]');
-    await page.waitForTimeout(1500);
+    const page = await open('promo', { width: 1280, height: 720 }, 'en-US', PROMO_SAVE, 2);
+    await page.waitForTimeout(9000);
     fs.mkdirSync(path.join(__dirname, '..', 'promo'), { recursive: true });
     await page.screenshot({ path: path.join(__dirname, '..', 'promo', 'main.png') });
     await page.close();
@@ -94,6 +187,6 @@ const PROMO_SAVE = {
     await browser.close();
     server.close();
   }
-  console.log(`スクリーンショット: tests/output/*.png, promo/main.png`);
+  console.log('スクリーンショット: tests/output/*.png, promo/main.png');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

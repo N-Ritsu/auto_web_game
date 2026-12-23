@@ -8,13 +8,13 @@ export const OFFLINE_CAP_SEC = 8 * 60 * 60; // 留守中に職人が続けてく
 // ---- 商品 ----
 // demand: 1秒に欲しがる人の数（基本） / fans: 最初の★に必要な売れた数（以後 STAR_GROWTH 倍ずつ）
 export const PRODUCTS = [
-  { id: 'candle', mark: { en: 'C', ja: '灯' }, color: '#e39a3b', price: 1, craftTime: 2, demand: 1.6, fans: 60, unlockCost: 0, hireBase: 8,
+  { id: 'candle', mark: { en: 'C', ja: '灯' }, color: '#e39a3b', price: 1, craftTime: 2, demand: 1.6, fans: 40, unlockCost: 0, hireBase: 8,
     name: { en: 'Candle', ja: 'キャンドル' } },
-  { id: 'bookmark', mark: { en: 'B', ja: '栞' }, color: '#cf6f86', price: 6, craftTime: 3, demand: 1.4, fans: 120, unlockCost: 80, hireBase: 90,
+  { id: 'bookmark', mark: { en: 'B', ja: '栞' }, color: '#cf6f86', price: 6, craftTime: 3, demand: 1.4, fans: 80, unlockCost: 45, hireBase: 60,
     name: { en: 'Flower Bookmark', ja: '押し花のしおり' } },
-  { id: 'mug', mark: { en: 'M', ja: '器' }, color: '#5b9a9c', price: 36, craftTime: 5, demand: 1, fans: 140, unlockCost: 1200, hireBase: 1300,
+  { id: 'mug', mark: { en: 'M', ja: '器' }, color: '#5b9a9c', price: 36, craftTime: 5, demand: 1, fans: 100, unlockCost: 700, hireBase: 850,
     name: { en: 'Ceramic Mug', ja: 'マグカップ' } },
-  { id: 'notebook', mark: { en: 'N', ja: '帳' }, color: '#93694a', price: 220, craftTime: 8, demand: 0.7, fans: 150, unlockCost: 22000, hireBase: 24000,
+  { id: 'notebook', mark: { en: 'N', ja: '帳' }, color: '#93694a', price: 220, craftTime: 8, demand: 0.7, fans: 150, unlockCost: 16000, hireBase: 19000,
     name: { en: 'Leather Notebook', ja: '革の手帳' } },
   { id: 'pen', mark: { en: 'P', ja: '筆' }, color: '#4f6394', price: 2200, craftTime: 12, demand: 0.5, fans: 160, unlockCost: 2.4e5, hireBase: 2.6e5,
     name: { en: 'Fountain Pen', ja: '万年筆' } },
@@ -32,7 +32,7 @@ export const PRODUCTS = [
 
 export const HIRE_GROWTH = 1.15;
 export const MILESTONES = [10, 25, 50, 100, 150, 200, 250, 300, 400, 500]; // 職人がこの人数になるたび、速さ×2
-export const STAR_GROWTH = 4; // 次の★に必要な数の伸び
+export const STAR_GROWTH = 5; // 次の★に必要な数の伸び
 export const WAITING_MAX = 5; // 品切れのとき、並んで待ってくれる人数
 export const SHELF_MIN = 20;
 export const SHELF_SEC = 12; // 棚に置けるのは「欲しい人」の何秒ぶんか（改装「棚」1段階ごとに同じだけ増える）
@@ -163,7 +163,7 @@ export const TIE_BONUS = 0.02; // ご縁1つにつき値段 +2%（使っても�
 export const TOWN_FAVOR = 3; // 町で好まれる商品の値段の倍率
 
 export const TOWNS = [
-  { id: 'lantern', fav: ['candle'], name: { en: 'Lantern Lane', ja: 'ランタン通り' }, note: { en: 'Where it started. The lamps come on by themselves.', ja: 'はじまりの場所。灯りは、ひとりでにつく。' } },
+  { id: 'lantern', fav: [], name: { en: 'Lantern Lane', ja: 'ランタン通り' }, note: { en: 'Where it started. The lamps come on by themselves.', ja: 'はじまりの場所。灯りは、ひとりでにつく。' } },
   { id: 'harbor', fav: ['mug', 'watch'], name: { en: 'Harbor Steps', ja: '港の石段' }, note: { en: 'Cold mornings, exact departures.', ja: '朝は冷えて、出航は時間どおり。' } },
   { id: 'maple', fav: ['notebook', 'blanket'], name: { en: 'Mapletop', ja: 'もみじ坂' }, note: { en: 'Everyone here is writing something.', ja: 'この町の人は、みんな何か書いている。' } },
   { id: 'river', fav: ['bookmark', 'tunebox'], name: { en: 'Riverside Arcade', ja: '川沿いの商店街' }, note: { en: 'Second-hand books, and a bandstand.', ja: '古本屋と、小さな野外ステージ。' } },
@@ -200,7 +200,7 @@ export const TEXT = {
   open: { en: 'Start selling', ja: '取り扱う' },
   nextUp: { en: 'Next on the shelf', ja: '次に置く商品' },
   st_idle: { en: 'Someone is waiting', ja: '待っている人がいます' },
-  st_waiting: { en: 'Not enough made', ja: '作るのが追いつかない' },
+  st_waiting: { en: 'Not enough made', ja: '人手が足りない' },
   st_ok: { en: 'Selling well', ja: '順調に売れている' },
   st_full: { en: 'Shelf is full', ja: '棚がいっぱい' },
   st_order: { en: 'Filling the order', ja: '注文の分を作っている' },
@@ -234,6 +234,8 @@ export const TEXT = {
   star: { en: '{name}: ★{n}, twice as many fans', ja: '{name}：★{n}。欲しい人が2倍' },
   opened: { en: '{name} is on the shelf', ja: '{name}を置きました' },
   wrote: { en: '{name} wrote in the guestbook', ja: '{name}がゲストブックに書きました' },
+  newPage: { en: 'A new page in the guestbook', ja: 'ゲストブックに新しい書き込み' },
+  bookMark: { en: 'G', ja: '記' },
   bookSum: { en: '{a} of {b} pages written. Each one raises prices by {p}%.', ja: '{b}件のうち {a}件。1件につき、値段が {p}% 上がります。' },
   bookRegulars: { en: 'Regulars', ja: '常連さん' },
   bookOthers: { en: 'Others', ja: 'そのほか' },
@@ -250,6 +252,7 @@ export const TEXT = {
   tiesNote: { en: 'Each tie raises prices by {p}%, for good. Spending them on keepsakes does not lower this.', ja: 'ご縁1つにつき、値段がずっと {p}% 上がります。形見の品と交換しても減りません。' },
   tiesHave: { en: '{n} to spend', ja: '使えるご縁 {n}' },
   nextTown: { en: 'Next town', ja: '次の町' },
+  noLoves: { en: 'No special tastes. A good place to start.', ja: '好みは特になし。はじめるのに良い町。' },
   loves: { en: 'Loves {list} (×{n} price)', ja: '人気商品：{list}（値段 ×{n}）' },
   moveBtn: { en: 'Hand over the keys', ja: '鍵を渡す' },
   moveConfirm: { en: 'Move to {town}?', ja: '{town}へ移りますか' },

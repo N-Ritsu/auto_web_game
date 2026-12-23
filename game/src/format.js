@@ -4,7 +4,10 @@ const UNITS = ['', 'K', 'M', 'B', 'T', 'Qa', 'Qi', 'Sx', 'Sp', 'Oc', 'No', 'Dc']
 export function formatNumber(n) {
   if (!Number.isFinite(n)) return '∞';
   if (n < 0) return '-' + formatNumber(-n);
-  if (n < 1000) return n < 10 && Math.round(n * 10) % 10 !== 0 ? n.toFixed(1) : Math.floor(n + 1e-9).toString();
+  if (n < 1000) {
+    const tenths = Math.floor(n * 10 + 1e-9);
+    return n < 10 && tenths % 10 ? (tenths / 10).toFixed(1) : Math.floor(n + 1e-9).toString();
+  }
   let i = 0;
   while (n >= 1000 && i < UNITS.length - 1) { n /= 1000; i++; }
   if (n >= 1000) return n.toExponential(2).replace('+', '') + UNITS[i];
@@ -24,6 +27,9 @@ export function formatTime(sec, lang = 'en') {
   const s = Math.max(0, Math.floor(sec));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
-  if (lang === 'ja') return h ? `${h}時間${m}分` : m ? `${m}分` : `${s}秒`;
-  return h ? `${h}h ${m}m` : m ? `${m} min` : `${s} sec`;
+  if (lang === 'ja') return h ? `${h}時間${m ? `${m}分` : ''}` : m ? `${m}分` : `${s}秒`;
+  return h ? `${h}h${m ? ` ${m}m` : ''}` : m ? `${m} min` : `${s} sec`;
 }
+
+// 台詞の中の数（1,500 のように書く）
+export const formatCount = (n) => (n < 1e6 ? Math.round(n).toLocaleString('en-US') : formatNumber(n));

@@ -8,6 +8,7 @@ import { el, setText, setVar, setData, replay, reducedMotion } from './dom.js';
 import { t } from './i18n.js';
 
 const MAX_WALKERS = 14;
+const WORLD_H = 236;
 const COATS = ['#e6b98f', '#d9a7a0', '#b7c4a0', '#a9c0c4', '#c4b3cf', '#e2cd9a', '#c9ab91'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
@@ -40,9 +41,9 @@ export function createScene(state) {
   root.setAttribute('aria-hidden', 'true');
   for (const p of ['morning', 'day', 'evening', 'night']) root.append(el('div', `sky ${p}`));
   const stars = el('div', 'stars');
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 34; i++) {
     const s = el('i');
-    s.style.left = `${(i * 37.7) % 100}%`; s.style.top = `${(i * 23.3) % 62}%`;
+    s.style.left = `${((i * 61.803) % 100).toFixed(1)}%`; s.style.top = `${(((i * i * 7.31 + i * 13.7) % 58) + 2).toFixed(1)}%`;
     s.style.animationDelay = `${(i % 7) * 0.6}s`;
     stars.append(s);
   }
@@ -63,7 +64,9 @@ export function createScene(state) {
   const phaseText = el('span', 'phasetext');
   const dayDial = el('i', 'daydial');
   dayPill.append(dayDial, dayText, phaseText);
-  root.append(stars, orb, skyline('far', 7, 26), skyline('near', 91, 20), weather, el('div', 'ground'), lamps, shop, crowd, dayPill);
+  const world = el('div', 'world');
+  root.append(world, dayPill);
+  world.append(...root.querySelectorAll('.sky'), stars, orb, el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, el('div', 'ground'), lamps, shop, crowd);
 
   const spots = PRODUCTS.map((def) => {
     const blob = person(def.color);
@@ -78,22 +81,30 @@ export function createScene(state) {
     return { def, cell, win, spot, tile, pips, x: 0, queue: [], pending: 0, popAt: 0, popSum: 0, open: null };
   });
 
-  // ---- 大きさ ----
-  let W = 0; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1;
+  // ---- 大きさ：高さ WORLD_H の世界を、枠の高さに合わせて拡大・縮小する ----
+  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null;
   function layout() {
-    const w = root.clientWidth;
+    const w = root.clientWidth; const h = root.clientHeight;
     const open = spots.filter((s) => state.products[s.def.id].unlocked).length;
-    if (w === W && open === openCount) return;
-    const first = openCount < 0 || w !== W;
-    W = w; openCount = open;
+    const alone = root.closest('.early') !== null;
+    if (w === W && h === H && open === openCount && alone === solo) return;
+    const first = openCount < 0 || (w !== W && h === H);
+    W = w; H = h; openCount = open; solo = alone;
+    K = H / WORLD_H;
+    const vw = W / K;
+    setVar(world, 'width', `${vw.toFixed(1)}px`);
+    setVar(world, 'transform', `scale(${K.toFixed(4)})`);
     const wide = W > 700;
-    shopLeft = wide ? 26 : 8;
-    const room = wide ? W - shopLeft - 330 : W - 16;
+    const room = wide ? vw - 26 - 330 / K : vw - 16;
     spotW = Math.min(wide ? 66 : 62, Math.floor((room - 16) / open));
-    shopW = Math.max(118, spotW * open + 16);
+    // 日よけの縞が左右対称に終わる幅にそろえる
+    shopW = Math.max(108, Math.floor((spotW * open + 16 + 4) / 28 + (wide || open < 3 ? 0.99 : 0)) * 28 - 4);
+    shopLeft = alone ? vw / 2 - shopW / 2 : wide ? 26 : 8;
     setVar(root, '--spot', `${spotW}px`);
     setVar(shop, '--shop-w', `${shopW}px`);
-    setVar(shop, '--shop-l', `${shopLeft}px`);
+    setVar(shop, '--shop-l', `${shopLeft.toFixed(1)}px`);
+    setVar(root.parentElement, '--hint-x', `${((shopLeft + shopW + 14) * K).toFixed(0)}px`);
+    setVar(root.parentElement, '--hint-y', `${(92 * K).toFixed(0)}px`);
     root.classList.toggle('still', first);
     const pad = (shopW - spotW * open) / 2;
     let i = 0;
@@ -107,6 +118,7 @@ export function createScene(state) {
       if (on) s.x = shopLeft + pad + spotW * (i++ + 0.5);
     }
   }
+  const right = () => W / K + 24; // 通りの右の外
 
   // ---- お客さん ----
   const walkers = [];
@@ -122,7 +134,8 @@ export function createScene(state) {
     node.style.setProperty('--lane', lane);
     node.style.zIndex = 10 + lane;
     crowd.append(node);
-    const w = { node, spot, mode, dir: -1, x: W + 24, speed: 74 + Math.random() * 40, slot: 0, state: 'in', wait: 0 };
+    const w = { node, spot, mode, dir: 1, x: -24, speed: 66 + Math.random() * 52, slot: 0, state: 'in', wait: 0 };
+    if (mode !== 'buy' || Math.random() < 0.6) { w.dir = -1; w.x = right(); }
     if (reducedMotion()) w.speed = 4000;
     walkers.push(w);
     return w;
@@ -136,7 +149,7 @@ export function createScene(state) {
   function flushPop(spot) {
     if (spot.popSum <= 0) return;
     const now = performance.now();
-    if (now - spot.popAt < 900) return;
+    if (now - spot.popAt < 800 + openCount * 260) return;
     spot.popAt = now;
     const n = el('div', 'earn', `+${fmt(spot.popSum)}`);
     spot.popSum = 0;
@@ -152,6 +165,7 @@ export function createScene(state) {
   }
 
   let orderWalker = null;
+  const orderX = () => Math.min(right() - 58, shopLeft + shopW + 40);
   function update(dt, sales) {
     layout();
     for (const s of spots) {
@@ -188,19 +202,19 @@ export function createScene(state) {
       const w = walkers[i];
       if (w.state === 'in') {
         const slot = w.mode === 'queue' ? w.spot.queue.indexOf(w) : 0;
-        const target = w.mode === 'order' ? Math.min(W - 40, shopLeft + shopW + 34) : w.spot.x + slot * 26;
+        const target = w.mode === 'order' ? orderX() : w.spot.x + slot * 26;
         w.x += w.dir * w.speed * dt;
-        if (w.x <= target) { w.x = target; w.state = w.mode === 'buy' ? 'wait1' : 'wait'; if (w.mode === 'buy') serve(w); }
+        if ((w.x - target) * w.dir >= 0) { w.x = target; w.state = w.mode === 'buy' ? 'wait1' : 'wait'; if (w.mode === 'buy') serve(w); }
       } else if (w.state === 'wait') {
         const slot = Math.max(0, w.spot.queue.indexOf(w));
-        const target = w.mode === 'order' ? Math.min(W - 40, shopLeft + shopW + 34) : w.spot.x + slot * 26;
+        const target = w.mode === 'order' ? orderX() : w.spot.x + slot * 26;
         if (Math.abs(target - w.x) > 1) w.x += Math.sign(target - w.x) * Math.min(80 * dt, Math.abs(target - w.x));
       } else if (w.state === 'got') {
         w.wait -= dt;
         if (w.wait <= 0) { w.state = 'out'; w.speed *= 1.15; }
       } else if (w.state === 'out') {
         w.x += w.dir * w.speed * dt;
-        if (w.x < -40) { w.node.remove(); walkers.splice(i, 1); continue; }
+        if (w.x < -40 || w.x > right() + 20) { w.node.remove(); walkers.splice(i, 1); continue; }
       }
       w.node.classList.toggle('walking', w.state === 'in' || w.state === 'out');
       w.node.style.transform = `translateX(${w.x.toFixed(1)}px)`;
@@ -235,7 +249,7 @@ export function createScene(state) {
   function reset() { for (const s of spots) { s.pending = 0; s.popSum = 0; } }
   function clear() {
     for (const w of walkers) w.node.remove();
-    walkers.length = 0; orderWalker = null; openCount = -1;
+    walkers.length = 0; orderWalker = null; openCount = -1; W = 0;
     for (const s of spots) { s.queue.length = 0; s.pending = 0; s.popSum = 0; s.open = null; s.cell.hidden = s.spot.hidden = true; }
   }
   return { root, update, slow, reset, clear, spots };

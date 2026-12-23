@@ -420,8 +420,9 @@ export function buyKeepsake(state, id) {
 }
 
 // ---- セーブ ----
-export function serialize(state) {
-  return JSON.stringify({ ...state, savedAt: Date.now() });
+// at: どの時刻までの分が反映済みか（留守中の計算の起点になる）
+export function serialize(state, at = Date.now()) {
+  return JSON.stringify({ ...state, savedAt: at });
 }
 
 // 古いセーブや壊れたセーブでも動くように、既定値で埋める

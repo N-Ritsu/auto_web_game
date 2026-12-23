@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, NIGHT_LOG, WISHES, FINALE } from '../game/src/story.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -305,6 +305,18 @@ test('任せた店：便りが日を追って届き、毎朝の仕送りがあ�
   assert.deepEqual(s.shops.map((x) => x.town), ['lantern', 'harbor']);
 });
 
+test('灯りをつけた町からは、その後の便りも届く', () => {
+  const s = createState(); s.stats.days = 20; s.moves = 2; s.town = 'maple'; s.shops = [{ town: 'harbor', day: 10 }];
+  s.wishes.harbor = { stage: 3, got: {}, half: true, lit: true, litDay: 9 };
+  assert.equal(S.lettersOf(s, s.shops[0]).length, 3 + LIT_LETTER_DAYS.length); // 11日目：1・4・9日目と、灯りの2通
+  // 後から灯りをつけたら、その日から数える
+  s.wishes.harbor.litDay = 21; assert.equal(S.lettersOf(s, s.shops[0]).length, 3);
+  let got = 0;
+  for (let d = 1; d <= 8; d++) { s.clock = d * DAY_SEC - 0.05; s.order = null; s.orderIn = 1e9; got += tick(s, 0.1).letters.length; }
+  assert.equal(got, 1 + 2); // 16日目の1通と、灯りの2通
+  assert.equal(S.deserialize(S.serialize(s)).wishes.harbor.litDay, 21);
+});
+
 test('便りの仕組みができる前のセーブでも、任せた店が並ぶ', () => {
   const s = S.deserialize(JSON.stringify({ moves: 2, stats: { days: 30 } }));
   assert.deepEqual(s.shops.map((x) => x.town), ['lantern', 'harbor']);
@@ -490,6 +502,7 @@ test('文言は英語と日本語がそろっている', () => {
     for (const n of WISH_NEEDS[id]) for (const k in n) assert.ok(S.productDef(k) && n[k] > 0, `${id} ${k}`);
   }
   NIGHT_LOG.forEach((x, i) => both(x, `日誌${i}`));
+  for (const { id } of TOWNS) { assert.equal(LIT_LETTERS[id].length, LIT_LETTER_DAYS.length); LIT_LETTERS[id].forEach((x) => both(x, id)); }
   both(WISHES.lantern.later, 'later'); for (const r of REGULARS) both(FINALE.regulars[r.id], r.id);
   ORDER_THANKS.forEach((x, i) => both(x, `thanks${i}`));
   // アイコンは1文字

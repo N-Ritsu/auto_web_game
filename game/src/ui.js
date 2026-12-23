@@ -103,7 +103,7 @@ export function createUI(root, app) {
     const key = [w.town, w.phase, w.stage, lights, w.phase === 'work' && w.items.map((x) => state.products[x.id].unlocked)].join();
     if (key !== wishKey) {
       const fresh = wishKey === ''; wishKey = key;
-      setData(wish, 'phase', w.phase); setData(wish, 'stage', w.stage);
+      setData(wish, 'phase', w.phase); setData(wish, 'stage', Math.min(3, w.stage));
       const town = townOf(w.town);
       setText(wEye, w.phase === 'work' ? (extra ? town : t(TEXT.wishStep, { name: landmark(w.town), n: w.stage + 1 })) : t(TEXT.wishOf, { town }));
       setText(wLine, w.phase === 'later' ? t(def.later, { n: lights }) : w.phase === 'ask' ? t(def.ask) : w.phase === 'ready' ? t(def.steps[2].done) : t(extra ? TEXT.wishExtra : def.steps[w.stage].name));
@@ -371,7 +371,7 @@ export function createUI(root, app) {
   const townOf = (id) => t(TOWNS.find((x) => x.id === id).name);
   function renderShops() {
     oldBox.hidden = !state.shops.length;
-    const key = `${state.shops.length}:${S.totalDays(state)}`;
+    const key = `${state.shops.length}:${S.totalDays(state)}:${S.litTowns(state).length}`;
     if (key === shopKey) return;
     shopKey = key;
     shopList.replaceChildren(...[...state.shops].reverse().map((s) => {

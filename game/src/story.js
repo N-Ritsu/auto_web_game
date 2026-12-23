@@ -285,6 +285,34 @@ export const NIGHT_AWAY = 3600; // 秒
 
 // ---- 任せた店からの便り（任せてから LETTER_DAYS 日たつと1通ずつ届く） ----
 export const LETTER_DAYS = [1, 4, 9, 16];
+// 灯りをつけた町からの、建物のその後（任せた日か灯りをつけた日の、遅いほうから数える）
+export const LIT_LETTER_DAYS = [2, 6];
+export const LIT_LETTERS = {
+  harbor: [
+    { en: 'The keeper waves at every ship. One of them was a cloud. She stands by it.', ja: '見張りの人は、どの船にも手を振ります。一度は雲でした。本人は、船だったと言っています。' },
+    { en: 'The gull sleeps on the railing now, facing the light. It has asked for nothing. I left a mug out.', ja: 'かもめが、灯台の手すりで眠るようになりました。灯りのほうを向いて。マグを一つ、置いておきました。' },
+  ],
+  maple: [
+    { en: 'There is no talking in the reading room. The books are very funny. It is a hard rule.', ja: '読書室は、おしゃべり禁止です。本がおもしろいので、とても難しい決まりです。' },
+    { en: 'The poet came in to read. Somebody was already in the window chair, with her notebook. She sat on the floor and said nothing.', ja: '詩人が読みに来ました。窓際の椅子では、誰かがあの手帳を読んでいました。詩人は何も言わずに、床に座りました。' },
+  ],
+  river: [
+    { en: 'The roof leaks in one place. That is where the triangle stands. Honestly, it sounds better.', ja: '屋根は一か所だけ、雨がもります。そこがトライアングルの席です。正直、音は良くなりました。' },
+    { en: 'A man proposed during the slow part. She said, “After this song.” We played it twice, to be safe.', ja: '静かな曲の途中で、結婚を申し込んだ人がいました。返事は「この曲のあとで」。念のため、二回演奏しました。' },
+  ],
+  snow: [
+    { en: 'Someone has left us a cushion. Now there are exactly enough. We have all agreed not to mention it.', ja: '誰かが座布団を一枚、置いていきました。数が、ちょうどになりました。みんな、気づかないふりをしています。' },
+    { en: 'The eleven of them bought a twelfth cup. It is for whoever is late.', ja: 'あの十一人が、カップを十二個そろえました。一つは、遅れて来る人のぶんだそうです。' },
+  ],
+  hill: [
+    { en: 'The telescope moved by itself last night, very slowly. Someone had fallen asleep against it.', ja: 'ゆうべ、望遠鏡がひとりでに動きました。誰かが寄りかかって、眠っていました。' },
+    { en: 'They have named the small new one. It is called Thursday.', ja: 'あの小さな新しい星に、名前がつきました。「木曜日」です。' },
+  ],
+  lantern: [
+    { en: 'The lamplighter still comes at dusk. He strikes one match, looks up, and blows it out.', ja: '街灯の係の人は、今も夕方に来ます。マッチを一本すって、上を見て、吹き消します。' },
+    { en: 'I fixed the stool. Everyone was very polite about it. I have unfixed it.', ja: '椅子を直しました。みんな、とても丁寧に褒めてくれました。元に戻しました。' },
+  ],
+};
 export const APPRENTICES = {
   lantern: { name: { en: 'Mina', ja: 'ミナ' }, letters: [
     { en: 'Opened on time. Burned nothing. The stool says hello, in its way.', ja: '時間どおりに開けました。何も燃やしていません。椅子も、がたつきながら元気です。' },

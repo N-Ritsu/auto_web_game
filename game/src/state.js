@@ -5,7 +5,7 @@ import {
   FRONT, WISH, WISH_NEEDS, LIGHTS, HOME,
   TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS, PARCEL_SEC, PARCEL_MIN, SHOP_MAX,
 } from './data.js';
-import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY } from './story.js';
+import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY } from './story.js';
 
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 const PRODUCT = byId(PRODUCTS);
@@ -397,7 +397,7 @@ function finishStage(state) {
 // 自分の手で灯りをつける
 export function lightUp(state) {
   if (wishInfo(state).phase !== 'ready') return null;
-  state.wishes[state.town].lit = true;
+  Object.assign(state.wishes[state.town], { lit: true, litDay: totalDays(state) });
   return state.town;
 }
 
@@ -561,14 +561,20 @@ export const tiesLeft = (state) => state.ties - state.tiesSpent;
 
 // 任せた店。同じ町に2軒目を出したら、前の弟子がそのまま両方をみる
 export const shopDays = (state, shop) => Math.max(0, totalDays(state) - shop.day);
-export const lettersOf = (state, shop) => APPRENTICES[shop.town].letters.filter((_, i) => shopDays(state, shop) >= LETTER_DAYS[i]);
+// 届く便りを、届く日（営業日の通し番号）つきで。古い順
+const mailOf = (state, shop) => {
+  const mail = APPRENTICES[shop.town].letters.map((text, i) => ({ day: shop.day + LETTER_DAYS[i], text }));
+  const w = state.wishes[shop.town];
+  if (w?.lit) LIT_LETTERS[shop.town].forEach((text, i) => mail.push({ day: Math.max(shop.day, w.litDay || 0) + LIT_LETTER_DAYS[i], text }));
+  return mail.sort((a, b) => a.day - b.day);
+};
+export const lettersOf = (state, shop) => mailOf(state, shop).filter((m) => m.day <= totalDays(state)).map((m) => m.text);
 export function parcelNow(state) {
   const n = Math.min(SHOP_MAX, state.shops.length);
   return n ? n * Math.max(PARCEL_MIN, averageIncome(state) * PARCEL_SEC) : 0;
 }
 // ちょうど今日届いた便り
-const freshLetters = (state) => state.shops.filter((s) => LETTER_DAYS.includes(shopDays(state, s)))
-  .map((s) => ({ town: s.town, text: lettersOf(state, s).at(-1) }));
+const freshLetters = (state) => state.shops.flatMap((s) => mailOf(state, s).filter((m) => m.day === totalDays(state)).map((m) => ({ town: s.town, text: m.text })));
 
 // 移れる町：行ったことのある町と、まだ行っていない次の町
 export const visited = (state, id) => id === state.town || state.shops.some((s) => s.town === id);
@@ -684,6 +690,7 @@ export function deserialize(json) {
     if (!w || typeof w !== 'object') continue;
     const stage = int(w.stage);
     base.wishes[x.id] = { stage, got: {}, half: w.half !== false, lit: w.lit === true && stage >= 3 };
+    if (num(w.litDay)) base.wishes[x.id].litDay = int(w.litDay);
   }
   for (const id in base.wishes) { // 足した灯りの数が決まってから、届けた分を読む
     const need = wishNeed(base, id);

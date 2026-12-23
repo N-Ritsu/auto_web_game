@@ -51,7 +51,8 @@ export function createMap(state, onPick) {
         const known = visited(state, p.id) || canVisit(state, p.id);
         p.b.disabled = !known;
         p.b.title = known ? '' : t(TEXT.mapUnknown);
-        setText(p.name, known ? t(p.town.name) : '?');
+        const more = Math.max(0, (state.wishes[p.id]?.stage || 0) - 3); // 足した灯りの数
+        setText(p.name, known ? t(p.town.name) + (more ? ` +${more}` : '') : '?');
         p.b.classList.toggle('lit', isLit(state, p.id));
         p.b.classList.toggle('here', p.id === state.town);
         p.b.classList.toggle('on', p.id === selected);

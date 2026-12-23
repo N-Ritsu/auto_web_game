@@ -8,6 +8,7 @@ import { el, setText, setVar, setData, replay, reducedMotion } from './dom.js';
 import { t, getLang } from './i18n.js';
 
 const MAX_WALKERS = 14;
+const MAX_EXTRA = 14; // 軒に並ぶ灯りの上限（それより先は、地図の数で見せる）
 const WORLD_H = 236;
 const COATS = ['#e6b98f', '#d9a7a0', '#b7c4a0', '#a9c0c4', '#c4b3cf', '#e2cd9a', '#c9ab91'];
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -63,7 +64,8 @@ export function createScene(state) {
   const lamps = el('div', 'lamps', el('i'), el('i'), el('i'));
   const upper = el('div', 'upper');
   const inside = el('div', 'inside');
-  const shop = el('div', 'shop', el('div', 'roof'), upper, el('div', 'awning'), inside);
+  const extras = el('div', 'extras'); // もう一つの灯り：足した数だけ、軒に小さな灯りが並ぶ
+  const shop = el('div', 'shop', el('div', 'roof'), extras, upper, el('div', 'awning'), inside);
   const crowd = el('div', 'crowd');
   const easelTile = el('b'); const easel = el('div', 'easel', easelTile); // 店先に飾った品
   const dayPill = el('div', 'daypill');
@@ -302,6 +304,9 @@ export function createScene(state) {
     const w = wishInfo(state);
     setData(root, 'built', w.phase === 'later' || w.phase === 'none' || w.phase === 'ask' ? '' : Math.min(3, w.stage));
     root.classList.toggle('lit', isLit(state, w.town));
+    const more = Math.min(MAX_EXTRA, Math.max(0, (state.wishes[state.town]?.stage || 0) - 3));
+    while (extras.children.length > more) extras.lastChild.remove();
+    while (extras.children.length < more) extras.append(el('i'));
     const kind = dayKind(state);
     setData(root, 'day', kind.id);
     root.classList.toggle('boost', state.boost > 0);

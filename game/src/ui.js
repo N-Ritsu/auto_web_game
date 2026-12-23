@@ -219,9 +219,9 @@ export function createUI(root, app) {
       if (S.milestonesReached(now) > before) {
         sound.play('milestone'); replay(card, 'glow', 1200);
         if (now >= 100) scene.lanterns(3);
-        // 文章で知らせるのは、初めてのときと大きな節目だけ（あとは光と音で足りる）
+        // 文章で知らせるのは、1軒目の、初めてのときと大きな節目だけ（あとは光と音で足りる）
         const total = PRODUCTS.reduce((a, p) => a + S.milestonesReached(state.products[p.id].crafters), 0);
-        if ((total === 1 && !state.moves) || now >= 50) notice(mark(t(def.mark), def.color, 'small'), t(TEXT.milestone, { name: t(def.name), n: MILESTONES.filter((m) => now >= m).pop() }));
+        if (!state.moves && (total === 1 || now >= 50)) notice(mark(t(def.mark), def.color, 'small'), t(TEXT.milestone, { name: t(def.name), n: MILESTONES.filter((m) => now >= m).pop() }));
       } else sound.play('buy');
       replay(badge, 'bump', 260);
       render();
@@ -730,7 +730,7 @@ export function createUI(root, app) {
       if (info.stars > c.stars) {
         c.stars = info.stars; replay(c.star, 'bump', 400); sound.play('star');
         const firstEver = !state.moves && PRODUCTS.reduce((a, p) => a + S.starInfo(state, p.id).stars, 0) === 1;
-        if (firstEver || info.stars % 5 === 0) notice(mark(t(c.def.mark), c.def.color, 'small'), t(TEXT.star, { name: t(c.def.name), n: info.stars }));
+        if (firstEver || (info.stars % 5 === 0 && (!state.moves || info.stars >= 10))) notice(mark(t(c.def.mark), c.def.color, 'small'), t(TEXT.star, { name: t(c.def.name), n: info.stars }));
       } else c.stars = info.stars;
       const n = howMany(id);
       const hc = S.hireCost(state, id, n); const able = state.coins >= hc;

@@ -1,116 +1,421 @@
 // ゲームのロジック（DOM に触らない純粋な処理）。tests/ から直接テストする。
 import {
-  PRODUCTS, UPGRADES, DEMAND_BASE, STOCK_CAP_BASE, HIRE_GROWTH, OFFLINE_CAP_SEC,
+  PRODUCTS, UPGRADES, IDEAS, PHASES, DAY_SEC, MILESTONES, KEEPSAKES, TOWNS, ORDER,
+  HIRE_GROWTH, STAR_GROWTH, WAITING_MAX, SHELF_MIN, SHELF_SEC, OFFLINE_CAP_SEC,
+  TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS,
 } from './data.js';
+import { GUESTBOOK, regularOf, ORDER_LINES } from './story.js';
+
+const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
+const PRODUCT = byId(PRODUCTS);
+const UPGRADE = byId(UPGRADES);
+const IDEA = byId(IDEAS);
+const KEEPSAKE = byId(KEEPSAKES);
+export const productDef = (id) => PRODUCT[id];
+
+const freshProducts = () => Object.fromEntries(PRODUCTS.map((p) => [p.id,
+  { unlocked: p.unlockCost === 0, crafters: 0, stock: 0, waiting: 0, sold: 0, fans: 0 }]));
+const zeros = (list) => Object.fromEntries(list.map((x) => [x.id, 0]));
 
 export function createState() {
-  const products = {};
-  for (const p of PRODUCTS) {
-    products[p.id] = { unlocked: p.unlockCost === 0, crafters: 0, stock: 0, sold: 0 };
-  }
-  const upgrades = {};
-  for (const u of UPGRADES) upgrades[u.id] = 0;
-  return { version: 1, coins: 0, totalEarned: 0, products, upgrades, savedAt: Date.now() };
+  return {
+    version: 2,
+    // 今の店（のれん分けで新しくなる）
+    coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
+    order: null, orderIn: ORDER.firstIn,
+    // ずっと残る
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, guests: {},
+    stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, moments: 0 },
+    savedAt: Date.now(),
+  };
 }
 
-export const productDef = (id) => PRODUCTS.find((p) => p.id === id);
+// ---- 時間帯 ----
+export function phaseAt(clock) {
+  let t = clock % DAY_SEC;
+  for (const p of PHASES) {
+    if (t < p.sec) return { ...p, t: t / p.sec, left: p.sec - t };
+    t -= p.sec;
+  }
+  return { ...PHASES[0], t: 0, left: PHASES[0].sec };
+}
+export const dayNumber = (state) => Math.floor(state.clock / DAY_SEC) + 1;
+export const totalDays = (state) => state.stats.days + 1;
 
-export function stockCap(state) {
-  return STOCK_CAP_BASE + 25 * state.upgrades.shelf;
+export function phaseDemand(state, id) {
+  if (id === 'night' && state.ideas.lanterns) return 1;
+  if (id === 'evening' && state.ideas.music) return 3;
+  return PHASES.find((p) => p.id === id).demand;
+}
+const avgPhaseDemand = (state) => PHASES.reduce((a, p) => a + phaseDemand(state, p.id) * p.sec, 0) / DAY_SEC;
+
+// ---- 1商品の数字 ----
+export const milestonesReached = (n) => MILESTONES.filter((m) => n >= m).length;
+export const nextMilestone = (n) => MILESTONES.find((m) => n < m) ?? null;
+
+// ★の数と、次の★までの進み（0〜1）
+export function starInfo(state, id) {
+  const base = PRODUCT[id].fans;
+  const fans = state.products[id].fans;
+  if (fans < base) return { stars: 0, prev: 0, next: base, t: fans / base };
+  let stars = Math.max(1, Math.floor(Math.log(fans / base) / Math.log(STAR_GROWTH) + 1e-9) + 1);
+  const prev = base * STAR_GROWTH ** (stars - 1);
+  const next = base * STAR_GROWTH ** stars;
+  return { stars, prev, next, t: Math.min(1, (fans - prev) / (next - prev)) };
+}
+
+export const currentTown = (state) => TOWNS[state.moves % TOWNS.length];
+export const isFavorite = (state, id) => currentTown(state).fav.includes(id);
+
+export function speedMult(state) {
+  return UPGRADE.bench.mult ** state.upgrades.bench * KEEPSAKE.apron.mult ** state.keepsakes.apron;
 }
 export function demandMult(state) {
-  return Math.pow(1.5, state.upgrades.sign);
+  return UPGRADE.sign.mult ** state.upgrades.sign * KEEPSAKE.bell.mult ** state.keepsakes.bell;
 }
 export function priceMult(state) {
-  return Math.pow(1.25, state.upgrades.quality);
+  return UPGRADE.quality.mult ** state.upgrades.quality * KEEPSAKE.coin.mult ** state.keepsakes.coin
+    * (1 + TIE_BONUS * state.ties) * (1 + GUEST_BONUS * Object.keys(state.guests).length);
+}
+// 職人が作る速さ（1秒あたり）
+export function supplyOf(state, id) {
+  const n = state.products[id].crafters;
+  return (n * 2 ** milestonesReached(n) * speedMult(state)) / PRODUCT[id].craftTime;
+}
+// 時間帯をならした、欲しい人の数（1秒あたり）
+export function baseDemandOf(state, id) {
+  return PRODUCT[id].demand * 2 ** starInfo(state, id).stars * demandMult(state);
+}
+export function demandOf(state, id) {
+  return baseDemandOf(state, id) * phaseDemand(state, phaseAt(state.clock).id);
 }
 export function sellPrice(state, id) {
-  return productDef(id).price * priceMult(state);
+  let mult = priceMult(state);
+  for (let i = 1; i <= 4; i++) if (state.ideas[id + i]) mult *= IDEA[id + i].mult;
+  if (isFavorite(state, id)) mult *= TOWN_FAVOR;
+  return PRODUCT[id].price * mult;
 }
-export function hireCost(state, id) {
-  const def = productDef(id);
-  return Math.ceil(def.hireBase * Math.pow(HIRE_GROWTH, state.products[id].crafters));
+export function shelfCap(state, id) {
+  const sec = SHELF_SEC * (1 + state.upgrades.shelf) * (state.ideas.cellar ? 2 : 1);
+  return Math.max(SHELF_MIN + 10 * state.upgrades.shelf, Math.floor(baseDemandOf(state, id) * sec));
 }
-export function upgradeCost(state, id) {
-  const def = UPGRADES.find((u) => u.id === id);
-  return Math.ceil(def.base * Math.pow(def.growth, state.upgrades[id]));
-}
+export const orderActiveFor = (state, id) => !!(state.order?.accepted && state.order.product === id);
 
-// 1秒あたりの見込み売上（表示用）
-export function incomePerSec(state) {
-  let total = 0;
-  for (const def of PRODUCTS) {
-    const p = state.products[def.id];
-    if (!p.unlocked) continue;
-    const made = p.crafters / def.craftTime;
-    const demand = DEMAND_BASE * demandMult(state);
-    total += Math.min(made, demand) * sellPrice(state, def.id);
-  }
-  return total;
-}
-
-// dt 秒ぶん時間を進める。売れた金額を返す。
-export function tick(state, dt) {
-  if (!(dt > 0)) return 0;
-  const cap = stockCap(state);
-  const demand = DEMAND_BASE * demandMult(state) * dt;
-  let earned = 0;
-  for (const def of PRODUCTS) {
-    const p = state.products[def.id];
-    if (!p.unlocked) continue;
-    p.stock = Math.min(cap, p.stock + (p.crafters * dt) / def.craftTime);
-    const sold = Math.min(p.stock, demand);
-    p.stock -= sold;
-    p.sold += sold;
-    earned += sold * sellPrice(state, def.id);
-  }
-  state.coins += earned;
-  state.totalEarned += earned;
-  return earned;
-}
-
-// 長い時間を進める（留守中の売上）。上限 OFFLINE_CAP_SEC。
-export function advance(state, seconds, step = 1) {
-  const total = Math.min(Math.max(0, seconds), OFFLINE_CAP_SEC);
-  let earned = 0;
-  for (let t = 0; t < total; t += step) earned += tick(state, Math.min(step, total - t));
-  return earned;
-}
-
-// ---- プレイヤーの操作（成功したら true） ----
-export function craft(state, id) {
+// 今の状態を一言で：'closed' | 'idle'（職人なし）| 'order' | 'waiting'（足りない）| 'full'（余っている）| 'ok'
+export function statusOf(state, id) {
   const p = state.products[id];
-  if (!p || !p.unlocked) return false;
-  if (p.stock >= stockCap(state)) return false;
-  p.stock = Math.min(stockCap(state), p.stock + 1);
+  if (!p.unlocked) return 'closed';
+  if (orderActiveFor(state, id)) return 'order';
+  if (p.stock >= shelfCap(state, id) - 1) return 'full';
+  if (p.waiting >= 1 && p.stock < 1) return p.crafters ? 'waiting' : 'idle';
+  return 'ok';
+}
+
+// 1秒あたりの見込み売上（表示用。今の時間帯）
+export function incomeOf(state, id) {
+  const p = state.products[id];
+  if (!p.unlocked || orderActiveFor(state, id)) return 0;
+  const supply = supplyOf(state, id);
+  const demand = demandOf(state, id);
+  return (p.stock > 1 && supply > 0 ? demand : Math.min(supply, demand)) * sellPrice(state, id);
+}
+export const incomePerSec = (state) => PRODUCTS.reduce((a, p) => a + incomeOf(state, p.id), 0);
+
+// 1日をならした見込み売上（注文の報酬・ボット用）
+export function averageIncomeOf(state, id) {
+  if (!state.products[id].unlocked) return 0;
+  return Math.min(supplyOf(state, id), baseDemandOf(state, id) * avgPhaseDemand(state)) * sellPrice(state, id);
+}
+export const averageIncome = (state) => PRODUCTS.reduce((a, p) => a + averageIncomeOf(state, p.id), 0);
+
+// ---- 時間を進める ----
+function earn(state, amount) {
+  state.coins += amount;
+  state.runEarned += amount;
+  state.totalEarned += amount;
+}
+
+// 作ったものを、注文箱 → 棚の順に入れる。棚に入らなかった分は作られない
+function putAway(state, id, amount) {
+  const p = state.products[id];
+  if (orderActiveFor(state, id)) {
+    const o = state.order;
+    const used = Math.min(amount, o.need - o.got);
+    o.got += used;
+    amount -= used;
+    if (o.got >= o.need - 1e-9) o.got = o.need;
+  }
+  const cap = shelfCap(state, id);
+  if (p.stock + amount >= cap) {
+    p.stock = Math.max(p.stock, cap);
+    if (amount > 0) state.stats.shelfFull = 1;
+  } else p.stock += amount;
+}
+
+/**
+ * dt 秒ぶん時間を進める。
+ * 返り値：{ earned, sales: { 商品id: 売れた数 }, order: 完了した注文 | null, newDay }
+ */
+export function tick(state, dt, rng = Math.random) {
+  const result = { earned: 0, sales: {}, order: null, newDay: false };
+  if (!(dt > 0)) return result;
+  const today = dayNumber(state);
+  for (const def of PRODUCTS) {
+    const p = state.products[def.id];
+    if (!p.unlocked) continue;
+    const supply = supplyOf(state, def.id) * dt;
+    if (supply > 0) putAway(state, def.id, supply);
+    const demand = demandOf(state, def.id);
+    p.waiting += demand * dt;
+    // 1個ずつ売れる（端数は次に持ち越す）
+    const sold = Math.floor(Math.min(p.stock, p.waiting) + 1e-9);
+    if (sold > 0) {
+      p.stock = Math.max(0, p.stock - sold);
+      p.waiting = Math.max(0, p.waiting - sold);
+      p.sold += sold;
+      p.fans += sold;
+      state.stats.sold += sold;
+      result.sales[def.id] = sold;
+      result.earned += sold * sellPrice(state, def.id);
+    }
+    p.waiting = Math.min(p.waiting, Math.max(WAITING_MAX, demand * dt));
+  }
+  if (result.earned) earn(state, result.earned);
+  if (state.order?.accepted && state.order.got >= state.order.need) result.order = finishOrder(state);
+  tickOrders(state, dt, rng);
+  state.clock += dt;
+  if (dayNumber(state) !== today) { state.stats.days += dayNumber(state) - today; result.newDay = true; }
+  return result;
+}
+
+// 長い時間を進める（留守中の売上）。注文と来客のイベントは起きない
+export function offlineCap(state) {
+  return OFFLINE_CAP_SEC + state.keepsakes.lamp * 4 * 3600;
+}
+export function advance(state, seconds, step = 1) {
+  const total = Math.min(Math.max(0, seconds), offlineCap(state));
+  const out = { earned: 0, sales: {}, seconds: total };
+  const pause = state.orderIn;
+  for (let t = 0; t < total; t += step) {
+    state.orderIn = Infinity;
+    const r = tick(state, Math.min(step, total - t));
+    out.earned += r.earned;
+    if (r.order) out.earned += r.order.reward;
+    for (const id in r.sales) out.sales[id] = (out.sales[id] || 0) + r.sales[id];
+  }
+  state.orderIn = pause;
+  return out;
+}
+
+// ---- 特別注文 ----
+function tickOrders(state, dt, rng) {
+  if (state.order) return;
+  const ready = PRODUCTS.filter((d) => state.products[d.id].unlocked && state.products[d.id].crafters >= 3);
+  if (!ready.length) return;
+  state.orderIn -= dt;
+  if (state.orderIn > 0) return;
+  state.order = makeOrder(state, ready, rng);
+}
+
+const nice = (n) => { // 5, 12, 30, 150, 2400 のような、頼みやすい数にする
+  if (n < 20) return Math.round(n);
+  const unit = 10 ** Math.floor(Math.log10(n)) / 2;
+  return Math.round(n / unit) * unit;
+};
+
+export function makeOrder(state, ready, rng) {
+  // 高い商品ほど選ばれやすい
+  const pool = ready.slice(-4);
+  let r = rng() * (pool.length * (pool.length + 1)) / 2;
+  let def = pool[pool.length - 1];
+  for (let i = 0; i < pool.length; i++) { r -= i + 1; if (r < 0) { def = pool[i]; break; } }
+  const need = Math.max(ORDER.min, nice(supplyOf(state, def.id) * ORDER.sec));
+  const who = regularOf(def.id).id;
+  const line = Math.floor(rng() * ORDER_LINES[who].length) % ORDER_LINES[who].length;
+  return { product: def.id, who, line, need, got: 0, accepted: false };
+}
+export function orderReward(state, o = state.order) {
+  const book = (state.ideas.orderbook ? IDEA.orderbook.orderMult : 1) * (state.ideas.orderbook2 ? IDEA.orderbook2.orderMult : 1);
+  return o.need * sellPrice(state, o.product) * ORDER.reward * book;
+}
+export function acceptOrder(state) {
+  const o = state.order;
+  if (!o || o.accepted) return false;
+  o.accepted = true;
+  // 棚にある分は、すぐ箱に入れる
+  const p = state.products[o.product];
+  const give = Math.min(Math.floor(p.stock), o.need);
+  p.stock -= give;
+  o.got += give;
   return true;
 }
+function nextOrderIn(state, rng = Math.random) {
+  const [a, b] = ORDER.every;
+  return (a + (b - a) * rng()) * 0.75 ** state.keepsakes.address;
+}
+function finishOrder(state) {
+  const o = state.order;
+  const reward = orderReward(state, o);
+  earn(state, reward);
+  const p = state.products[o.product];
+  p.fans += o.need * ORDER.fans;
+  p.sold += o.need;
+  state.stats.sold += o.need;
+  state.stats.orders += 1;
+  state.order = null;
+  state.orderIn = nextOrderIn(state);
+  return { ...o, reward };
+}
 
-export function hire(state, id) {
+// ---- プレイヤーの操作（成功したら true か、結果） ----
+export function handPower(state, id) {
+  let share = 0;
+  for (const i of ['hands1', 'hands2', 'hands3']) if (state.ideas[i]) share += IDEA[i].hands;
+  return 1 + Math.floor(supplyOf(state, id) * share);
+}
+export function craft(state, id) {
   const p = state.products[id];
-  if (!p || !p.unlocked) return false;
-  const cost = hireCost(state, id);
+  if (!p || !p.unlocked) return 0;
+  if (!orderActiveFor(state, id) && p.stock >= shelfCap(state, id)) return 0;
+  const n = handPower(state, id);
+  putAway(state, id, n);
+  state.stats.made += 1;
+  return n;
+}
+
+// count 人まとめて雇うときの値段
+export function hireCost(state, id, count = 1) {
+  const n = state.products[id].crafters;
+  const first = PRODUCT[id].hireBase * HIRE_GROWTH ** n;
+  return Math.ceil((first * (HIRE_GROWTH ** count - 1)) / (HIRE_GROWTH - 1) - 1e-6);
+}
+export function maxHire(state, id) {
+  const first = PRODUCT[id].hireBase * HIRE_GROWTH ** state.products[id].crafters;
+  let n = Math.max(0, Math.floor(Math.log(1 + (state.coins * (HIRE_GROWTH - 1)) / first) / Math.log(HIRE_GROWTH)));
+  while (n > 0 && hireCost(state, id, n) > state.coins) n--;
+  return n;
+}
+export function hire(state, id, count = 1) {
+  const p = state.products[id];
+  if (!p || !p.unlocked || !(count >= 1)) return false;
+  const cost = hireCost(state, id, count);
   if (state.coins < cost) return false;
   state.coins -= cost;
-  p.crafters += 1;
+  p.crafters += count;
   return true;
 }
 
 export function unlock(state, id) {
   const p = state.products[id];
-  const def = productDef(id);
-  if (!p || p.unlocked || state.coins < def.unlockCost) return false;
-  state.coins -= def.unlockCost;
+  if (!p || p.unlocked || state.coins < PRODUCT[id].unlockCost) return false;
+  state.coins -= PRODUCT[id].unlockCost;
   p.unlocked = true;
+  p.waiting = 1;
   return true;
 }
+// 次に開ける商品（順番どおりに開く）
+export const nextProduct = (state) => PRODUCTS.find((p) => !state.products[p.id].unlocked) ?? null;
 
+export function upgradeCost(state, id) {
+  const def = UPGRADE[id];
+  return Math.ceil(def.base * def.growth ** state.upgrades[id]);
+}
 export function buyUpgrade(state, id) {
   if (!(id in state.upgrades)) return false;
   const cost = upgradeCost(state, id);
   if (state.coins < cost) return false;
   state.coins -= cost;
   state.upgrades[id] += 1;
+  return true;
+}
+
+export function ideaVisible(state, def) {
+  if (state.ideas[def.id]) return false;
+  if (def.product) {
+    const p = state.products[def.product];
+    return p.unlocked && p.crafters >= def.at;
+  }
+  const w = def.when;
+  return (w.made ?? 0) <= state.stats.made && (w.orders ?? 0) <= state.stats.orders
+    && (w.day ?? 0) <= totalDays(state) && (w.shelf ?? 0) <= state.upgrades.shelf
+    && state.runEarned >= def.cost * 0.1;
+}
+export const visibleIdeas = (state) => IDEAS.filter((d) => ideaVisible(state, d)).sort((a, b) => a.cost - b.cost);
+export function buyIdea(state, id) {
+  const def = IDEA[id];
+  if (!def || !ideaVisible(state, def) || state.coins < def.cost) return false;
+  state.coins -= def.cost;
+  state.ideas[id] = true;
+  return true;
+}
+
+// ---- ゲストブック ----
+export function guestProgress(state, g) {
+  const w = g.when;
+  if (w.product) {
+    const s = starInfo(state, w.product);
+    return [Math.min(s.stars, w.stars), w.stars];
+  }
+  const now = {
+    sold: () => state.stats.sold, made: () => state.stats.made, orders: () => state.stats.orders,
+    day: () => totalDays(state), moves: () => state.moves, away: () => state.stats.away, shelfFull: () => state.stats.shelfFull,
+    crafters: () => PRODUCTS.reduce((a, p) => a + state.products[p.id].crafters, 0),
+    products: () => PRODUCTS.filter((p) => state.products[p.id].unlocked).length,
+    bestStars: () => Math.max(...PRODUCTS.map((p) => starInfo(state, p.id).stars)),
+  };
+  const key = Object.keys(w)[0];
+  return [Math.min(now[key](), w[key]), w[key]];
+}
+// 新しく書かれたものを返す
+export function collectGuests(state) {
+  const fresh = [];
+  for (const g of GUESTBOOK) {
+    if (state.guests[g.id]) continue;
+    const [a, b] = guestProgress(state, g);
+    if (a >= b) { state.guests[g.id] = Math.floor(state.stats.playSec) || 1; fresh.push(g); }
+  }
+  return fresh;
+}
+
+// ---- のれん分け ----
+export const tiesFor = (earned) => Math.floor((earned / TIE_BASE) ** TIE_POWER + 1e-9);
+export const earnedForTies = (n) => TIE_BASE * n ** (1 / TIE_POWER);
+export const tiesOnMove = (state) => tiesFor(state.runEarned);
+export const tiesLeft = (state) => state.ties - state.tiesSpent;
+
+export function moveTown(state) {
+  const gain = tiesOnMove(state);
+  if (gain < 1) return 0;
+  state.ties += gain;
+  state.moves += 1;
+  Object.assign(state, {
+    coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
+    order: null, orderIn: ORDER.firstIn,
+  });
+  state.stats.runSec = 0;
+  applyKey(state);
+  return gain;
+}
+// 前の店の鍵：はじめから職人がいる
+function applyKey(state) {
+  PRODUCTS.slice(0, state.keepsakes.key).forEach((d) => {
+    const p = state.products[d.id];
+    p.unlocked = true;
+    p.crafters = Math.max(p.crafters, 10);
+  });
+}
+export function keepsakeCost(state, id) {
+  const def = KEEPSAKE[id];
+  return Math.round(def.cost * def.growth ** state.keepsakes[id]);
+}
+export function buyKeepsake(state, id) {
+  const def = KEEPSAKE[id];
+  if (!def || state.keepsakes[id] >= def.max) return false;
+  const cost = keepsakeCost(state, id);
+  if (tiesLeft(state) < cost) return false;
+  state.tiesSpent += cost;
+  state.keepsakes[id] += 1;
+  if (id === 'key') applyKey(state);
   return true;
 }
 
@@ -125,19 +430,38 @@ export function deserialize(json) {
   let data;
   try { data = JSON.parse(json); } catch { return base; }
   if (!data || typeof data !== 'object') return base;
-  const num = (v, d) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
-  base.coins = num(data.coins, 0);
-  base.totalEarned = num(data.totalEarned, 0);
+  const num = (v, d = 0) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : d);
+  const int = (v, d = 0) => Math.floor(num(v, d));
+  base.coins = num(data.coins);
+  base.totalEarned = num(data.totalEarned);
+  base.runEarned = num(data.runEarned, base.totalEarned); // version 1 には runEarned がない
+  base.clock = num(data.clock);
   base.savedAt = num(data.savedAt, Date.now());
+  base.orderIn = num(data.orderIn, ORDER.firstIn);
+  base.ties = int(data.ties);
+  base.tiesSpent = Math.min(int(data.tiesSpent), base.ties);
+  base.moves = int(data.moves);
   for (const def of PRODUCTS) {
     const src = data.products?.[def.id];
     if (!src) continue;
     const p = base.products[def.id];
     p.unlocked = p.unlocked || src.unlocked === true;
-    p.crafters = Math.floor(num(src.crafters, 0));
-    p.stock = num(src.stock, 0);
-    p.sold = num(src.sold, 0);
+    p.crafters = int(src.crafters);
+    p.stock = num(src.stock);
+    p.waiting = num(src.waiting);
+    p.sold = int(src.sold);
+    p.fans = num(src.fans, p.sold);
   }
-  for (const u of UPGRADES) base.upgrades[u.id] = Math.floor(num(data.upgrades?.[u.id], 0));
+  for (const u of UPGRADES) base.upgrades[u.id] = int(data.upgrades?.[u.id]);
+  for (const k of KEEPSAKES) base.keepsakes[k.id] = Math.min(k.max, int(data.keepsakes?.[k.id]));
+  for (const i of IDEAS) if (data.ideas?.[i.id] === true) base.ideas[i.id] = true;
+  for (const g of GUESTBOOK) if (num(data.guests?.[g.id])) base.guests[g.id] = data.guests[g.id];
+  for (const k in base.stats) base.stats[k] = num(data.stats?.[k]);
+  if (!data.stats) base.stats.sold = PRODUCTS.reduce((a, d) => a + base.products[d.id].sold, 0);
+  const o = data.order;
+  if (o && PRODUCT[o.product] && base.products[o.product].unlocked && num(o.need) >= 1) {
+    const who = regularOf(o.product).id;
+    base.order = { product: o.product, who, line: int(o.line) % ORDER_LINES[who].length, need: int(o.need), got: Math.min(num(o.got), int(o.need)), accepted: o.accepted === true };
+  }
   return base;
 }

@@ -105,7 +105,7 @@ export function createScene(state) {
   });
 
   // ---- 大きさ：高さ WORLD_H の世界を、枠の高さに合わせて拡大・縮小する ----
-  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null; let stood = null; let glideUntil = 0;
+  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null; let stood = null; let glideUntil = 0; let zoom = 1; // zoom: 大きな画面での、注文の吹き出しの拡大率（style.css の --z）
   // 大きさは変わったときだけ受け取る（毎コマ測ると、そのたびに並べ直しが起きて重い）
   let boxW = 0; let boxH = 0;
   const measure = () => { boxW = root.clientWidth; boxH = root.clientHeight; };
@@ -125,8 +125,8 @@ export function createScene(state) {
     const vw = W / K;
     setVar(world, 'width', `${vw.toFixed(1)}px`);
     setVar(world, 'transform', `scale(${K.toFixed(4)})`);
-    const wide = W > 700;
-    const room = wide ? vw - 26 - 330 / K : vw - 16 - (state.front ? 38 : 0); // 飾り台の分
+    const wide = W > 700; zoom = parseFloat(getComputedStyle(root).getPropertyValue('--z')) || 1;
+    const room = wide ? vw - 26 - (330 * zoom) / K : vw - 16 - (state.front ? 38 : 0); // 飾り台の分
     spotW = Math.min(wide ? 66 : 62, Math.floor((room - 16) / open));
     // 日よけの縞が左右対称に終わる幅にそろえる
     shopW = Math.max(108, Math.floor((spotW * open + 16 + 4) / 28 + (wide || open < 3 ? 0.99 : 0)) * 28 - 4);
@@ -232,7 +232,7 @@ export function createScene(state) {
     quiet -= dt;
     if (quiet > 0 || state.stats.made < 10) return;
     quiet = 6;
-    const seen = state.order || state.gift ? W - 330 : W; // 注文の吹き出しに隠れない所の人だけ
+    const seen = state.order || state.gift ? W - 330 * zoom : W; // 注文の吹き出しに隠れない所の人だけ
     const w = walkers.find((v) => !v.gift && v.mode !== 'order' && v.x * K > 50 && v.x * K < (W > 700 ? seen : W) - 50);
     if (w) say(w);
   }

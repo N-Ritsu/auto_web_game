@@ -673,11 +673,12 @@ export function createUI(root, app) {
     const key = [innerWidth, innerHeight, amountBar.hidden, wishKey, ...[...list.children].map((c) => +c.hidden)].join();
     if (key === roomKey) return;
     roomKey = key;
-    const shown = [...list.children].filter((c) => !c.hidden).pop();
+    const seen = [...list.children].filter((c) => !c.hidden); const shown = seen[seen.length - 1];
     if (!shown) return;
+    const z = parseFloat(getComputedStyle(list).zoom) || 1; // 大きな画面では、カードを拡大している
     const phone = isPhone(); const base = phone ? 196 : innerHeight <= 640 ? 190 : 236;
-    const need = shown.offsetTop + shown.offsetHeight - list.offsetTop + (phone ? 134 : 22); // スマホは注文の札の分を空けておく
-    const room = left.clientHeight - (amountBar.hidden ? 0 : amountBar.offsetHeight) - need;
+    const need = (shown.offsetTop + shown.offsetHeight - seen[0].offsetTop + 10) * z + (phone ? 134 : 22 * z); // スマホは注文の札の分を空けておく
+    const room = left.clientHeight - (amountBar.hidden ? 0 : amountBar.getBoundingClientRect().height) - need;
     setVar(root, '--street-h', `${Math.round(Math.max(base, Math.min(room, left.clientHeight * 0.62)))}px`);
   }
 

@@ -727,6 +727,16 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 .early .goods-list { grid-template-columns: minmax(0, 460px); justify-content: center; padding-top: 18px; }
 .early .street { height: max(200px, calc(100dvh - 230px)); }
 
+/* ---- 大きな画面：文字と部品をまとめて拡大する。通りは画面に合わせて伸びるので、ここには入れない ---- */
+@media (min-width: 1600px) and (min-height: 860px) { :root { --z: 1.2; } }
+@media (min-width: 2300px) and (min-height: 1150px) { :root { --z: 1.5; } }
+@media (min-width: 1600px) and (min-height: 860px) {
+  .top, .goods-list, .amount, .panel, .tabs, .order, .daypill, .notices, .sheet { zoom: var(--z); }
+  .layout { grid-template-columns: minmax(0, 1fr) calc(348px * var(--z)); } .right { padding: calc(58px * var(--z)) calc(16px * var(--z)) 0 calc(4px * var(--z)); }
+  .hint { font-size: calc(14px * var(--z)); } .murmur { font-size: calc(12.5px * var(--z)); }
+  .notices { width: 370px; }
+}
+
 /* ---- 小さめの iframe ---- */
 @media (max-height: 640px) and (min-height: 481px) and (min-width: 861px) {
   .top { padding-block: 5px 3px; }

@@ -138,7 +138,14 @@ const VIEWS = [
       check(await page.evaluate(() => window.__game.state.products.candle.crafters) === 1, `${name}: 開き直しても続きから始まる`);
       await page.close();
 
-      if (name === 'large') continue; // 大きな画面は、はじめの見え方だけ
+      if (name === 'large') { // 大きな画面は、見え方だけ
+        page = await open(name, viewport, locale, LATE_SAVE);
+        await page.waitForTimeout(3500);
+        await shot(page, '6-late');
+        await noProblem(page, '終盤');
+        await page.close();
+        continue;
+      }
 
       // 2. 中盤：注文・パネル・ゲストブック
       page = await open(name, viewport, locale, PROMO_SAVE);

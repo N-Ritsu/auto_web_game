@@ -40,7 +40,7 @@ function bestBuy(state) {
 }
 
 /** 1つの店を maxSec まで遊ぶ。clicks: 1秒に押す回数。think: 買い物の間隔（秒） */
-export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, think = 1, untilTies = Infinity, seed = 1, onEvent = () => {} } = {}) {
+export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, think = 1, untilTies = Infinity, seed = 1, cat = true, onEvent = () => {} } = {}) {
   const rng = makeRng(seed);
   let sinceBuy = 0; let clickAcc = 0;
   const starSeen = {};
@@ -55,6 +55,7 @@ export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, th
       }
     }
     if (state.order && !state.order.accepted) S.acceptOrder(state);
+    if (cat && state.cat > 0) { const g = S.petCat(state, rng); onEvent(t, 'cat', g.kind); }
     const r = S.tick(state, 0.25, rng);
     state.stats.playSec += 0.25; state.stats.runSec += 0.25;
     if (r.order) onEvent(t, 'order', `${r.order.product} x${r.order.need} +${fmt(r.order.reward)}`);

@@ -130,6 +130,10 @@ const VIEWS = [
       await click(page, '[data-action=accept]');
       await page.waitForTimeout(300);
       check(await page.evaluate(() => !window.__game.state.order || window.__game.state.order.accepted), `${name}: 注文を引き受けられる`);
+      await page.evaluate(() => { window.__game.state.cat = 16; });
+      await page.waitForTimeout(300);
+      await page.locator('[data-action=cat]').click({ timeout: 5000, force: true });
+      check(await page.evaluate(() => window.__game.state.stats.petted) === 1, `${name}: 猫をなでられる`);
       if (name === 'mobile') await click(page, '[data-tab=shop]');
       await click(page, '[data-upgrade=shelf]');
       check(await page.evaluate(() => window.__game.state.upgrades.shelf) === 7, `${name}: 改装できる`);

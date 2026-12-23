@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
-import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, OFFLINE_CAP_SEC, WAITING_MAX, ORDER } from '../game/src/data.js';
+import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER } from '../game/src/data.js';
 import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
@@ -181,6 +181,43 @@ test('引き受けた注文は、手で作っても進む。棚がいっぱい�
   assert.equal(s.order.got, 1);
 });
 
+test('今日の出来事：1日目は晴れ、2日目は雨。好まれる商品だけ値段が上がる', () => {
+  const s = createState();
+  assert.equal(S.dayKind(s).id, 'clear');
+  const base = S.sellPrice(s, 'candle'); const other = S.sellPrice(s, 'bookmark');
+  s.clock = DAY_SEC + 1;
+  assert.equal(S.dayKind(s).id, 'rain');
+  assert.equal(S.sellPrice(s, 'candle'), base * DAY_FAVOR);
+  assert.equal(S.sellPrice(s, 'bookmark'), other);
+  // どの町でも、どの出来事もいずれ来て、晴れの日が一番多い
+  for (let m = 0; m < 6; m++) {
+    s.moves = m; const n = {};
+    for (let d = 3; d < 303; d++) { const k = S.dayKind(s, d).id; n[k] = (n[k] || 0) + 1; }
+    for (const k of DAY_KINDS) assert.ok(n[k.id] >= 10, `${m} ${k.id} ${n[k.id]}`);
+    assert.equal(Object.entries(n).sort((a, b) => b[1] - a[1])[0][0], 'clear');
+  }
+});
+
+test('猫：しばらくすると来て、放っておくと帰り、押すとお礼。二重に押せない', () => {
+  const s = createState(); s.products.candle.crafters = 5; s.runEarned = 300;
+  assert.equal(S.petCat(s), null);
+  run(s, CAT.firstIn + 1);
+  assert.ok(s.cat > 0);
+  const before = s.coins;
+  const g = S.petCat(s, () => 0);
+  assert.equal(g.kind, 'coin');
+  assert.ok(s.coins > before && g.amount > 0);
+  assert.equal(S.petCat(s), null);
+  run(s, CAT.every[0] + 2 + CAT.stay * 0); s.cat = 5;
+  const speed = S.supplyOf(s, 'candle');
+  assert.equal(S.petCat(s, () => 0).kind, 'boost');
+  assert.equal(S.supplyOf(s, 'candle'), speed * CAT.boost);
+  run(s, CAT.boostSec + 1);
+  assert.equal(s.boost, 0);
+  s.cat = 1; run(s, 2); assert.equal(s.cat, 0);
+  assert.ok(s.catIn > 0);
+});
+
 test('ゲストブック：条件を満たすと1回だけ書かれ、値段が上がる', () => {
   const s = createState();
   assert.equal(S.collectGuests(s).length, 0);
@@ -196,7 +233,7 @@ test('ゲストブックは全部、条件を調べられて、いつか埋め�
   const s = createState();
   for (const g of GUESTBOOK) { const [a, b] = S.guestProgress(s, g); assert.ok(Number.isFinite(a) && b > 0, g.id); }
   for (const p of PRODUCTS) Object.assign(s.products[p.id], { unlocked: true, crafters: 100, fans: 1e12 });
-  Object.assign(s.stats, { sold: 1e9, made: 1e4, orders: 100, days: 100, away: 9, shelfFull: 1 }); s.moves = 9;
+  Object.assign(s.stats, { sold: 1e9, made: 1e4, orders: 100, days: 100, away: 9, shelfFull: 1, rain: 1, petted: 99 }); s.moves = 9;
   S.collectGuests(s);
   assert.equal(Object.keys(s.guests).length, GUESTBOOK.length);
   assert.equal(new Set(GUESTBOOK.map((g) => g.id)).size, GUESTBOOK.length);
@@ -272,7 +309,8 @@ test('文言は英語と日本語がそろっている', () => {
   for (const [k, v] of Object.entries(TEXT)) { both(v, `TEXT.${k}`); assert.equal(vars(v.en), vars(v.ja), `TEXT.${k} の {} が違う`); }
   for (const p of PRODUCTS) { both(p.name, p.id); both(p.mark, p.id); }
   for (const i of IDEAS) { both(i.name, i.id); both(i.note, i.id); if (!i.product) both(i.mark, i.id); }
-  for (const x of [...TOWNS, ...KEEPSAKES, ...UPGRADES]) both(x.name, x.id);
+  for (const k of DAY_KINDS) if (k.fav.length) { both(k.mark, k.id); both(k.note, k.id); }
+  for (const x of [...TOWNS, ...KEEPSAKES, ...UPGRADES, ...DAY_KINDS]) both(x.name, x.id);
   for (const g of GUESTBOOK) both(g.text, g.id);
   for (const n of SHOP_NOTES) both(n.by, n.id);
   for (const r of REGULARS) { both(r.name, r.id); both(r.who, r.id); for (const l of ORDER_LINES[r.id]) { both(l, r.id); assert.ok(l.en.includes('{n}') && l.ja.includes('{n}')); } }

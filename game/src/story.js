@@ -101,6 +101,8 @@ export const SHOP_NOTES = [
   { id: 'n_crew', by: { en: 'The crafters', ja: '職人一同' }, when: { crafters: 50 }, text: { en: 'There are fifty of us. The stool still wobbles. It is a tradition now.', ja: '五十人になりました。あの椅子は、まだがたつきます。もう伝統です。' } },
   { id: 'n_away', by: { en: 'The night shift', ja: '夜番の職人' }, when: { away: 1 }, text: { en: 'You were out, so we locked up. Button supervised.', ja: 'お留守だったので、戸締まりしておきました。監督はボタンです。' } },
   { id: 'n_cat2', by: CAT, paw: 3, when: { day: 12 }, text: { en: '(Three paw prints, and a very small fish bone.)', ja: '（足あとが三つと、とても小さな魚の骨。）' } },
+  { id: 'n_rain', by: { en: 'Someone with a wet umbrella', ja: '濡れた傘の人' }, when: { rain: 1 }, text: { en: 'I came in to get out of the rain. It stopped an hour ago.', ja: '雨宿りのつもりでした。一時間前に、やんでいます。' } },
+  { id: 'n_cat10', by: CAT, paw: 2, when: { petted: 10 }, text: { en: '(Two paw prints on the counter, exactly where your hand was.)', ja: '（足あとが二つ。さっきまで、あなたの手があった場所に。）' } },
   { id: 'n_order10', by: { en: 'The errand runner', ja: '使いの人' }, when: { orders: 10 }, text: { en: 'I have carried ten parcels from here. Nobody has ever opened one slowly.', ja: 'ここから十回運びました。ゆっくり開けた人は、一人もいません。' } },
   { id: 'n_star', by: { en: 'A passer-by', ja: '通りすがり' }, when: { bestStars: 6 }, text: { en: 'I asked for directions. Three people just pointed here.', ja: '道を尋ねたら、三人とも黙ってここを指しました。' } },
   { id: 'n_all', by: { en: 'The sign painter', ja: '看板屋' }, when: { products: 10 }, text: { en: 'Ten kinds of goods. I left the word “Tiny” on the sign. You insisted.', ja: '十種類も置いているのに、看板は「ちいさな」のまま。直すなと言われたので。' } },

@@ -1,11 +1,11 @@
 // 通りの眺め。店の幅＝取り扱い商品、2階の窓＝職人、歩いている人＝実際の売上。
 // 絵は使わず、角丸・色・影だけで組む。人は「丸い体に点の目」。
-import { PRODUCTS, DAY_SEC, TEXT } from './data.js';
+import { PRODUCTS, DAY_SEC, TEXT, CAT } from './data.js';
 import { REGULARS, regularOf } from './story.js';
-import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor } from './state.js';
+import { phaseAt, dayNumber, shelfCap, currentTown, orderActiveFor, dayKind } from './state.js';
 import { formatNumber as fmt } from './format.js';
 import { el, setText, setVar, setData, replay, reducedMotion } from './dom.js';
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 
 const MAX_WALKERS = 14;
 const WORLD_H = 236;
@@ -66,7 +66,16 @@ export function createScene(state) {
   const dayDial = el('i', 'daydial');
   dayPill.append(dayDial, dayText, phaseText);
   const world = el('div', 'world');
-  root.append(stars, orb, world);
+  // 今日の出来事：雨の筋、縁日の旗、彗星
+  const rain = el('div', 'rain');
+  for (let i = 0; i < 34; i++) {
+    const r = el('i');
+    r.style.left = `${((i * 61.803) % 104).toFixed(1)}%`; r.style.animationDelay = `${(-(i * 0.37) % 1).toFixed(2)}s`; r.style.opacity = (0.35 + (i % 4) * 0.15).toFixed(2);
+    rain.append(r);
+  }
+  root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), rain);
+  const catBtn = el('button', 'cat', el('i', 'tail'), el('i', 'body'), el('i', 'head', el('i'), el('i'), el('div', 'eyes', el('i'), el('i'))));
+  catBtn.hidden = true;
   world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, el('div', 'ground'), lamps, shop, crowd);
 
   const spots = PRODUCTS.map((def) => {
@@ -199,6 +208,7 @@ export function createScene(state) {
       serve(orderWalker); orderWalker = null;
     }
 
+    moveCat();
     for (let i = walkers.length - 1; i >= 0; i--) {
       const w = walkers[i];
       if (w.state === 'in') {
@@ -222,13 +232,34 @@ export function createScene(state) {
     }
   }
 
+  // ---- 猫のボタン：左から来て、しばらく座って、右へ去る ----
+  let catGone = 0;
+  function moveCat() {
+    if (catGone) return;
+    catBtn.hidden = !(state.cat > 0);
+    if (catBtn.hidden) return;
+    const past = CAT.stay - state.cat; const seat = W * (W > 700 ? 0.5 : 0.56);
+    const walk = 9; const sitting = past > walk && past < CAT.stay - walk;
+    const x = past <= walk ? -50 + (seat + 50) * (past / walk) : sitting ? seat : seat + (W + 60 - seat) * ((past - (CAT.stay - walk)) / walk);
+    catBtn.classList.toggle('sit', sitting);
+    catBtn.style.transform = `translateX(${x.toFixed(1)}px) scale(${K.toFixed(3)})`;
+  }
+  function thankCat() { // なでられたら、その場で少し喜んでから消える
+    catGone = 1;
+    catBtn.classList.add('sit', 'glad');
+    setTimeout(() => { catBtn.classList.remove('glad'); catGone = 0; catBtn.hidden = true; }, 1500);
+  }
+
   // ---- ゆっくり変わるもの（1秒に数回） ----
   function slow() {
     const ph = phaseAt(state.clock);
     setData(root, 'phase', ph.id);
     setData(root, 'town', currentTown(state).id);
+    const kind = dayKind(state);
+    setData(root, 'day', kind.id);
+    root.classList.toggle('boost', state.boost > 0);
     setText(dayText, t(TEXT.dayN, { n: dayNumber(state) }));
-    setText(phaseText, t(ph.name));
+    setText(phaseText, kind.fav.length ? `${t(kind.name)}, ${t(ph.name)}`.replace(', ', getLang() === 'ja' ? '・' : ', ') : t(ph.name));
     const day = (state.clock % DAY_SEC) / DAY_SEC;
     setVar(dayDial, '--t', `${(day * 360).toFixed(0)}deg`);
     // 太陽（朝〜夕）と月（夜）が弧を描く
@@ -253,6 +284,6 @@ export function createScene(state) {
     walkers.length = 0; orderWalker = null; openCount = -1; W = 0;
     for (const s of spots) { s.queue.length = 0; s.pending = 0; s.popSum = 0; s.open = null; s.cell.hidden = s.spot.hidden = true; }
   }
-  return { root, pill: dayPill, update, slow, reset, clear, spots };
+  return { root, pill: dayPill, cat: catBtn, thankCat, update, slow, reset, clear, spots };
 }
 export { REGULARS };

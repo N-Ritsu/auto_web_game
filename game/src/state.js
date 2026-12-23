@@ -1,6 +1,6 @@
 // ゲームのロジック（DOM に触らない純粋な処理）。tests/ から直接テストする。
 import {
-  PRODUCTS, UPGRADES, IDEAS, PHASES, DAY_SEC, MILESTONES, KEEPSAKES, TOWNS, ORDER,
+  PRODUCTS, UPGRADES, IDEAS, PHASES, DAY_SEC, MILESTONES, KEEPSAKES, TOWNS, ORDER, DAY_KINDS, DAY_FAVOR, CAT,
   HIRE_GROWTH, STAR_GROWTH, WAITING_MAX, SHELF_MIN, SHELF_SEC, OFFLINE_CAP_SEC,
   TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS,
 } from './data.js';
@@ -22,10 +22,10 @@ export function createState() {
     version: 2,
     // 今の店（のれん分けで新しくなる）
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
-    order: null, orderIn: ORDER.firstIn,
+    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
     // ずっと残る
     totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, guests: {},
-    stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, moments: 0 },
+    stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
     savedAt: Date.now(),
   };
 }
@@ -49,6 +49,19 @@ export function phaseDemand(state, id) {
 }
 const avgPhaseDemand = (state) => PHASES.reduce((a, p) => a + phaseDemand(state, p.id) * p.sec, 0) / DAY_SEC;
 
+// 今日の出来事。町と日付だけで決まる（読み込み直しても変わらない）
+export function dayKind(state, day = dayNumber(state)) {
+  if (day === 1) return DAY_KINDS[0];
+  if (day === 2) return DAY_KINDS[1];
+  let h = Math.imul(day * 7919 + state.moves * 104729 + 13, 2654435761);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  const total = DAY_KINDS.reduce((a, k) => a + k.weight, 0);
+  let r = (((h ^ (h >>> 13)) >>> 0) / 4294967296) * total;
+  for (const k of DAY_KINDS) { r -= k.weight; if (r < 0) return k; }
+  return DAY_KINDS[0];
+}
+export const isToday = (state, id) => dayKind(state).fav.includes(id);
+
 // ---- 1商品の数字 ----
 export const milestonesReached = (n) => MILESTONES.filter((m) => n >= m).length;
 export const nextMilestone = (n) => MILESTONES.find((m) => n < m) ?? null;
@@ -68,7 +81,8 @@ export const currentTown = (state) => TOWNS[state.moves % TOWNS.length];
 export const isFavorite = (state, id) => currentTown(state).fav.includes(id);
 
 export function speedMult(state) {
-  return UPGRADE.bench.mult ** state.upgrades.bench * KEEPSAKE.apron.mult ** state.keepsakes.apron;
+  return UPGRADE.bench.mult ** state.upgrades.bench * KEEPSAKE.apron.mult ** state.keepsakes.apron
+    * (state.boost > 0 ? CAT.boost : 1);
 }
 export function demandMult(state) {
   return UPGRADE.sign.mult ** state.upgrades.sign * KEEPSAKE.bell.mult ** state.keepsakes.bell;
@@ -93,6 +107,7 @@ export function sellPrice(state, id) {
   let mult = priceMult(state);
   for (let i = 1; i <= 4; i++) if (state.ideas[id + i]) mult *= IDEA[id + i].mult;
   if (isFavorite(state, id)) mult *= TOWN_FAVOR;
+  if (isToday(state, id)) mult *= DAY_FAVOR;
   return PRODUCT[id].price * mult;
 }
 export function shelfCap(state, id) {
@@ -183,8 +198,13 @@ export function tick(state, dt, rng = Math.random) {
   if (result.earned) earn(state, result.earned);
   if (state.order?.accepted && state.order.got >= state.order.need) result.order = finishOrder(state, rng);
   tickOrders(state, dt, rng);
+  tickCat(state, dt, rng);
+  if (state.boost > 0) state.boost = Math.max(0, state.boost - dt);
   state.clock += dt;
-  if (dayNumber(state) !== today) { state.stats.days += dayNumber(state) - today; result.newDay = true; }
+  if (dayNumber(state) !== today) {
+    state.stats.days += dayNumber(state) - today; result.newDay = true;
+    if (dayKind(state).id === 'rain') state.stats.rain += 1;
+  }
   return result;
 }
 
@@ -195,15 +215,15 @@ export function offlineCap(state) {
 export function advance(state, seconds, step = 1) {
   const total = Math.min(Math.max(0, seconds), offlineCap(state));
   const out = { earned: 0, sales: {}, seconds: total };
-  const pause = state.orderIn;
+  const pause = [state.orderIn, state.catIn];
   for (let t = 0; t < total; t += step) {
-    state.orderIn = Infinity;
+    state.orderIn = state.catIn = Infinity; state.cat = 0;
     const r = tick(state, Math.min(step, total - t));
     out.earned += r.earned;
     if (r.order) out.earned += r.order.reward;
     for (const id in r.sales) out.sales[id] = (out.sales[id] || 0) + r.sales[id];
   }
-  state.orderIn = pause;
+  [state.orderIn, state.catIn] = pause;
   return out;
 }
 
@@ -266,6 +286,32 @@ function finishOrder(state, rng) {
   state.order = null;
   state.orderIn = nextOrderIn(state, rng);
   return { ...o, reward };
+}
+
+// ---- 猫のボタン ----
+function tickCat(state, dt, rng) {
+  if (state.cat > 0) {
+    state.cat -= dt;
+    if (state.cat <= 0) { state.cat = 0; state.catIn = nextCatIn(rng); }
+    return;
+  }
+  if (state.runEarned < 200) return; // 店が動き出してから
+  state.catIn -= dt;
+  if (state.catIn <= 0) { state.catIn = 0; state.cat = CAT.stay; }
+}
+const nextCatIn = (rng) => CAT.every[0] + (CAT.every[1] - CAT.every[0]) * rng();
+export function petCat(state, rng = Math.random) {
+  if (!(state.cat > 0)) return null;
+  state.cat = 0;
+  state.catIn = nextCatIn(rng);
+  state.stats.petted += 1;
+  if (rng() < CAT.boostChance && state.stats.petted > 1) {
+    state.boost = CAT.boostSec;
+    return { kind: 'boost' };
+  }
+  const amount = Math.max(20, averageIncome(state) * CAT.coinSec);
+  earn(state, amount);
+  return { kind: 'coin', amount };
 }
 
 // ---- プレイヤーの操作（成功したら true か、結果） ----
@@ -359,7 +405,7 @@ export function guestProgress(state, g) {
   }
   const now = {
     sold: () => state.stats.sold, made: () => state.stats.made, orders: () => state.stats.orders,
-    day: () => totalDays(state), moves: () => state.moves, away: () => state.stats.away, shelfFull: () => state.stats.shelfFull,
+    day: () => totalDays(state), moves: () => state.moves, away: () => state.stats.away, rain: () => state.stats.rain, petted: () => state.stats.petted, shelfFull: () => state.stats.shelfFull,
     crafters: () => PRODUCTS.reduce((a, p) => a + state.products[p.id].crafters, 0),
     products: () => PRODUCTS.filter((p) => state.products[p.id].unlocked).length,
     bestStars: () => Math.max(...PRODUCTS.map((p) => starInfo(state, p.id).stars)),
@@ -391,7 +437,7 @@ export function moveTown(state) {
   state.moves += 1;
   Object.assign(state, {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
-    order: null, orderIn: ORDER.firstIn,
+    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
   });
   state.stats.runSec = 0;
   applyKey(state);
@@ -440,6 +486,9 @@ export function deserialize(json) {
   base.clock = num(data.clock);
   base.savedAt = num(data.savedAt, Date.now());
   base.orderIn = num(data.orderIn, ORDER.firstIn);
+  base.cat = Math.min(CAT.stay, num(data.cat));
+  base.catIn = num(data.catIn, CAT.firstIn);
+  base.boost = Math.min(CAT.boostSec, num(data.boost));
   base.ties = int(data.ties);
   base.tiesSpent = Math.min(int(data.tiesSpent), base.ties);
   base.moves = int(data.moves);

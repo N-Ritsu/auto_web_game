@@ -46,6 +46,28 @@ export const PHASES = [
 ];
 export const DAY_SEC = PHASES.reduce((a, p) => a + p.sec, 0);
 
+// ---- 今日の出来事（1日ごと。好まれる商品の値段が DAY_FAVOR 倍。値段が下がる商品はない） ----
+export const DAY_FAVOR = 2;
+export const DAY_KINDS = [
+  { id: 'clear', weight: 9, fav: [], name: { en: 'Clear', ja: '晴れ' } },
+  { id: 'rain', mark: { en: 'R', ja: '雨' }, weight: 4, fav: ['candle', 'mug', 'blanket'], name: { en: 'Rain', ja: '雨' },
+    note: { en: 'Everyone is staying in tonight.', ja: '今日は、みんな家で過ごすつもり。' } },
+  { id: 'letters', mark: { en: 'L', ja: '文' }, weight: 3, fav: ['bookmark', 'notebook', 'pen'], name: { en: 'Letter day', ja: '手紙の日' },
+    note: { en: 'Nobody knows who started it. Everybody owes someone a letter.', ja: '誰が始めたのかは不明。みんな、返事をためている。' } },
+  { id: 'fair', mark: { en: 'F', ja: '縁' }, weight: 3, fav: ['candle', 'tunebox', 'lamp'], name: { en: 'Street fair', ja: '縁日' },
+    note: { en: 'Flags are up. The baker is judging something.', ja: '旗が出た。パン屋が何かの審査員をしている。' } },
+  { id: 'comet', mark: { en: 'C', ja: '彗' }, weight: 2, fav: ['watch', 'globe', 'blanket'], name: { en: 'Comet', ja: '彗星' },
+    note: { en: 'It passes after dark. Bring something warm.', ja: '日が暮れたら通る。暖かくして待つこと。' } },
+];
+
+// ---- 猫のボタン（押すとお礼。見逃しても何も失わない） ----
+export const CAT = {
+  firstIn: 100, every: [70, 130], stay: 26, // 秒
+  coinSec: 45, // コインのお礼：売上の何秒ぶんか
+  boost: 3, boostSec: 20, // 張り切るお礼：作る速さの倍率と秒数
+  boostChance: 0.4,
+};
+
 // ---- 改装（何度でも。段階が上がるほど高い） ----
 export const UPGRADES = [
   { id: 'sign', mark: { en: 'S', ja: '看' }, base: 80, growth: 6, mult: 1.25,
@@ -230,6 +252,13 @@ export const TEXT = {
   orderProgress: { en: '{a} of {b} packed', ja: '{b}個中 {a}個 用意できた' },
   orderDone: { en: 'Order delivered: +{n}', ja: '注文を届けた：+{n}' },
   orderTip: { en: 'Making it by hand helps', ja: '手で作ると早く済みます' },
+  todayFav: { en: '{list} sell for ×{n} today. {note}', ja: '今日は{list}の値段が ×{n}。{note}' },
+  favToday: { en: 'Sells for ×{n} today', ja: '今日は値段 ×{n}' },
+  cat: { en: 'Button the cat', ja: '猫のボタン' },
+  catMark: { en: 'B', ja: '猫' },
+  catCoin: { en: 'Button found {n} under a shelf', ja: 'ボタンが棚の下から {n} 見つけた' },
+  catBoost: { en: 'Button is watching. Everyone works ×{n} faster for {s} seconds', ja: 'ボタンが見ている。{s}秒間、みんな{n}倍速く作る' },
+  r_cat: { en: 'Times Button was petted', ja: 'ボタンをなでた回数' },
   milestone: { en: '{name}: {n} crafters, twice as fast', ja: '{name}：職人{n}人。速さが2倍' },
   star: { en: '{name}: ★{n}, twice as many fans', ja: '{name}：★{n}。欲しい人が2倍' },
   opened: { en: '{name} is on the shelf', ja: '{name}を置きました' },

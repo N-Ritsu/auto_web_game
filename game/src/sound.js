@@ -76,6 +76,7 @@ export function createSound(settings) {
     bell: () => { pluck(freq(12), { gain: 0.12, decay: 1.3, bright: 0.6 }); pluck(freq(10), { at: 0.22, gain: 0.1, decay: 1.4, bright: 0.6 }); },
     order: () => [5, 8, 7, 10, 12, 15].forEach((n, k) => pluck(freq(n), { at: k * 0.09, gain: 0.13, decay: 1 })),
     move: () => [0, 2, 4, 5, 7, 9, 10, 12, 14, 15].forEach((n, k) => pluck(freq(n), { at: k * 0.16, gain: 0.13, decay: 1.8 })),
+    cat: () => [12, 14, 17].forEach((n, k) => pluck(freq(n), { at: k * 0.07, gain: 0.08, decay: 0.6, bright: 0.15 })),
     no: () => knock({ gain: 0.16, f: 110 }),
     tab: () => knock({ gain: 0.1, f: 260 }),
   };

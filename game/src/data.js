@@ -270,6 +270,8 @@ export const TEXT = {
   wrote: { en: '{name} wrote in the guestbook', ja: '{name}がゲストブックに書きました' },
   newPage: { en: 'A new page in the guestbook', ja: 'ゲストブックに新しい書き込み' },
   bookMark: { en: 'G', ja: '記' },
+  bookFull: { en: 'The guestbook is full', ja: 'ゲストブックが埋まりました' },
+  bookFullSub: { en: 'Someone has already bought you a new one. It is in the drawer.', ja: '新しい一冊を、もう誰かが用意してくれています。引き出しの中です。' },
   bookSum: { en: '{a} of {b} pages written. Each one raises prices by {p}%.', ja: '{b}件のうち {a}件。1件につき、値段が {p}% 上がります。' },
   bookRegulars: { en: 'Regulars', ja: '常連さん' },
   bookOthers: { en: 'Others', ja: 'そのほか' },

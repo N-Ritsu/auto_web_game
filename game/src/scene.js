@@ -250,6 +250,20 @@ export function createScene(state) {
     setTimeout(() => { catBtn.classList.remove('glad'); catGone = 0; catBtn.hidden = true; }, 1500);
   }
 
+  // ---- 節目：通りから灯りが昇る。節目の重さを、数で表す ----
+  function lanterns(count) {
+    if (reducedMotion()) return;
+    for (let i = 0; i < count; i++) {
+      const l = el('i', 'lantern');
+      l.style.left = `${(3 + (((i * 0.61803) % 1) * 0.5 + Math.random() * 0.5) * 94).toFixed(1)}%`;
+      l.style.setProperty('--sway', `${(Math.random() * 60 - 30).toFixed(0)}px`);
+      l.style.setProperty('--size', (0.7 + Math.random() * 0.6).toFixed(2));
+      l.style.animationDelay = `${(Math.random() * Math.min(4, count * 0.22)).toFixed(2)}s`;
+      l.addEventListener('animationend', () => l.remove());
+      root.append(l);
+    }
+  }
+
   // ---- ゆっくり変わるもの（1秒に数回） ----
   function slow() {
     const ph = phaseAt(state.clock);
@@ -284,6 +298,6 @@ export function createScene(state) {
     walkers.length = 0; orderWalker = null; openCount = -1; W = 0;
     for (const s of spots) { s.queue.length = 0; s.pending = 0; s.popSum = 0; s.open = null; s.cell.hidden = s.spot.hidden = true; }
   }
-  return { root, pill: dayPill, cat: catBtn, thankCat, update, slow, reset, clear, spots };
+  return { root, pill: dayPill, cat: catBtn, thankCat, lanterns, update, slow, reset, clear, spots };
 }
 export { REGULARS };

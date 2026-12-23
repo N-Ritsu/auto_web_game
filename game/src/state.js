@@ -181,7 +181,7 @@ export function tick(state, dt, rng = Math.random) {
     p.waiting = Math.min(p.waiting, Math.max(WAITING_MAX, demand * dt));
   }
   if (result.earned) earn(state, result.earned);
-  if (state.order?.accepted && state.order.got >= state.order.need) result.order = finishOrder(state);
+  if (state.order?.accepted && state.order.got >= state.order.need) result.order = finishOrder(state, rng);
   tickOrders(state, dt, rng);
   state.clock += dt;
   if (dayNumber(state) !== today) { state.stats.days += dayNumber(state) - today; result.newDay = true; }
@@ -214,6 +214,7 @@ function tickOrders(state, dt, rng) {
   if (!ready.length) return;
   state.orderIn -= dt;
   if (state.orderIn > 0) return;
+  state.orderIn = 0;
   state.order = makeOrder(state, ready, rng);
 }
 
@@ -249,11 +250,11 @@ export function acceptOrder(state) {
   o.got += give;
   return true;
 }
-function nextOrderIn(state, rng = Math.random) {
+function nextOrderIn(state, rng) {
   const [a, b] = ORDER.every;
   return (a + (b - a) * rng()) * 0.75 ** state.keepsakes.address;
 }
-function finishOrder(state) {
+function finishOrder(state, rng) {
   const o = state.order;
   const reward = orderReward(state, o);
   earn(state, reward);
@@ -263,7 +264,7 @@ function finishOrder(state) {
   state.stats.sold += o.need;
   state.stats.orders += 1;
   state.order = null;
-  state.orderIn = nextOrderIn(state);
+  state.orderIn = nextOrderIn(state, rng);
   return { ...o, reward };
 }
 

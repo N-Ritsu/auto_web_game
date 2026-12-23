@@ -111,6 +111,9 @@ export const SHOP_NOTES = [
   { id: 'n_crew2', by: { en: 'The crafters', ja: '職人一同' }, when: { crafters: 500 }, text: { en: 'We held a vote on fixing the stool. The stool won.', ja: '椅子を直すかどうか、投票をしました。椅子が勝ちました。' } },
   { id: 'n_move3', by: { en: 'Three shopkeepers', ja: '三人の店主' }, when: { moves: 3 }, text: { en: 'We compared notes. You told each of us we were the first.', ja: '三人で話しました。全員「あなたが一番弟子だ」と言われていました。' } },
   { id: 'n_cat3', by: CAT, paw: 5, when: { moves: 5 }, text: { en: '(Paw prints on all five leases.)', ja: '（五軒ぶんの契約書、すべてに足あと。）' } },
+  { id: 'n_gift1', by: { en: 'A card with no name', ja: '名前のないカード' }, when: { gifts: 1 }, text: { en: 'It was opened before the wrapping hit the floor. I kept the ribbon.', ja: '包み紙が床に落ちる前に、開けていました。リボンは、私がもらいました。' } },
+  { id: 'n_gift20', by: { en: 'The crafters', ja: '職人一同' }, when: { gifts: 20 }, text: { en: 'We tied the bows. Yours is the one that came undone.', ja: 'リボンは、私たちが結んでいます。ほどけたのは、店主が結んだぶんです。' } },
+  { id: 'n_gift45', by: { en: 'Someone holding a parcel', ja: '包みを持った人' }, when: { gifts: 45 }, text: { en: 'I hear you have wrapped one of everything. This one is for you. It wobbles.', ja: '何でも包んだことがあるそうですね。これは、あなたに。少し、がたつきます。' } },
   // 町に灯りがついたとき
   { id: 'n_l_harbor', by: { en: 'The ferry', ja: '連絡船' }, when: { light: 'harbor' }, text: { en: 'Arrived on the right side of the pier. First time in eleven years.', ja: '桟橋の、正しい側に着きました。十一年ぶりです。' } },
   { id: 'n_l_maple', by: { en: 'Someone in the reading room', ja: '読書室の人' }, when: { light: 'maple' }, text: { en: 'Fell asleep on page sixty. When I woke up there was a blanket on me, and a bookmark in the book.', ja: '六十ページで眠ってしまいました。起きたら、私にはひざかけが、本にはしおりが。' } },

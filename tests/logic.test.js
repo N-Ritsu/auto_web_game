@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
+import { GIFTS, GIFT_SAID, GIFT_BONUS, giftKey } from '../game/src/gifts.js';
 import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_KITTEN, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
@@ -259,7 +260,7 @@ test('ゲストブックは全部、条件を調べられて、いつか埋め�
   const s = createState();
   for (const g of GUESTBOOK) { const [a, b] = S.guestProgress(s, g); assert.ok(Number.isFinite(a) && b > 0, g.id); }
   for (const p of PRODUCTS) Object.assign(s.products[p.id], { unlocked: true, crafters: 100, fans: 1e12 });
-  Object.assign(s.stats, { sold: 1e9, made: 1e4, orders: 100, days: 100, away: 9, shelfFull: 1, rain: 1, petted: 99 }); s.moves = 9;
+  Object.assign(s.stats, { sold: 1e9, made: 1e4, orders: 100, days: 100, away: 9, shelfFull: 1, rain: 1, petted: 99 }); s.moves = 9; for (const g of GIFTS) s.gifts[g.id] = 1;
   for (const t of TOWNS) s.wishes[t.id] = { stage: 3, got: {}, half: true, lit: true };
   S.collectGuests(s);
   assert.equal(Object.keys(s.guests).length, GUESTBOOK.length);
@@ -466,6 +467,34 @@ test('店先に飾る品：3つそろってから、1日1回。欲しい人が3�
   assert.equal(S.deserialize('{"front":"pen"}').front, null);
 });
 
+test('贈り物の相談：注文と交代で来て、2品を包むと手帳に残る', () => {
+  const s = createState(); const rng = makeRng(5); const ids = ['candle', 'bookmark', 'mug', 'notebook'];
+  for (const id of ids) Object.assign(s.products[id], { unlocked: true, crafters: 5 });
+  assert.equal(S.wrapGift(s, 'candle', 'mug'), null); // 相談が来ていない
+  s.orderIn = 0; tick(s, 0.1, rng); assert.ok(s.order && !s.gift);
+  S.acceptOrder(s); s.order.got = s.order.need; tick(s, 0.1, rng); assert.ok(!s.order && s.giftTurn);
+  s.orderIn = 0; tick(s, 0.1, rng); assert.ok(s.gift && !s.order);
+  for (let i = 0; i < 300; i++) tick(s, 1, rng); assert.ok(s.gift && !s.order); // いつまでも待つ
+  assert.deepEqual(S.deserialize(S.serialize(s)).gift, s.gift);
+  const [a, b] = s.gift.split('-'); assert.ok(ids.includes(a) && ids.includes(b));
+  assert.equal(S.wrapGift(s, a, a), null); assert.equal(S.wrapGift(s, a, 'globe'), null);
+  const price = S.sellPrice(s, a); const coins = s.coins; const small = S.giftReward(s, false);
+  const r = S.wrapGift(s, b, a, rng); assert.ok(r.fit && r.isNew && r.reward > small && s.coins > coins);
+  assert.ok(Math.abs(S.sellPrice(s, a) / price - (1 + GIFT_BONUS)) < 1e-9); assert.equal(S.giftCount(s), 1); assert.equal(s.gift, null);
+  // 次は注文。その次の相談は、まだ手帳にない組について
+  s.orderIn = 0; tick(s, 0.1, rng); assert.ok(s.order && !s.gift);
+  for (let k = 0; k < 5; k++) { s.order = null; s.giftTurn = true; s.orderIn = 0; tick(s, 0.1, rng); assert.ok(s.gift && !s.gifts[s.gift]); S.wrapGift(s, ...s.gift.split('-'), rng); }
+  assert.equal(S.giftCount(s), 6);
+  const back = S.deserialize(S.serialize(s)); assert.deepEqual(back.gifts, s.gifts);
+  s.gift = 'candle-mug'; s.runEarned = S.earnedForTies(1) * 1.01; S.moveTown(s); assert.equal(s.gift, null); assert.equal(S.giftCount(s), 6);
+  assert.equal(S.deserialize('{"gift":"candle-globe","gifts":{"x":3,"candle-mug":2}}').gift, null);
+  assert.deepEqual(S.deserialize('{"gifts":{"x":3,"candle-mug":2}}').gifts, { 'candle-mug': 2 });
+  // 文章：全45組。相談の台詞に、品の名前が出てこない
+  assert.equal(GIFTS.length, 45); assert.equal(new Set(GIFTS.flatMap((g) => [g.name.en, g.name.ja, g.note.en, g.note.ja, g.ask.en, g.ask.ja])).size, 270);
+  for (const g of GIFTS) { assert.equal(giftKey(...g.pair), g.id); for (const x of [g.name, g.ask, g.note]) assert.ok(x.en && x.ja, g.id); for (const p of g.pair) { const d = S.productDef(p); assert.ok(!g.ask.ja.includes(d.name.ja) && !g.ask.en.toLowerCase().includes(d.name.en.toLowerCase()), g.id); } }
+  for (const x of [...GIFT_SAID.fit, ...GIFT_SAID.other]) assert.ok(x.en && x.ja);
+});
+
 test('控えの文字：書き出して読み込むと同じ店。途中で切れたものは読まない', () => {
   const s = rich(1234); s.guests.hazel1 = 5; s.town = 'maple'; s.moves = 2; s.nights = 3;
   const code = S.toCode(s); const back = S.fromCode(`  ${code.slice(0, 40)}\n${code.slice(40)} `);
@@ -512,7 +541,7 @@ test('同梱の字体に、使っている字がすべて入っている（足�
   const have = new Set(readFileSync(new URL('../game/fonts/chars.txt', import.meta.url), 'utf8'));
   const dir = new URL('../game/src/', import.meta.url);
   const missing = new Set();
-  for (const f of ['data.js', 'story.js', 'format.js']) for (const c of readFileSync(new URL(f, dir), 'utf8')) if (c > ' ' && !have.has(c)) missing.add(c);
+  for (const f of ['data.js', 'story.js', 'gifts.js', 'format.js']) for (const c of readFileSync(new URL(f, dir), 'utf8')) if (c > ' ' && !have.has(c)) missing.add(c);
   assert.equal([...missing].join(''), '');
   assert.ok(readdirSync(dir).length > 5);
 });

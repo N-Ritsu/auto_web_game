@@ -267,6 +267,32 @@ const VIEWS = [
       check(await page.locator('dialog').count() === 0 && await page.locator('.card.wish').isVisible(), `${name}: 結末の後、店に戻って続けられる`);
       await page.close();
 
+      // 5.5 贈り物の相談：いちばん長い話でも崩れず、2品を選んで包み、手帳に残る
+      page = await open(name, viewport, locale, { ...LATE_SAVE, order: null, orderIn: 900, gift: 'lamp-globe', gifts: { 'candle-mug': 3, 'bookmark-pen': 4 } });
+      await page.waitForTimeout(900);
+      await shot(page, '17-gift');
+      await noProblem(page, '贈り物の相談');
+      check(await page.evaluate(() => document.querySelector('.order').getBoundingClientRect().top >= document.querySelector('.street').getBoundingClientRect().top - 2), `${name}: 相談の吹き出しが、上の帯にかからない`);
+      await click(page, '[data-action=accept]');
+      await page.waitForTimeout(400);
+      for (const id of ['candle', 'globe', 'lamp']) await click(page, `[data-pick=${id}]`); // 3つ目を押すと、古いほうが外れる
+      await shot(page, '18-pick');
+      await noProblem(page, '品を選ぶ画面');
+      await click(page, '[data-action=gift-wrap]');
+      await page.waitForTimeout(1500);
+      await shot(page, '19-wrapped');
+      const g = await page.evaluate(() => { const s = window.__game.state; return [s.gifts['lamp-globe'] > 0, s.stats.fits, s.gift]; });
+      check(g[0] && g[1] === 1 && g[2] === null, `${name}: 二つ選んで包める (${g})`);
+      await click(page, '[data-action=gift-close]');
+      await click(page, '[data-tab=book]');
+      await click(page, '[data-book=gifts]');
+      await page.waitForTimeout(300);
+      await click(page, '[data-gift=candle-mug]');
+      check((await page.locator('.g-card strong').textContent()).length > 2 && await page.locator('.g-cell[data-state=got]').count() === 3, `${name}: 包みの手帳で、前の包みを見返せる`);
+      await shot(page, '20-giftbook');
+      await noProblem(page, '包みの手帳');
+      await page.close();
+
       // 6. 留守のあと
       page = await open(name, viewport, locale, { ...PROMO_SAVE, savedAt: Date.now() - 5 * 3600 * 1000 });
       await page.waitForTimeout(600);

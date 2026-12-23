@@ -7,6 +7,8 @@ import {
 } from './data.js';
 import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY, NIGHT_KITTEN } from './story.js';
 
+import { GIFTS, GIFT, GIFT_FROM, GIFT_BONUS, GIFT_SEC, GIFT_FIT, giftKey } from './gifts.js';
+
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 const PRODUCT = byId(PRODUCTS);
 const UPGRADE = byId(UPGRADES);
@@ -24,10 +26,10 @@ export function createState() {
     version: 2,
     // 今の店（のれん分けで新しくなる）
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
-    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
+    order: null, orderIn: ORDER.firstIn, gift: null, giftTurn: false, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
     // ずっと残る
-    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0, told: {},
-    stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0, told: {}, gifts: {},
+    stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0, gifts: 0, fits: 0 },
     savedAt: Date.now(),
   };
 }
@@ -111,7 +113,7 @@ export function demandOf(state, id) {
   return baseDemandOf(state, id) * phaseDemand(state, phaseAt(state.clock).id);
 }
 export function sellPrice(state, id) {
-  let mult = priceMult(state);
+  let mult = priceMult(state) * giftMult(state, id);
   for (let i = 1; i <= 4; i++) if (state.ideas[id + i]) mult *= IDEA[id + i].mult;
   if (isFavorite(state, id)) mult *= TOWN_FAVOR;
   if (isToday(state, id)) mult *= dayFavor(state);
@@ -263,13 +265,14 @@ export function setFront(state, id) {
 
 // ---- 特別注文 ----
 function tickOrders(state, dt, rng) {
-  if (state.order) return;
+  if (state.order || state.gift) return;
   const ready = PRODUCTS.filter((d) => state.products[d.id].unlocked && state.products[d.id].crafters >= 3);
   if (!ready.length) return;
   state.orderIn -= dt;
   if (state.orderIn > 0) return;
   state.orderIn = 0;
-  state.order = makeOrder(state, ready, rng);
+  const ask = state.giftTurn ? pickGift(state, rng) : null; // 注文と、贈り物の相談が、交代で来る
+  if (ask) state.gift = ask; else state.order = makeOrder(state, ready, rng);
 }
 
 const nice = (n) => { // 5, 12, 30, 150, 2400 のような、頼みやすい数にする
@@ -321,8 +324,38 @@ function finishOrder(state, rng) {
   state.stats.sold += o.need;
   state.stats.orders += 1;
   state.order = null;
+  state.giftTurn = true;
   state.orderIn = nextOrderIn(state, rng);
   return { ...o, reward };
+}
+
+// ---- 贈り物の相談 ----
+// gift: 相談の中身（合う組の id） / gifts: { 組: 初めて包んだ日 }
+const PAIRS = Object.fromEntries(PRODUCTS.map((p) => [p.id, GIFTS.filter((g) => g.pair.includes(p.id)).map((g) => g.id)]));
+export const giftMult = (state, id) => 1 + GIFT_BONUS * PAIRS[id].reduce((a, k) => a + (state.gifts[k] ? 1 : 0), 0);
+export const giftCount = (state) => Object.keys(state.gifts).length;
+function pickGift(state, rng) {
+  if (PRODUCTS.filter((d) => state.products[d.id].unlocked).length < GIFT_FROM) return null;
+  const can = GIFTS.filter((g) => g.pair.every((id) => state.products[id].unlocked));
+  const fresh = can.filter((g) => !state.gifts[g.id]);
+  // まだ手帳にない組から。今ある品で包める組が全部そろっていたら、ときどきだけ来る
+  if (!fresh.length && rng() > 0.35) return null;
+  const pool = fresh.length ? fresh : can;
+  return pool[Math.floor(rng() * pool.length) % pool.length].id;
+}
+export const giftReward = (state, fit) => Math.max(50, averageIncome(state) * GIFT_SEC) * (fit ? GIFT_FIT : 1);
+// 2品を選んで包む。{ id, fit, isNew, reward } を返す
+export function wrapGift(state, a, b, rng = Math.random) {
+  if (!state.gift || a === b || !state.products[a]?.unlocked || !state.products[b]?.unlocked) return null;
+  const id = giftKey(a, b); const fit = id === state.gift; const isNew = !state.gifts[id];
+  const reward = giftReward(state, fit);
+  earn(state, reward);
+  if (isNew) state.gifts[id] = totalDays(state);
+  state.stats.gifts += 1;
+  if (fit) state.stats.fits += 1;
+  state.gift = null; state.giftTurn = false;
+  state.orderIn = nextOrderIn(state, rng) * 0.6; // 注文より手早く済むので、次の人も早めに
+  return { id, fit, isNew, reward };
 }
 
 // ---- 町の願い ----
@@ -532,7 +565,7 @@ export function guestProgress(state, g) {
   }
   const now = {
     sold: () => state.stats.sold, made: () => state.stats.made, orders: () => state.stats.orders,
-    day: () => totalDays(state), moves: () => state.moves, away: () => state.stats.away, rain: () => state.stats.rain, petted: () => state.stats.petted, shelfFull: () => state.stats.shelfFull,
+    day: () => totalDays(state), moves: () => state.moves, away: () => state.stats.away, rain: () => state.stats.rain, petted: () => state.stats.petted, gifts: () => giftCount(state), shelfFull: () => state.stats.shelfFull,
     crafters: () => PRODUCTS.reduce((a, p) => a + state.products[p.id].crafters, 0),
     lit: () => litTowns(state).length,
     products: () => PRODUCTS.filter((p) => state.products[p.id].unlocked).length,
@@ -600,7 +633,7 @@ export function moveTown(state, to = nextTown(state)) {
   state.town = to;
   Object.assign(state, {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
-    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
+    order: null, orderIn: ORDER.firstIn, gift: null, giftTurn: false, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
   });
   state.stats.runSec = 0;
   applyKey(state);
@@ -704,7 +737,10 @@ export function deserialize(json) {
   // 便りの仕組みができる前に任せた店
   if (!Array.isArray(data.shops)) for (const x of TOWNS.slice(0, base.moves)) if (!base.shops.some((y) => y.town === x.id)) base.shops.push({ town: x.id, day: base.stats.days + 1 });
   if (!data.stats) base.stats.sold = PRODUCTS.reduce((a, d) => a + base.products[d.id].sold, 0);
-  const o = data.order;
+  for (const g of GIFTS) if (num(data.gifts?.[g.id])) base.gifts[g.id] = int(data.gifts[g.id]);
+  base.giftTurn = data.giftTurn === true;
+  if (GIFT[data.gift]?.pair.every((id) => base.products[id].unlocked)) base.gift = data.gift;
+  const o = base.gift ? null : data.order;
   if (o && PRODUCT[o.product] && base.products[o.product].unlocked && num(o.need) >= 1) {
     const who = regularOf(o.product).id;
     base.order = { product: o.product, who, line: int(o.line) % ORDER_LINES[who].length, need: int(o.need), got: Math.min(num(o.got), int(o.need)), accepted: o.accepted === true };

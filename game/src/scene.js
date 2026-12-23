@@ -153,13 +153,13 @@ export function createScene(state) {
 
   // ---- お客さん ----
   const walkers = [];
-  function addWalker(spot, mode) {
+  function addWalker(spot, mode, gift = false) {
     if (walkers.length >= MAX_WALKERS && mode !== 'order') return null;
     const reg = regularOf(spot.def.id);
     const known = mode !== 'order' && Object.keys(state.guests).some((k) => k.startsWith(reg.id)) && Math.random() < 0.18;
-    const who = mode === 'order' || known ? person(reg.color, reg.initial) : person(pick(COATS));
-    const bag = el('div', 'bag', t(spot.def.mark));
-    bag.style.setProperty('--c', spot.def.color);
+    const who = gift ? person('var(--guest)') : mode === 'order' || known ? person(reg.color, reg.initial) : person(pick(COATS));
+    const bag = el('div', 'bag', t(gift ? TEXT.parcelMark : spot.def.mark));
+    bag.style.setProperty('--c', gift ? 'var(--berry)' : spot.def.color);
     const node = el('div', 'walker', bag, who);
     const lane = Math.floor(Math.random() * 3);
     node.style.setProperty('--lane', lane);
@@ -222,9 +222,9 @@ export function createScene(state) {
       flushPop(s);
     }
     // 特別注文の人は、店の右どなりで待つ
-    const o = state.order;
+    const o = state.order || state.gift;
     if (o && !orderWalker) {
-      orderWalker = addWalker(spots.find((s) => s.def.id === o.product), 'order');
+      orderWalker = addWalker(spots.find((s) => s.def.id === (o.product || o.split('-')[0])), 'order', !!state.gift);
     } else if (!o && orderWalker) {
       serve(orderWalker); orderWalker = null;
     }

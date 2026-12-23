@@ -3,6 +3,7 @@
 import { fileURLToPath } from 'node:url';
 import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES } from '../game/src/data.js';
 import * as S from '../game/src/state.js';
+import { giftKey } from '../game/src/gifts.js';
 import { formatNumber as fmt } from '../game/src/format.js';
 
 export function makeRng(seed = 1) {
@@ -73,6 +74,11 @@ export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, th
       state.front = was;
       if (best[0] > now * 1.02 && S.setFront(state, best[1])) onEvent(t, 'front', `${best[1]} +${Math.round((best[0] / now - 1) * 100)}%`);
     }
+    if (state.gift) { // 7割は、思ったとおりの組を当てる。はずれは、まだ包んでいない組から
+      const open = PRODUCTS.filter((d) => state.products[d.id].unlocked).map((d) => d.id); let [a, b] = state.gift.split('-');
+      if (rng() > 0.7) { a = open[Math.floor(rng() * open.length)]; b = open.find((x) => x !== a && !state.gifts[giftKey(a, x)]) || open.find((x) => x !== a); }
+      const g = S.wrapGift(state, a, b, rng); onEvent(t, 'gift', `${g.id}${g.fit ? ' ぴったり' : ''} +${fmt(g.reward)}（${S.giftCount(state)}）`);
+    }
     if (cat && state.cat > 0) { const g = S.petCat(state, rng); onEvent(t, 'cat', g.kind); }
     const r = S.tick(state, 0.25, rng);
     state.stats.playSec += 0.25; state.stats.runSec += 0.25;
@@ -119,7 +125,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let nextReport = 60;
   playRun(state, { maxSec: hours * 3600, onEvent: (t, kind, name) => {
     if (kind === 'buy') { buys++; if (t < 3600 && t - lastBuy > maxGap[0]) maxGap = [t - lastBuy, t]; lastBuy = t; perMin[Math.floor(t / 60)] = (perMin[Math.floor(t / 60)] || 0) + 1; }
-    if (name.startsWith('open:') || (kind === 'buy' && t < 75) || (kind === 'star' && t < 600) || (kind === 'order' && t < 400) || name.startsWith('idea')) console.log(mm(t), kind, name);
+    if (name.startsWith('open:') || (kind === 'buy' && t < 75) || (kind === 'star' && t < 600) || (kind === 'order' && t < 400) || name.startsWith('idea') || (kind === 'gift' && t < 1800)) console.log(mm(t), kind, name);
     while (t >= nextReport) {
       const m = nextReport / 60;
       if (m <= 10 || m % 10 === 0) console.log(`--- ${m}分: コイン ${fmt(state.coins)} / 平均 ${fmt(S.averageIncome(state))}/秒 / 累計 ${fmt(state.runEarned)} / ご縁 ${S.tiesOnMove(state)} / 職人 ${PRODUCTS.map((d) => state.products[d.id].crafters).join(',')} / ★ ${PRODUCTS.map((d) => S.starInfo(state, d.id).stars).join(',')} / 改装 ${Object.values(state.upgrades).join(',')} / ゲスト ${Object.keys(state.guests).length}`);
@@ -139,6 +145,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const opened = PRODUCTS.filter((d) => s2.products[d.id].unlocked).length;
     if (!S.moveTown(s2)) { console.log('のれん分けできなかった'); break; }
     spendTies(s2);
-    console.log(`${run}軒目 ${town}: ${mm(t)}（通算 ${mm(total)}）ご縁 +${gain}（計 ${s2.ties}）商品 ${opened} ゲスト ${Object.keys(s2.guests).length} 形見 ${Object.values(s2.keepsakes).join(',')} ／ ${log.join('、')}`);
+    console.log(`${run}軒目 ${town}: ${mm(t)}（通算 ${mm(total)}）ご縁 +${gain}（計 ${s2.ties}）商品 ${opened} ゲスト ${Object.keys(s2.guests).length} 包み ${S.giftCount(s2)} 形見 ${Object.values(s2.keepsakes).join(',')} ／ ${log.join('、')}`);
   }
 }

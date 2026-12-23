@@ -18,6 +18,7 @@
   --gold-deep: #a8730c;
   --good: #5f8a5a;
   --berry: #b3506a;
+  --guest: #d8b4a6; /* 贈り物の相談に来る人 */
   --night: #2f3352;
   --shadow: 0 2px 0 rgba(59, 47, 40, 0.07), 0 6px 18px rgba(59, 47, 40, 0.06);
   --radius: 16px;
@@ -669,6 +670,47 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 .veil.out { opacity: 0; }
 @keyframes fade { from { opacity: 0; } }
 
+/* ---- 贈り物の相談 ---- */
+.order.gift :is(.mark, .pay, .o-prog) { display: none; }
+.order.gift .o-line { font-weight: 500; line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } /* 全文は、開いた画面で読める */
+.g-ask, .g-said { display: flex; gap: 12px; align-items: flex-start; }
+.g-ask p, .g-said p { flex: 1; position: relative; padding: 10px 13px; border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1.5px var(--line); line-height: 1.6; }
+.parcel { position: relative; display: flex; width: 148px; height: 74px; margin: 20px auto 10px; border-radius: 16px; }
+.parcel .half { flex: 1; display: grid; place-items: center; border: 2px dashed var(--line-deep); transition: background 0.15s; }
+.parcel .half:first-child { border-radius: 16px 0 0 16px; border-right-width: 1px; } .parcel .half:nth-child(2) { border-radius: 0 16px 16px 0; border-left-width: 1px; }
+.parcel .half.in { border-color: transparent; background: var(--c) border-box; box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.13); }
+.parcel b { color: #fff; font-size: 26px; font-weight: 900; line-height: 1; visibility: hidden; } .parcel .in b { visibility: visible; }
+.parcel b.drop { animation: arrive 0.32s var(--spring); }
+.ribbon { position: absolute; left: 50%; top: 0; bottom: 0; width: 14px; margin-left: -7px; background: #fff3dc; box-shadow: inset 2px 0 0 rgba(0, 0, 0, 0.05), inset 0 -5px 0 rgba(0, 0, 0, 0.1); transform: scaleY(0); transform-origin: 50% 100%; }
+.bow { position: absolute; left: 50%; top: -2px; width: 12px; height: 12px; margin: -5px 0 0 -6px; border-radius: 5px; background: #ffe3b0; transform: scale(0); z-index: 1; }
+.bow::before, .bow::after { content: ""; position: absolute; top: -5px; width: 22px; height: 17px; border-radius: 12px 12px 5px 12px; background: #fff3dc; box-shadow: inset 0 0 0 3px #ffe3b0; }
+.bow::before { right: 9px; rotate: 14deg; } .bow::after { left: 9px; border-radius: 12px 12px 12px 5px; rotate: -14deg; }
+.tied .ribbon { transform: none; transition: transform 0.22s ease-out 0.12s; } .tied .bow { transform: none; transition: transform 0.35s var(--spring) 0.32s; }
+.parcel.big { width: 188px; height: 96px; margin-top: 22px; } .parcel.big b { font-size: 34px; } .parcel.big .bow { scale: 1.25; }
+.parcel.small { width: 86px; height: 48px; margin: 6px 0 0; flex: none; } .parcel.small b { font-size: 18px; } .parcel.small :is(.half, .half:first-child, .half:nth-child(2)) { border-width: 1.5px; } .parcel.small .half:first-child { border-radius: 11px 0 0 11px; } .parcel.small .half:nth-child(2) { border-radius: 0 11px 11px 0; } .parcel.small .ribbon { width: 8px; margin-left: -4px; } .parcel.small .bow { scale: 0.62; }
+.g-name { text-align: center; min-height: 1.5em; color: var(--muted); } .g-name.known { color: var(--ink); font-weight: 800; } .g-name.fresh { color: var(--accent-deep); font-weight: 800; }
+.g-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; margin-top: 12px; }
+.g-tile { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; padding: 8px 2px 6px; border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1.5px var(--line); transition: box-shadow 0.12s, transform 0.08s; }
+.g-tile span { font-size: 11px; line-height: 1.25; min-height: 2.5em; display: grid; place-items: center; text-align: center; }
+.g-tile:active { transform: scale(0.96); } .g-tile.on { box-shadow: 0 0 0 2.5px var(--accent); background: var(--accent-soft); }
+.g-tile.done::after { content: "✓"; position: absolute; right: -4px; top: -4px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: 900; line-height: 1; color: #fff; background: var(--good); }
+.g-result { text-align: center; animation: arrive 0.45s var(--spring) 0.35s backwards; }
+.g-result strong { display: block; font-size: 25px; font-weight: 900; margin: 3px 0 4px; } .g-stamp { font-size: 12.5px; color: var(--muted); } .g-stamp.new { color: var(--accent-deep); font-weight: 800; }
+.g-result .note { font-size: 14px; }
+.g-said { margin: 18px 0 14px; animation: arrive 0.45s var(--spring) 0.8s backwards; }
+.g-pay { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 14px; margin-bottom: 16px; text-align: center; } .g-pay .cost { font-size: 18px; }
+/* 包みの手帳 */
+.segs.wide { display: flex; margin-bottom: 14px; } .segs.wide .seg { flex: 1; padding: 6px 4px; }
+.g-card { display: flex; gap: 14px; align-items: flex-start; min-height: 86px; margin: 12px 0; padding: 12px 14px; border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1.5px var(--line); }
+.g-card strong { font-weight: 900; font-size: 15px; } .g-card .note { margin: 1px 0 3px; }
+.g-table { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+.g-head, .g-cell { aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; padding: 0; border: 0; }
+.g-head { background: var(--c); color: #fff; font-weight: 900; font-size: 13px; line-height: 1; } .g-head.off { background: var(--line); color: var(--muted); }
+.g-cell { background: none; box-shadow: inset 0 0 0 1.5px var(--line); }
+.g-cell[data-state=can] { box-shadow: none; border: 1.5px dashed var(--line-deep); }
+.g-cell[data-state=got] { box-shadow: none; background: linear-gradient(90deg, transparent 43%, #fff3dc 43% 57%, transparent 57%), linear-gradient(90deg, var(--a) 50%, var(--b) 50%); }
+.g-cell.on { outline: 2.5px solid var(--ink); outline-offset: 1px; }
+
 /* ---- はじめの数十秒：通りと1つの商品だけ ---- */
 .early .layout { grid-template-columns: minmax(0, 1fr); }
 .early .right, .early .tabs { display: none; }
@@ -681,6 +723,12 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
   .wallet { font-size: 25px; }
   .daypill { top: 12px; }
   .tabs { top: 80px; } .right { padding-top: 58px; }
+  .order.gift .o-line { -webkit-line-clamp: 2; margin-bottom: 5px; }
+  .giftsheet { width: min(660px, calc(100vw - 28px)); padding: 20px 24px; }
+  .g-body:not(.wrapped) { display: grid; grid-template-columns: 1fr 1.15fr; gap: 0 22px; grid-template-rows: auto 1fr auto auto; }
+  .g-body:not(.wrapped) .g-tiles { grid-area: 1 / 2 / 4 / 3; margin: 0; align-content: start; } .g-body .parcel { margin-top: 16px; }
+  .g-body:not(.wrapped) .sheet-actions { grid-column: 1 / -1; margin-top: 14px; }
+  .g-body.wrapped { width: min(400px, 100%); margin: auto; }
 }
 @media (max-width: 1080px) and (min-width: 861px) {
   .layout { grid-template-columns: minmax(0, 1fr) 300px; }
@@ -722,6 +770,7 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
   .card.wish { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px 14px; }
   .a-label { display: none; } .front b { display: none; } .front:not(:has(.mark:not([hidden]))) b { display: inline; }
   .w-tile { display: none; } .w-item { flex-basis: 40%; max-width: none; }
+  .giftsheet { padding-inline: 18px; } .g-tiles { gap: 6px; } .g-tile span { font-size: 10.5px; }
   .garland i:nth-child(2n) { display: none; }
   .to-town:not([hidden]) + .star .starbar { display: none; } .to-town { padding: 0 4px; }
   .w-side { max-width: none; justify-items: stretch; } .w-half { justify-content: flex-end; }

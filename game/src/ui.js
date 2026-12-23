@@ -8,6 +8,8 @@ import { t, getLang } from './i18n.js';
 import { createScene, person } from './scene.js';
 import { createMap } from './map.js';
 import { playFinale } from './finale.js';
+import { GIFT, GIFTS } from './gifts.js';
+import { openWrap, createGiftBook } from './wrap.js';
 
 const defOf = (id) => S.productDef(id);
 const nameOf = (id) => t(defOf(id).name);
@@ -47,7 +49,7 @@ export function createUI(root, app) {
     if (!gift) return;
     scene.thankCat(); sound.play('cat');
     const icon = mark(t(TEXT.catMark), null, 'small plain');
-    if (gift.kind === 'boost') notice(icon, t(TEXT.catBoost, { n: CAT.boost, s: CAT.boostSec }));
+    if (gift.kind === 'boost') { if (state.stats.petted <= 4) notice(icon, t(TEXT.catBoost, { n: CAT.boost, s: CAT.boostSec })); else float(scene.cat, `×${CAT.boost}`, 'light'); }
     else { if (state.stats.petted === 1) notice(icon, t(TEXT.catCoin, { n: fmt(gift.amount) })); float(scene.cat, `+${fmt(gift.amount)}`, 'light'); }
     render();
   });
@@ -60,7 +62,18 @@ export function createUI(root, app) {
   const order = el('aside', 'order', oWho,
     el('div', 'o-body', oName, oLine, el('div', 'o-foot', oTile, oPay.root, el('div', 'o-prog', el('div', 'bar', oFill), oCount), oBtn)));
   order.hidden = true;
-  oBtn.addEventListener('click', () => { if (S.acceptOrder(state)) { sound.play('buy'); render(); } });
+  // 贈り物の相談（注文と同じ場所に、交代で来る）
+  function askGift() {
+    sound.play('tab');
+    openWrap(state, { sheet, sound, person: person('var(--guest)'), onDone(r) {
+      sound.play(r.fit ? 'order' : 'idea');
+      const full = r.isNew && S.giftCount(state) === GIFTS.length;
+      scene.lanterns(full ? 45 : r.fit ? 6 : 2);
+      if (full) notice(mark(t(TEXT.parcelMark), null, 'small tie'), t(TEXT.giftNotice), t(TEXT.giftFull));
+      app.save(); render();
+    } });
+  }
+  oBtn.addEventListener('click', () => { if (state.gift) askGift(); else if (S.acceptOrder(state)) { sound.play('buy'); render(); } });
 
   // ---- 町の願い ----
   const wTile = el('div', 'w-tile', el('i')); const wEye = el('div', 'eyebrow'); const wLine = el('div', 'w-line'); const wGives = el('div', 'eff');
@@ -294,10 +307,23 @@ export function createUI(root, app) {
 
   // ---- ゲストブック ----
   const bookSum = el('p', 'quiet'); const bookList = el('div', 'pages');
-  const bookPanel = el('div', 'panel-body book', bookSum, bookList);
+  const giftBook = createGiftBook(state, sound); let bookPart = 'pages';
+  const bookParts = [['pages', TEXT.bookPages], ['gifts', TEXT.giftBook]].map(([id, label]) => {
+    const b = el('button', 'seg', t(label)); b.dataset.book = id;
+    b.addEventListener('click', () => { bookPart = id; sound.play('tab'); panel.scrollTop = 0; render(); });
+    return { id, b };
+  });
+  const bookSegs = el('div', 'segs wide', ...bookParts.map((x) => x.b));
+  const bookPages = el('div', null, bookSum, bookList);
+  const bookPanel = el('div', 'panel-body book', bookSegs, bookPages, giftBook.root);
   let bookKey = '';
   const unread = new Set();
   function renderBook() {
+    bookSegs.hidden = !S.giftCount(state);
+    const gifts = bookPart === 'gifts' && !bookSegs.hidden;
+    for (const x of bookParts) x.b.classList.toggle('on', x.id === (gifts ? 'gifts' : 'pages'));
+    bookPages.hidden = gifts; giftBook.root.hidden = !gifts;
+    if (gifts) { giftBook.update(); return; }
     const key = Object.keys(state.guests).length + ':' + PRODUCTS.filter((p) => state.products[p.id].unlocked).length + ':' + state.moves + ':' + S.guestBonus(state) + ':' + state.nights;
     if (key === bookKey) return;
     bookKey = key;
@@ -555,7 +581,7 @@ export function createUI(root, app) {
       return b;
     }));
     const st = state.stats; const lang = getLang();
-    const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_cat, fmt(st.petted)], [TEXT.r_moves, fmt(state.moves)]];
+    const rec = [[TEXT.r_time, formatTime(st.playSec, lang)], [TEXT.r_days, fmt(S.totalDays(state))], [TEXT.r_earned, fmt(state.totalEarned)], [TEXT.r_best, fmt(st.bestRate)], [TEXT.r_sold, fmt(st.sold)], [TEXT.r_made, fmt(st.made)], [TEXT.r_orders, fmt(st.orders)], [TEXT.r_gifts, fmt(st.gifts)], [TEXT.r_cat, fmt(st.petted)], [TEXT.r_moves, fmt(state.moves)]];
     const move = el('button', 'btn wide backup', t(TEXT.backup)); move.dataset.action = 'backup';
     move.addEventListener('click', () => { close(); showBackup(); });
     const erase = el('button', 'btn text', t(TEXT.erase)); const done = el('button', 'btn primary', t(TEXT.close)); done.dataset.action = 'close';
@@ -607,15 +633,25 @@ export function createUI(root, app) {
   let orderKey = '';
   function renderOrder() {
     const o = state.order;
-    order.hidden = !o;
-    setData(root, 'order', o ? 1 : 0);
-    if (!o) { orderKey = ''; return; }
+    order.hidden = !o && !state.gift;
+    setData(root, 'order', order.hidden ? 0 : 1);
+    order.classList.toggle('gift', !!state.gift);
+    if (order.hidden) { orderKey = ''; return; }
+    if (state.gift) {
+      if (orderKey === state.gift) return;
+      if (orderKey === '') sound.play('bell');
+      orderKey = state.gift; order.classList.remove('accepted');
+      oWho.replaceChildren(person('var(--guest)'));
+      setText(oName, t(TEXT.giftFrom)); setText(oLine, t(GIFT[state.gift].ask)); setText(oBtn, t(TEXT.giftOpen));
+      return;
+    }
     const key = `${o.product}${o.need}${o.line}`;
     if (key !== orderKey) {
       if (orderKey === '' && !o.accepted) sound.play('bell');
       orderKey = key;
       const r = REGULARS.find((x) => x.id === o.who); const def = defOf(o.product);
       oWho.replaceChildren(person(r.color, r.initial));
+      setText(oBtn, t(TEXT.orderAccept));
       setText(oName, t(TEXT.orderFrom, { name: t(r.name) }));
       setText(oLine, t(ORDER_LINES[o.who][o.line], { n: formatCount(o.need) }));
       setText(oTile, t(def.mark)); oTile.style.setProperty('--c', def.color); oFill.style.background = def.color;
@@ -641,8 +677,11 @@ export function createUI(root, app) {
     setVar(root, '--street-h', `${Math.round(Math.max(base, Math.min(room, left.clientHeight * 0.62)))}px`);
   }
 
+  const thanked = {}; // 同じ人が、続けて同じ礼を言わないように
   function pickThanks(who) {
-    return REGULAR_THANKS[who][state.stats.orders % REGULAR_THANKS[who].length];
+    const own = REGULAR_THANKS[who];
+    thanked[who] = ((thanked[who] ?? Math.floor(Math.random() * own.length)) + 1) % own.length;
+    return own[thanked[who]];
   }
 
   function render() {
@@ -734,7 +773,7 @@ export function createUI(root, app) {
     root.classList.toggle('early', early);
     const seen = { goods: true, shop: true, book: Object.keys(state.guests).length > 1, move: state.moves > 0 || state.runEarned > S.earnedForTies(1) * 0.02 };
     const alert = {
-      goods: ['ask', 'ready'].includes(S.wishInfo(state).phase) || (state.order && !state.order.accepted) || canHire || (nx && !nBtn.disabled && !next.hidden),
+      goods: ['ask', 'ready'].includes(S.wishInfo(state).phase) || state.gift || (state.order && !state.order.accepted) || canHire || (nx && !nBtn.disabled && !next.hidden),
       shop: affordUp || S.visibleIdeas(state).some((d) => d.cost <= state.coins),
       book: unread.size > 0, move: S.tiesOnMove(state) >= 1 && (!state.moves || (S.wishInfo(state).phase === 'lit')), // 灯りがついたら、次の町へ
     };

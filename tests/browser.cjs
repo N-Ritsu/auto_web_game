@@ -33,7 +33,7 @@ async function launch(chromium) {
   return chromium.launch({ channel: 'chrome' });
 }
 
-// 宣伝用：ほどよく進んだ、夕暮れのお店
+// ほどよく進んだ、夕暮れのお店（中盤の確認用）
 const PROMO_SAVE = {
   version: 2, coins: 48.2e6, runEarned: 2.4e9, totalEarned: 2.4e9, clock: 240 * 6 + 166, orderIn: 0.2, savedAt: 0,
   products: {
@@ -53,6 +53,16 @@ const PROMO_SAVE = {
 const LATE_SAVE = {
   ...PROMO_SAVE, coins: 3e13, runEarned: 8e14, totalEarned: 8e14,
   products: Object.fromEntries(['candle', 'bookmark', 'mug', 'notebook', 'pen', 'blanket', 'tunebox', 'watch', 'lamp', 'globe'].map((id, i) => [id, { unlocked: true, crafters: 130 - i * 11, stock: 100, waiting: 0, sold: 1e6 / 3 ** i, fans: 1e6 / 3 ** i }])),
+};
+
+// 宣伝用：灯台に灯りがついた夜の港。注文や知らせが重ならないようにしてある
+const lamp = (lit) => ({ stage: 3, got: {}, half: true, lit });
+const COVER_SAVE = {
+  ...PROMO_SAVE, town: 'harbor', moves: 6, ties: 240, tiesSpent: 240, coins: 48.2e9, runEarned: 2.4e12, totalEarned: 9e15, clock: 240 * 5 + 206, orderIn: 1e6, catIn: 1e6, front: 'mug', frontDay: 6, nights: 14,
+  shops: ['lantern', 'maple', 'river', 'snow', 'hill'].map((town, i) => ({ town, day: 1 + i })),
+  wishes: { harbor: { ...lamp(true), stage: 8 }, maple: lamp(true), river: lamp(true), snow: lamp(true), hill: lamp(true), lantern: lamp(true) },
+  products: Object.fromEntries(['candle', 'bookmark', 'mug', 'notebook', 'pen', 'blanket', 'tunebox', 'watch'].map((id, i) => [id, { unlocked: true, crafters: 118 - i * 13, stock: 9000 / 2 ** i, waiting: 0, sold: 4e6 / 3 ** i, fans: 4e6 / 3 ** i }])),
+  ideas: Object.fromEntries(['candle', 'bookmark', 'mug', 'notebook', 'pen'].flatMap((p) => [1, 2].map((n) => [p + n, true])).concat([['hands1', true], ['lanterns', true], ['orderbook', true]])),
 };
 
 const VIEWS = [
@@ -266,10 +276,15 @@ const VIEWS = [
     }
 
     // 宣伝用のメイン画像
-    const page = await open('promo', { width: 1280, height: 720 }, 'en-US', PROMO_SAVE, 2);
-    await page.waitForTimeout(9000);
+    const page = await open('promo', { width: 1280, height: 720 }, 'en-US', COVER_SAVE, 2);
+    // ゲストブックの知らせで隠れないように、読み終えた状態にする
+    await page.evaluate(async () => { const { GUESTBOOK } = await import('/src/story.js'); for (const g of GUESTBOOK) window.__game.state.guests[g.id] = 1; });
+    await page.addStyleTag({ content: '.notices { display: none; }' });
+    await page.evaluate(() => { window.__game.state.cat = 18; });
+    await page.waitForTimeout(6000);
     fs.mkdirSync(path.join(__dirname, '..', 'promo'), { recursive: true });
     await page.screenshot({ path: path.join(__dirname, '..', 'promo', 'main.png') });
+    await page.locator('.street').screenshot({ path: path.join(__dirname, '..', 'promo', 'street.png') }); // 通りだけ（サムネイルの下絵に）
     await page.close();
 
     check(errors.length === 0, `コンソールにエラーがない${errors.length ? '\n  ' + errors.join('\n  ') : ''}`);
@@ -277,6 +292,6 @@ const VIEWS = [
     await browser.close();
     server.close();
   }
-  console.log('スクリーンショット: tests/output/*.png, promo/main.png');
+  console.log('スクリーンショット: tests/output/*.png, promo/main.png, promo/street.png');
   process.exit(failed ? 1 : 0);
 })().catch((e) => { console.error(e); process.exit(1); });

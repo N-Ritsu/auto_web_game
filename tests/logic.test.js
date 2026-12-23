@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, LETTER_DAYS, NIGHT_LOG, WISHES, FINALE } from '../game/src/story.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, NIGHT_LOG, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -189,6 +189,14 @@ test('特別注文：来る → 引き受ける → 届けるとコインとフ�
   assert.equal(s.order, null);
   assert.equal(s.stats.orders, 1);
   assert.ok(s.products.candle.fans >= fans + need * ORDER.fans);
+});
+
+test('注文の台詞：同じ台詞は続かず、結末にふれる台詞は物語が進んでから', () => {
+  const s = createState(); s.products.pen.unlocked = true; s.products.pen.crafters = 5; const ready = PRODUCTS.filter((p) => p.id === 'pen'); const rng = makeRng(3);
+  const seen = new Set(); let last = -1;
+  for (let i = 0; i < 80; i++) { const o = S.makeOrder(s, ready, rng); assert.notEqual(o.line, last); assert.ok(!ORDER_LINES.wren[o.line].after); last = o.line; seen.add(o.line); }
+  s.guests.wren4 = 1; for (let i = 0; i < 200; i++) seen.add(S.makeOrder(s, ready, rng).line);
+  assert.equal(seen.size, ORDER_LINES.wren.length);
 });
 
 test('引き受けた注文は、手で作っても進む。棚がいっぱいでも作れる', () => {
@@ -427,6 +435,12 @@ test('最初の版（version 1）のセーブを引き継げる', () => {
   tick(s, 1); assert.ok(Number.isFinite(s.coins));
 });
 
+test('長い留守は粗く進めても、売上はほぼ同じ', () => {
+  const mk = () => { const s = createState(); PRODUCTS.slice(0, 5).forEach((d, i) => Object.assign(s.products[d.id], { unlocked: true, crafters: 40 - i * 5, fans: 5000 })); return s; };
+  const a = advance(mk(), 8 * 3600, 1).earned; const b = advance(mk(), 8 * 3600).earned;
+  assert.ok(Math.abs(a / b - 1) < 0.02, `${a} ${b}`);
+});
+
 test('店先に飾る品：3つそろってから、1日1回。欲しい人が3倍', () => {
   const s = createState(); assert.equal(S.setFront(s, 'candle'), false);
   s.products.bookmark.unlocked = s.products.mug.unlocked = true;
@@ -467,7 +481,7 @@ test('文言は英語と日本語がそろっている', () => {
   for (const x of [...TOWNS, ...KEEPSAKES, ...UPGRADES, ...DAY_KINDS]) both(x.name, x.id);
   for (const g of GUESTBOOK) both(g.text, g.id);
   for (const n of SHOP_NOTES) both(n.by, n.id);
-  for (const r of REGULARS) { both(r.name, r.id); both(r.who, r.id); for (const l of ORDER_LINES[r.id]) { both(l, r.id); assert.ok(l.en.includes('{n}') && l.ja.includes('{n}')); } }
+  for (const r of REGULARS) { both(r.name, r.id); both(r.who, r.id); for (const l of ORDER_LINES[r.id]) { both(l, r.id); assert.ok(l.en.includes('{n}') && l.ja.includes('{n}')); } assert.ok(ORDER_LINES[r.id].filter((l) => !l.after).length >= 3, r.id); REGULAR_THANKS[r.id].forEach((l) => both(l, r.id)); }
   for (const x of TOWNS) { const a = APPRENTICES[x.id]; both(a.name, x.id); assert.equal(a.letters.length, LETTER_DAYS.length); a.letters.forEach((l) => both(l, x.id)); }
   for (const { id } of TOWNS) {
     const w = WISHES[id]; for (const x of [w.mark, w.name, w.ask, w.lit, LIGHTS[id].desc, FINALE.towns[id]]) both(x, `願い ${id}`);

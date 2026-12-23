@@ -1,6 +1,6 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
 import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE_BONUS, MILESTONES, LIGHTS, WISH, HOME, FRONT } from './data.js';
-import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
+import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
 import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
@@ -627,6 +627,12 @@ export function createUI(root, app) {
     setVar(root, '--street-h', `${Math.round(Math.max(base, Math.min(room, left.clientHeight * 0.62)))}px`);
   }
 
+  // 3回に1回は、誰でも言う言葉
+  function pickThanks(who) {
+    const n = state.stats.orders; const own = REGULAR_THANKS[who];
+    return n % 3 === 0 ? ORDER_THANKS[(n / 3) % ORDER_THANKS.length] : own[Math.floor((n * 2) / 3) % own.length];
+  }
+
   function render() {
     if (!alive) return;
     setText(coins, fmt(state.coins));
@@ -750,7 +756,7 @@ export function createUI(root, app) {
     if (result.order) {
       sound.play('order');
       const o = result.order; const r = REGULARS.find((x) => x.id === o.who);
-      notice(person(r.color, r.initial), t(TEXT.orderDone, { n: fmt(o.reward) }), t(ORDER_THANKS[(o.need + o.line) % ORDER_THANKS.length]));
+      notice(person(r.color, r.initial), t(TEXT.orderDone, { n: fmt(o.reward) }), t(pickThanks(o.who)));
       replay(wallet, 'bump', 500);
     }
     scene.update(Math.min(dt, 0.1), sales);

@@ -26,7 +26,7 @@ export function createState() {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
     order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
     // ずっと残る
-    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0,
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0, told: {},
     stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
     savedAt: Date.now(),
   };
@@ -225,8 +225,10 @@ export function tick(state, dt, rng = Math.random) {
 export function offlineCap(state) {
   return OFFLINE_CAP_SEC + state.keepsakes.lamp * 4 * 3600;
 }
-export function advance(state, seconds, step = 1) {
+// step: 1回に進める秒数。長い留守ほど粗くする（丸1日でも、遅いスマホで待たせない）
+export function advance(state, seconds, step = 0) {
   const total = Math.min(Math.max(0, seconds), offlineCap(state));
+  if (!step) step = Math.max(1, Math.min(10, total / 1500));
   const out = { earned: 0, sales: {}, seconds: total, wish: null };
   const pause = [state.orderIn, state.catIn];
   for (let t = 0; t < total; t += step) {
@@ -284,7 +286,10 @@ export function makeOrder(state, ready, rng) {
   for (let i = 0; i < pool.length; i++) { r -= i + 1; if (r < 0) { def = pool[i]; break; } }
   const need = Math.max(ORDER.min, nice(supplyOf(state, def.id) * (state.stats.orders ? ORDER.sec : ORDER.firstSec)));
   const who = regularOf(def.id).id;
-  const line = Math.floor(rng() * ORDER_LINES[who].length) % ORDER_LINES[who].length;
+  // まだ話せない台詞と、前回と同じ台詞は避ける
+  const lines = ORDER_LINES[who].map((l, i) => i).filter((i) => i !== state.told[who] && !(ORDER_LINES[who][i].after && !state.guests[who + ORDER_LINES[who][i].after]));
+  const line = lines[Math.floor(rng() * lines.length) % lines.length];
+  state.told[who] = line;
   return { product: def.id, who, line, need, got: 0, accepted: false };
 }
 export function orderReward(state, o = state.order) {
@@ -656,6 +661,7 @@ export function deserialize(json) {
   base.ties = int(data.ties);
   base.tiesSpent = Math.min(int(data.tiesSpent), base.ties);
   base.moves = int(data.moves);
+  for (const k in ORDER_LINES) if (num(data.told?.[k], -1) >= 0) base.told[k] = int(data.told[k]);
   base.nights = Math.min(NIGHT_LOG.length, int(data.nights));
   for (const def of PRODUCTS) {
     const src = data.products?.[def.id];

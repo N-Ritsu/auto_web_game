@@ -121,47 +121,140 @@ export const SHOP_NOTES = [
 ];
 for (const n of SHOP_NOTES) GUESTBOOK.push({ ...n, shop: true });
 
-// ---- 特別注文の台詞（{n} は数） ----
+// ---- 特別注文の台詞（{n} は数）。after: その人のゲストブックがそこまで進んでから話す（先に結末を言わないように） ----
 export const ORDER_LINES = {
   hazel: [
     { en: 'A long book, a long night. {n}, please.', ja: '長い本と、長い夜なので。{n}本ください。' },
     { en: 'The whole reading circle wants them. {n}?', ja: '読書会のみんなが欲しがって。{n}本いいかしら。' },
+    { en: 'Chapter twelve is set in a cave. {n}, for the mood.', ja: '十二章の舞台が洞窟なんです。雰囲気を出したいので{n}本。' },
+    { en: 'My granddaughter’s birthday. The right number, some spare, and spares for the spares. {n}.', ja: '孫の誕生日です。年の数と、予備と、予備の予備で{n}本。' },
+    { en: 'The lights flickered. I am not worried. {n}.', ja: '電気が一度ちらつきました。心配はしていません。{n}本。' },
+    { en: 'Ghost stories on Friday. I voted against it. {n}.', ja: '金曜は怪談の会です。私は反対しました。{n}本。' },
   ],
   theo: [
     { en: 'I started {n} books at once. Help.', ja: '{n}冊を同時に読み始めてしまって。助けてください。' },
-    { en: 'For the library. {n}, one per shelf.', ja: '図書館用に{n}枚。棚に一枚ずつ。' },
+    { after: 4, en: 'For the library. {n}, one per shelf.', ja: '図書館用に{n}枚。棚に一枚ずつ。' },
+    { en: 'A friend of mine folds the corners of pages. This ends today. {n}.', ja: '友だちがページの角を折るんです。今日でやめさせます。{n}枚。' },
+    { en: 'I keep leaving them in books I give back. {n} more.', ja: '返した本に、はさんだままにしてしまうんです。あと{n}枚。' },
+    { en: 'One for each book I mean to read. {n}, for now.', ja: '読むつもりの本に一枚ずつ。とりあえず{n}枚。' },
+    { en: 'A dictionary needs more than one, it turns out. {n}.', ja: '辞書には、一枚では足りないとわかりました。{n}枚。' },
   ],
   bruno: [
     { en: 'Bakers’ breakfast. {n} mugs, sturdy ones.', ja: 'パン屋仲間の朝食会だ。丈夫なのを{n}個。' },
-    { en: 'The bench is full. {n} more.', ja: '長椅子が埋まった。あと{n}個たのむ。' },
+    { after: 4, en: 'The bench is full. {n} more.', ja: '長椅子が埋まった。あと{n}個たのむ。' },
+    { en: 'The last lot got broken. Nobody did it, I am told. {n}.', ja: '前のは割れた。誰もやっていないそうだ。{n}個。' },
+    { en: 'Soup day. {n}. Yes, soup in mugs. Try it.', ja: '今日はスープの日だ。{n}個。マグで飲むんだ。うまいぞ。' },
+    { en: 'Somebody asked if we do tea. I said yes before thinking. {n}.', ja: 'うちで茶は出るのかと聞かれた。出ると言ってしまった。{n}個。' },
+    { en: 'Big ones. I have big hands. {n}.', ja: '大きいのを頼む。手が大きいんだ。{n}個。' },
   ],
   ines: [
     { en: 'The whole post office is writing now. {n}!', ja: '郵便局のみんなも書き始めました。{n}冊お願いします。' },
     { en: 'Thin ones, for uniform pockets. {n}.', ja: '制服のポケットに入るのを{n}冊。' },
+    { en: 'Full again. People keep saying things. {n}.', ja: 'また埋まりました。みんな、よくしゃべるので。{n}冊。' },
+    { after: 3, en: 'Number 9 wants one of her own. Then she told her friends. {n}.', ja: '九番地の人が、自分のも欲しいと。お友だちの分も合わせて{n}冊。' },
+    { en: 'One got rained on. It reads better now. Still, {n}.', ja: '一冊、雨に濡れました。前より味が出ましたが、{n}冊ください。' },
+    { en: 'I have a new route. Hills, dogs, one goat. {n}.', ja: '配達の道が変わりました。坂と、犬と、やぎが一頭。{n}冊。' },
   ],
   wren: [
-    { en: 'His whole street writes back now. {n} pens.', ja: '弟の近所の人まで返事をくれまして。{n}本。' },
+    { after: 4, en: 'His whole street writes back now. {n} pens.', ja: '弟の近所の人まで返事をくれまして。{n}本。' },
     { en: 'A pen for every pocket. {n}, if you would.', ja: 'どの上着にも一本ずつ入れておきたい。{n}本ください。' },
+    { after: 4, en: 'Tom has asked me a question. I shall need {n}.', ja: 'トムに質問をされました。答えるのに{n}本いります。' },
+    { en: 'I have started signing birthday cards for strangers. {n}.', ja: '知らない人の誕生日カードにも書き始めました。{n}本。' },
+    { en: 'The pen at the post office is on a chain. I felt sorry for it. {n}.', ja: '郵便局のペンは、鎖でつながれています。気の毒なので{n}本。' },
+    { after: 4, en: 'My letters are now longer than his garden. {n}.', ja: '手紙が、弟の庭より長くなってきました。{n}本ください。' },
   ],
   olga: [
     { en: 'Snow on the line. {n} blankets before departure.', ja: '線路に雪。発車までに{n}枚ほしい。' },
-    { en: 'Car 5 is jealous. {n}.', ja: '五号車がうらやんでいる。{n}枚。' },
+    { after: 2, en: 'Car 5 is jealous. {n}.', ja: '五号車がうらやんでいる。{n}枚。' },
+    { en: 'A school trip got on in sandals. {n}.', ja: '遠足の子どもたちが、サンダルで乗ってきた。{n}枚。' },
+    { en: 'The night is long. The tunnel is longer. {n}.', ja: '夜は長い。トンネルはもっと長い。{n}枚。' },
+    { en: 'Passengers fold them up and take them home. I saw nothing. {n}.', ja: '乗客が、たたんで持って帰る。私は何も見ていない。{n}枚。' },
+    { en: 'Lost property is all single gloves. They need company. {n}.', ja: '忘れ物の棚が、片方の手袋ばかりだ。さびしそうなので{n}枚。' },
   ],
   pip: [
     { en: 'everyone in my class wants one. thats {n}', ja: 'クラスの みんなが ほしいって。{n}こ' },
     { en: 'its for a concert. {n} at the SAME TIME', ja: 'えんそうかいを する。{n}こ いっぺんに ならす' },
+    { en: 'my teacher says one is enough. she is wrong. {n}', ja: 'せんせいは 一こで たりるって。ちがうと おもう。{n}こ' },
+    { en: 'i am opening a shop too. can i have {n}. you can have half the money', ja: 'わたしも おみせを やる。{n}こ ください。おかねは はんぶん あげる' },
+    { en: 'the cat likes this song. she says {n}', ja: 'ねこが このきょく すきだって。{n}こ ほしいって' },
+    { en: 'its raining and we cant go out. {n}', ja: 'あめで そとに いけない。{n}こ' },
   ],
   abel: [
     { en: 'My crew. {n} watches. They learned it from me.', ja: '船員に{n}個。遅刻は私から覚えたらしい。' },
     { en: '{n}, by noon. My noon.', ja: '{n}個、正午までに。私の言う正午だ。' },
+    { en: 'I meant to order these last Tuesday. {n}.', ja: '先週の火曜に頼むつもりだった。{n}個。' },
+    { en: 'A present for the harbormaster, and for everyone he shouts at. {n}.', ja: '港長への贈り物だ。彼に怒鳴られている全員にも。{n}個。' },
+    { en: 'My wife says one in every room. It is a small house. {n}.', ja: '妻が、部屋ごとに一つと言う。小さな家なのだが。{n}個。' },
+    { en: 'Two of my watches disagree. I need {n} for a vote.', ja: 'うちの時計が二つ、意見が合わない。多数決を取りたい。{n}個。' },
   ],
   juno: [
     { en: 'Painting a night market. I need {n} lights to look at.', ja: '夜市を描いています。見本の灯りが{n}個いります。' },
     { en: 'The stairwell is dark on every floor. {n}.', ja: '階段がどの階も暗くて。{n}個ください。' },
+    { en: 'My neighbor asked what color quiet is. I need {n} to show him.', ja: '隣の人に、静けさは何色かと聞かれました。見せたいので{n}個。' },
+    { en: 'I am out of blue. The paint can wait. {n}.', ja: '青が足りません。絵の具のほうは、後でいいです。{n}個。' },
+    { en: 'I have an exhibition. The gallery has no windows either. {n}.', ja: '展覧会をします。そこにも窓がなくて。{n}個ください。' },
+    { en: 'The moths have sent a request. {n}.', ja: '蛾のみなさんから、要望がありました。{n}個です。' },
   ],
   nobu: [
-    { en: 'For the school. {n}. Leave the wrong star in.', ja: '学校に贈ります。{n}個。間違えた星は、そのままで。' },
-    { en: 'My old colleagues demand {n}. They found the star.', ja: '昔の同僚が{n}個欲しいと。あの星を見つけたそうです。' },
+    { after: 1, en: 'For the school. {n}. Leave the wrong star in.', ja: '学校に贈ります。{n}個。間違えた星は、そのままで。' },
+    { after: 4, en: 'My old colleagues demand {n}. They found the star.', ja: '昔の同僚が{n}個欲しいと。あの星を見つけたそうです。' },
+    { en: 'The children next door ask which star is theirs. {n} should cover it.', ja: '近所の子が、自分の星はどれかと聞きます。{n}個あれば足りるでしょう。' },
+    { en: 'My eyes are not what they were. I would like the sky a little closer. {n}.', ja: '目が弱りました。空に、もう少し近くへ来てほしい。{n}個。' },
+    { en: 'Cloudy all week. {n}, please.', ja: '今週は、ずっと曇りです。{n}個ください。' },
+    { en: 'I talked to a stranger about Saturn for an hour. I owe him {n}.', ja: '知らない人に、土星の話を一時間しました。おわびに{n}個。' },
+  ],
+};
+// 届けたときの一言。その人の言葉と、誰でも言う言葉（ORDER_THANKS）を順に使う
+export const REGULAR_THANKS = {
+  hazel: [
+    { en: 'These will last to the final page.', ja: 'これで、最後のページまで持ちます。' },
+    { en: 'I smelled every one of them. Forgive me.', ja: '全部、匂いをかいでしまいました。すみません。' },
+    { en: 'The reading circle says thank you. In a whisper. They are reading.', ja: '読書会のみんなが、ありがとうと。読んでいるところなので、小声で。' },
+  ],
+  theo: [
+    { en: 'I will read at least one page per bookmark.', ja: '一枚につき、一ページは読みます。' },
+    { en: 'They smell of a field. So does page three now.', ja: '草の匂いがします。三ページ目も、草の匂いになりました。' },
+    { en: 'Not one of them is creased. Look at that.', ja: 'どれも、角がぴんとしています。見てください。' },
+  ],
+  bruno: [
+    { en: 'Good weight.', ja: 'いい重さだ。' },
+    { en: 'There is a loaf in the box. Do not argue.', ja: '箱にパンを一本入れておいた。遠慮するな。' },
+    { en: 'These I will wash myself.', ja: 'これは、自分で洗う。' },
+  ],
+  ines: [
+    { en: 'They fit the pocket. I walked around the block to be sure.', ja: 'ポケットに入りました。近所を一周して確かめました。' },
+    { en: 'I will write that down.', ja: 'いまのも、書いておきますね。' },
+    { en: 'Page one is already taken. Somebody sneezed.', ja: '一ページ目は、もう埋まりました。くしゃみの音です。' },
+  ],
+  wren: [
+    { en: 'A very good comma, all of them.', ja: 'どれも、とても良い「、」が書けます。' },
+    { en: 'I tried one on the receipt. The receipt is now rather moving.', ja: '受け取りで試し書きをしました。なかなか胸を打つ受け取りです。' },
+    { en: 'I have written “thank you” four times. This is the best one.', ja: '「ありがとう」を四回書きました。これがいちばん良く書けた一枚です。' },
+  ],
+  olga: [
+    { en: 'We depart on time.', ja: '定刻に発車する。' },
+    { en: 'Car 4 will be full by eight.', ja: '四号車は、八時には満席だ。' },
+    { en: 'I tried one on my own knees. For testing.', ja: '一枚、自分のひざに掛けた。試験のためだ。' },
+  ],
+  pip: [
+    { en: 'thank you. i opened them all already', ja: 'ありがとう。もう ぜんぶ あけた' },
+    { en: 'one of them is a bit slower. that one is mine', ja: '一こだけ ちょっと おそい。それが わたしの' },
+    { en: 'you can come to the concert. its in my room', ja: 'えんそうかい、きていいよ。わたしの へや' },
+  ],
+  abel: [
+    { en: 'On time. How does that feel?', ja: '時間どおりだ。どんな気分だね。' },
+    { en: 'Already? I have only just arrived.', ja: 'もうできたのか。いま着いたところだ。' },
+    { en: 'I set them all five minutes fast. Old habit.', ja: '全部、五分進めておいた。昔からの癖だ。' },
+  ],
+  juno: [
+    { en: 'I will paint the box as well.', ja: '箱も描きます。' },
+    { en: 'The red one on the left. No, more left. There.', ja: '赤は左に。いえ、もっと左。そこです。' },
+    { en: 'My ceiling is green tonight.', ja: '今夜は、天井が緑です。' },
+  ],
+  nobu: [
+    { en: 'I have turned them all to tonight.', ja: '全部、今夜の空に合わせました。' },
+    { en: 'Forty years of this, and I still say “oh”.', ja: '四十年見ていても、まだ「おお」と言ってしまいます。' },
+    { en: 'It is cloudy. I find I do not mind.', ja: '曇っています。もう、かまいません。' },
   ],
 };
 export const ORDER_THANKS = [

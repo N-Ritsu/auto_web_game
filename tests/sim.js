@@ -52,7 +52,7 @@ function helpWish(state, share, onEvent, t) {
 }
 
 /** 1つの店を maxSec まで遊ぶ。clicks: 1秒に押す回数。think: 買い物の間隔（秒） */
-export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, think = 1, untilTies = Infinity, wish = false, seed = 1, cat = true, onEvent = () => {} } = {}) {
+export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, think = 1, untilTies = Infinity, wish = false, seed = 1, cat = true, front = true, onEvent = () => {} } = {}) {
   const rng = makeRng(seed);
   let sinceBuy = 0; let clickAcc = 0;
   const starSeen = {};
@@ -67,6 +67,12 @@ export function playRun(state, { maxSec = 7200, clicks = 3, clickUntil = 300, th
       }
     }
     if (state.order && !state.order.accepted) S.acceptOrder(state);
+    if (front && S.canChangeFront(state) && t % 5 === 0) { // 朝いちばんに、いちばん売上が増えるものを飾る
+      const now = S.averageIncome(state); const was = state.front;
+      const best = PRODUCTS.filter((d) => state.products[d.id].unlocked).map((d) => { state.front = d.id; return [S.averageIncome(state), d.id]; }).sort((a, b) => b[0] - a[0])[0];
+      state.front = was;
+      if (best[0] > now * 1.02 && S.setFront(state, best[1])) onEvent(t, 'front', `${best[1]} +${Math.round((best[0] / now - 1) * 100)}%`);
+    }
     if (cat && state.cat > 0) { const g = S.petCat(state, rng); onEvent(t, 'cat', g.kind); }
     const r = S.tick(state, 0.25, rng);
     state.stats.playSec += 0.25; state.stats.runSec += 0.25;

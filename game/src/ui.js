@@ -1,5 +1,5 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
-import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE_BONUS, MILESTONES, LIGHTS, WISH, HOME } from './data.js';
+import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, CAT, TIE_BONUS, MILESTONES, LIGHTS, WISH, HOME, FRONT } from './data.js';
 import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES, WISHES, NIGHT_LOG } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
@@ -144,7 +144,36 @@ export function createUI(root, app) {
     b.addEventListener('click', () => { amount = a; sound.play('tab'); render(); });
     return b;
   });
-  const amountBar = el('div', 'amount', el('span', null, t(TEXT.buyAmount)), el('div', 'segs', ...amountBtns));
+  // 店先に飾る品（1日1回）
+  const fTile = mark('', null, 'tiny'); const fName = el('b');
+  const frontBtn = el('button', 'btn front', el('span', 'f-label', t(TEXT.front)), fTile, fName); frontBtn.dataset.action = 'front';
+  frontBtn.addEventListener('click', showFront);
+  const amountBox = el('div', 'a-box', el('span', 'a-label', t(TEXT.buyAmount)), el('div', 'segs', ...amountBtns));
+  const amountBar = el('div', 'amount', frontBtn, amountBox);
+  function renderFront() {
+    frontBtn.hidden = !S.frontOpen(state);
+    if (frontBtn.hidden) return;
+    const def = state.front && defOf(state.front);
+    fTile.hidden = !def;
+    if (def) { setText(fTile, t(def.mark)); setVar(fTile, '--c', def.color); }
+    setText(fName, def ? t(def.name) : t(TEXT.frontNone));
+    frontBtn.classList.toggle('can', S.canChangeFront(state));
+  }
+  function showFront() {
+    sound.play('tab');
+    const can = S.canChangeFront(state);
+    const rows = PRODUCTS.filter((d) => state.products[d.id].unlocked).map((d) => {
+      const now = state.front === d.id; const made = S.shelfSupplyOf(state, d.id); const want = S.baseDemandOf(state, d.id) / (now ? FRONT.mult : 1);
+      const row = el('button', `item pick${now ? ' now' : ''}`, mark(t(d.mark), d.color, 'small'), el('div', 'i-body', el('div', 'row', el('span', 'name', t(d.name)), el('span', 'lv', now ? t(TEXT.frontNow) : '')),
+        el('div', 'pair', el('span', null, t(TEXT.made, { n: rateText(made) })), el('span', made > want ? 'eff' : '', `${t(TEXT.wanted, { n: rateText(want) })} → ${rateText(want * FRONT.mult)}`))));
+      row.dataset.front = d.id; row.disabled = !can || now;
+      row.addEventListener('click', () => { if (!S.setFront(state, d.id)) return; close(); sound.play('open'); scene.lanterns(3); render(); replay(frontBtn, 'bump', 400); });
+      return row;
+    });
+    const done = el('button', 'btn wide', t(TEXT.close)); done.dataset.action = 'front-close';
+    const close = sheet(t(TEXT.frontTitle), [el('p', null, t(TEXT.frontBody, { n: FRONT.mult })), can ? null : el('p', 'eff', t(TEXT.frontUsed)), el('div', 'items picks', ...rows), done], 'frontsheet');
+    done.addEventListener('click', () => close());
+  }
   const howMany = (id) => (amount === 'max' ? Math.max(1, S.maxHire(state, id)) : amount === 'next' ? S.toMilestone(state, id) : amount);
   const list = el('section', 'goods-list');
 
@@ -652,7 +681,8 @@ export function createUI(root, app) {
       setAttr(c.hire, 'title', m ? `${t(TEXT.crafters, { n: p.crafters })}. ${t(TEXT.toMilestone, { n: m })}` : t(TEXT.crafters, { n: p.crafters }));
       if (st === 'idle') canMake = true;
     }
-    amountBar.hidden = crew < 10 && !state.moves;
+    amountBox.hidden = crew < 10 && !state.moves; renderFront();
+    amountBar.hidden = amountBox.hidden && frontBtn.hidden;
     amounts.forEach((a, i) => amountBtns[i].classList.toggle('on', a === amount));
 
     const early = state.runEarned < 25 && !state.moves;

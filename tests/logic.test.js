@@ -427,6 +427,19 @@ test('最初の版（version 1）のセーブを引き継げる', () => {
   tick(s, 1); assert.ok(Number.isFinite(s.coins));
 });
 
+test('店先に飾る品：3つそろってから、1日1回。欲しい人が3倍', () => {
+  const s = createState(); assert.equal(S.setFront(s, 'candle'), false);
+  s.products.bookmark.unlocked = s.products.mug.unlocked = true;
+  const d = S.demandOf(s, 'mug'); assert.equal(S.setFront(s, 'pen'), false);
+  assert.ok(S.setFront(s, 'mug')); assert.equal(S.demandOf(s, 'mug'), d * 3);
+  assert.equal(S.setFront(s, 'candle'), false); s.clock += DAY_SEC;
+  assert.equal(S.setFront(s, 'mug'), false); assert.ok(S.canChangeFront(s)); assert.ok(S.setFront(s, 'candle'));
+  assert.equal(S.demandOf(s, 'mug'), d);
+  const back = S.deserialize(S.serialize(s)); assert.equal(back.front, 'candle'); assert.equal(S.canChangeFront(back), false);
+  s.runEarned = S.earnedForTies(1) * 1.01; S.moveTown(s); assert.equal(s.front, null);
+  assert.equal(S.deserialize('{"front":"pen"}').front, null);
+});
+
 test('控えの文字：書き出して読み込むと同じ店。途中で切れたものは読まない', () => {
   const s = rich(1234); s.guests.hazel1 = 5; s.town = 'maple'; s.moves = 2; s.nights = 3;
   const code = S.toCode(s); const back = S.fromCode(`  ${code.slice(0, 40)}\n${code.slice(40)} `);

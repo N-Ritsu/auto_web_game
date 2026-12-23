@@ -134,6 +134,9 @@ const VIEWS = [
       await page.waitForTimeout(300);
       await page.locator('[data-action=cat]').click({ timeout: 5000, force: true });
       check(await page.evaluate(() => window.__game.state.stats.petted) === 1, `${name}: 猫をなでられる`);
+      await click(page, '[data-action=front]');
+      await click(page, '[data-front=mug]');
+      check(await page.evaluate(() => window.__game.state.front) === 'mug', `${name}: 店先に品を飾れる`);
       if (name === 'mobile') await click(page, '[data-tab=shop]');
       await click(page, '[data-upgrade=shelf]');
       check(await page.evaluate(() => window.__game.state.upgrades.shelf) === 7, `${name}: 改装できる`);

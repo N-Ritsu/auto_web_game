@@ -46,6 +46,9 @@ export const PHASES = [
 ];
 export const DAY_SEC = PHASES.reduce((a, p) => a + p.sec, 0);
 
+// ---- 店先に飾る品：欲しい人が mult 倍。from 個の商品がそろったら使える。替えられるのは1日1回 ----
+export const FRONT = { mult: 3, from: 3 };
+
 // ---- 今日の出来事（1日ごと。好まれる商品の値段が DAY_FAVOR 倍。値段が下がる商品はない） ----
 export const DAY_FAVOR = 2;
 export const DAY_KINDS = [
@@ -252,6 +255,12 @@ export const TEXT = {
   toNext: { en: 'To ×2', ja: '節目まで' },
   toNextTip: { en: 'Up to the next number where they work twice as fast', ja: '次に速さが2倍になる人数まで' },
   ideasAll: { en: 'Use {n} at once', ja: '{n}件まとめて' },
+  front: { en: 'In the window', ja: '店先' },
+  frontNone: { en: 'Choose', ja: '選ぶ' },
+  frontTitle: { en: 'What goes in the window?', ja: '店先に、何を飾りますか' },
+  frontBody: { en: '×{n} as many people will want it. You can change it once a day.', ja: '飾った品は、欲しい人が {n}倍になります。替えられるのは1日に1回です。' },
+  frontUsed: { en: 'You can change it again tomorrow morning.', ja: '次に替えられるのは、明日の朝です。' },
+  frontNow: { en: 'In the window now', ja: 'いま店先に' },
   buyAmount: { en: 'Hire at once', ja: 'まとめて雇う' },
   open: { en: 'Start selling', ja: '取り扱う' },
   nextUp: { en: 'Next on the shelf', ja: '次に置く商品' },

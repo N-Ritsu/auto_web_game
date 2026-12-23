@@ -65,6 +65,7 @@ export function createScene(state) {
   const inside = el('div', 'inside');
   const shop = el('div', 'shop', el('div', 'roof'), upper, el('div', 'awning'), inside);
   const crowd = el('div', 'crowd');
+  const easelTile = el('b'); const easel = el('div', 'easel', easelTile); // 店先に飾った品
   const dayPill = el('div', 'daypill');
   const dayText = el('span', 'daytext');
   const phaseText = el('span', 'phasetext');
@@ -85,7 +86,7 @@ export function createScene(state) {
   root.append(stars, el('div', 'comet'), orb, world, el('div', 'flags'), garland, rain, el('div', 'dusk'));
   const catBtn = el('button', 'cat', ...catParts()); const kitten = el('div', 'kitten', ...catParts()); catBtn.prepend(kitten);
   catBtn.hidden = true;
-  world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, mark, el('div', 'ground'), lamps, shop, crowd);
+  world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, mark, el('div', 'ground'), lamps, shop, easel, crowd);
 
   const spots = PRODUCTS.map((def) => {
     const blob = person(def.color);
@@ -101,7 +102,7 @@ export function createScene(state) {
   });
 
   // ---- 大きさ：高さ WORLD_H の世界を、枠の高さに合わせて拡大・縮小する ----
-  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null;
+  let W = 0; let H = 0; let K = 1; let spotW = 0; let shopLeft = 0; let shopW = 0; let openCount = -1; let solo = null; let stood = null;
   // 大きさは変わったときだけ受け取る（毎コマ測ると、そのたびに並べ直しが起きて重い）
   let boxW = 0; let boxH = 0;
   const measure = () => { boxW = root.clientWidth; boxH = root.clientHeight; };
@@ -111,15 +112,15 @@ export function createScene(state) {
     const w = boxW; const h = boxH; if (!w) return;
     const open = spots.filter((s) => state.products[s.def.id].unlocked).length;
     const alone = root.closest('.early') !== null;
-    if (w === W && h === H && open === openCount && alone === solo) return;
+    if (w === W && h === H && open === openCount && alone === solo && !state.front === stood) return;
     const first = openCount < 0 || (w !== W && h === H);
-    W = w; H = h; openCount = open; solo = alone;
+    W = w; H = h; openCount = open; solo = alone; stood = !state.front;
     K = Math.min(H / WORLD_H, W / 210); // 縦に余ったら、空を広げる
     const vw = W / K;
     setVar(world, 'width', `${vw.toFixed(1)}px`);
     setVar(world, 'transform', `scale(${K.toFixed(4)})`);
     const wide = W > 700;
-    const room = wide ? vw - 26 - 330 / K : vw - 16;
+    const room = wide ? vw - 26 - 330 / K : vw - 16 - (state.front ? 38 : 0); // 飾り台の分
     spotW = Math.min(wide ? 66 : 62, Math.floor((room - 16) / open));
     // 日よけの縞が左右対称に終わる幅にそろえる
     shopW = Math.max(108, Math.floor((spotW * open + 16 + 4) / 28 + (wide || open < 3 ? 0.99 : 0)) * 28 - 4);
@@ -127,6 +128,7 @@ export function createScene(state) {
     setVar(root, '--spot', `${spotW}px`);
     setVar(shop, '--shop-w', `${shopW}px`);
     setVar(shop, '--shop-l', `${shopLeft.toFixed(1)}px`);
+    setVar(easel, '--easel-x', `${Math.min(shopLeft + shopW + 8, vw - 44).toFixed(1)}px`);
     // 建物は店の右どなり。店が通りいっぱいのとき（スマホ）は、屋根の後ろから上だけ見える（右上は日付の札があるので左へ）
     setVar(world, '--mark-x', `${(wide ? Math.max(shopLeft + shopW + 78, vw * 0.6) : (shopLeft + shopW + 170 < vw ? shopLeft + shopW + 64 : vw * 0.22)).toFixed(0)}px`);
     setVar(root.parentElement, '--hint-x', `${((shopLeft + shopW + 14) * K).toFixed(0)}px`);
@@ -192,7 +194,7 @@ export function createScene(state) {
   }
 
   let orderWalker = null;
-  const orderX = () => Math.min(right() - 58, shopLeft + shopW + 40);
+  const orderX = () => Math.min(right() - 58, shopLeft + shopW + 66);
   function update(dt, sales) {
     layout();
     for (const s of spots) {
@@ -294,6 +296,9 @@ export function createScene(state) {
     setData(root, 'phase', ph.id);
     setData(root, 'town', currentTown(state).id);
     kitten.hidden = !hasKitten(state);
+    const front = spots.find((s) => s.def.id === state.front);
+    easel.hidden = !front;
+    if (front) { setText(easelTile, t(front.def.mark)); setVar(easel, '--c', front.def.color); }
     const w = wishInfo(state);
     setData(root, 'built', w.phase === 'later' || w.phase === 'none' || w.phase === 'ask' ? '' : Math.min(3, w.stage));
     root.classList.toggle('lit', isLit(state, w.town));

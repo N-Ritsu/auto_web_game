@@ -2,7 +2,7 @@
 import {
   PRODUCTS, UPGRADES, IDEAS, PHASES, DAY_SEC, MILESTONES, KEEPSAKES, TOWNS, ORDER, DAY_KINDS, DAY_FAVOR, CAT,
   HIRE_GROWTH, STAR_GROWTH, WAITING_MAX, SHELF_MIN, SHELF_SEC, OFFLINE_CAP_SEC,
-  WISH, WISH_NEEDS, LIGHTS, HOME,
+  FRONT, WISH, WISH_NEEDS, LIGHTS, HOME,
   TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS, PARCEL_SEC, PARCEL_MIN, SHOP_MAX,
 } from './data.js';
 import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY } from './story.js';
@@ -24,7 +24,7 @@ export function createState() {
     version: 2,
     // 今の店（のれん分けで新しくなる）
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
-    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
+    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
     // ずっと残る
     totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0,
     stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
@@ -105,7 +105,7 @@ export function supplyOf(state, id) {
 export const shelfSupplyOf = (state, id) => supplyOf(state, id) * (wishShare(state, id) ? 1 - WISH.share : 1);
 // 時間帯をならした、欲しい人の数（1秒あたり）
 export function baseDemandOf(state, id) {
-  return PRODUCT[id].demand * 2 ** starInfo(state, id).stars * demandMult(state);
+  return PRODUCT[id].demand * 2 ** starInfo(state, id).stars * demandMult(state) * (state.front === id ? FRONT.mult : 1);
 }
 export function demandOf(state, id) {
   return baseDemandOf(state, id) * phaseDemand(state, phaseAt(state.clock).id);
@@ -248,6 +248,16 @@ export function writeNight(state, away) {
   return state.nights;
 }
 export const hasKitten = (state) => state.nights >= NIGHT_LOG.length;
+
+// ---- 店先に飾る品 ----
+export const frontOpen = (state) => PRODUCTS.filter((d) => state.products[d.id].unlocked).length >= FRONT.from;
+export const canChangeFront = (state) => frontOpen(state) && state.frontDay !== dayNumber(state);
+export function setFront(state, id) {
+  if (!canChangeFront(state) || state.front === id || !state.products[id]?.unlocked) return false;
+  state.front = id;
+  state.frontDay = dayNumber(state);
+  return true;
+}
 
 // ---- 特別注文 ----
 function tickOrders(state, dt, rng) {
@@ -579,7 +589,7 @@ export function moveTown(state, to = nextTown(state)) {
   state.town = to;
   Object.assign(state, {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
-    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
+    order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
   });
   state.stats.runSec = 0;
   applyKey(state);
@@ -658,6 +668,7 @@ export function deserialize(json) {
     p.sold = int(src.sold);
     p.fans = num(src.fans, p.sold);
   }
+  if (base.products[data.front]?.unlocked) { base.front = data.front; base.frontDay = int(data.frontDay); }
   if (Array.isArray(data.shops)) {
     for (const x of data.shops) if (x && APPRENTICES[x.town] && !base.shops.some((y) => y.town === x.town)) base.shops.push({ town: x.town, day: Math.max(1, int(x.day, 1)) });
   }

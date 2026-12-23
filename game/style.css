@@ -632,6 +632,8 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 @keyframes arrive { from { opacity: 0; transform: translateY(16px) scale(0.94); } }
 .bump { animation: bump 0.3s var(--spring); }
 @keyframes bump { 40% { transform: scale(1.25); } }
+.front.bump { animation-name: bump-wide; } /* 横長なので、小さく跳ねる（画面の外に出ないように） */
+@keyframes bump-wide { 40% { transform: scale(1.05); } }
 .glow { animation: glow 1.2s; }
 @keyframes glow { 20% { box-shadow: 0 0 0 4px var(--gold), 0 0 34px rgba(224, 165, 38, 0.55); } }
 

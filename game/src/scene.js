@@ -40,7 +40,7 @@ function skyline(cls, seed, count) {
 export const catParts = () => [el('i', 'tail'), el('i', 'body'), el('i', 'head', el('i'), el('i'), el('div', 'eyes', el('i'), el('i')))];
 
 // 町の願いで建つもの（形は style.css の .landmark。町ごとに [data-town] で変わる）
-export const landmark = () => el('div', 'landmark', el('i', 'beam'), el('i', 'p3'), el('i', 'p2'), el('i', 'p1'), el('i', 'scaf'), el('i', 'glow'));
+export const landmark = () => el('div', 'landmark', el('i', 'beam'), el('i', 'p3'), el('i', 'p2'), el('i', 'p1'), el('i', 'scaf'), el('i', 'halo'));
 
 export function createScene(state) {
   const root = el('section', 'street');

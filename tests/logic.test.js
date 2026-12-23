@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import * as S from '../game/src/state.js';
 import { PRODUCTS, IDEAS, TOWNS, KEEPSAKES, TEXT, UPGRADES, PHASES, DAY_SEC, DAY_KINDS, DAY_FAVOR, CAT, OFFLINE_CAP_SEC, WAITING_MAX, ORDER, LIGHTS, WISH_NEEDS } from '../game/src/data.js';
-import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, WISHES, FINALE } from '../game/src/story.js';
+import { GUESTBOOK, REGULARS, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, REGULAR_THANKS, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_KITTEN, WISHES, FINALE } from '../game/src/story.js';
 import { formatNumber, formatCost, formatTime, formatCount } from '../game/src/format.js';
 import { playRun, makeRng } from './sim.js';
 
@@ -160,7 +160,7 @@ test('まとめて：買える工夫だけを安い順に取り入れ、節目�
 test('夜番の日誌：1時間以上の留守ごとに1つ進み、最後に子猫が来る', () => {
   const s = createState();
   assert.equal(S.writeNight(s, 3599), 0);
-  for (let i = 1; i <= NIGHT_LOG.length; i++) { assert.equal(S.hasKitten(s), false); assert.equal(S.writeNight(s, 4000), i); }
+  for (let i = 1; i <= NIGHT_LOG.length; i++) { assert.equal(S.hasKitten(s), i > NIGHT_KITTEN); assert.equal(S.writeNight(s, 4000), i); }
   assert.equal(S.writeNight(s, 1e6), 0); assert.ok(S.hasKitten(s));
   assert.equal(S.deserialize(S.serialize(s)).nights, NIGHT_LOG.length);
   assert.equal(S.deserialize('{"nights":999}').nights, NIGHT_LOG.length);

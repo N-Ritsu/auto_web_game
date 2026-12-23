@@ -5,7 +5,7 @@ import {
   FRONT, WISH, WISH_NEEDS, LIGHTS, HOME,
   TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS, PARCEL_SEC, PARCEL_MIN, SHOP_MAX,
 } from './data.js';
-import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY } from './story.js';
+import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS, LIT_LETTERS, LIT_LETTER_DAYS, NIGHT_LOG, NIGHT_AWAY, NIGHT_KITTEN } from './story.js';
 
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 const PRODUCT = byId(PRODUCTS);
@@ -249,7 +249,7 @@ export function writeNight(state, away) {
   state.nights += 1;
   return state.nights;
 }
-export const hasKitten = (state) => state.nights >= NIGHT_LOG.length;
+export const hasKitten = (state) => state.nights >= NIGHT_KITTEN;
 
 // ---- 店先に飾る品 ----
 export const frontOpen = (state) => PRODUCTS.filter((d) => state.products[d.id].unlocked).length >= FRONT.from;

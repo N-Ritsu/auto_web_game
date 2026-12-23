@@ -348,7 +348,7 @@ export const TEXT = {
   nightLog: { en: 'The night shift’s log', ja: '夜番の日誌' },
   nightN: { en: 'The night shift’s log, no. {n}', ja: '夜番の日誌 その{n}' },
   nightNext: { en: 'The next entry is written when you are away for an hour or more.', ja: '1時間以上留守にすると、続きが書かれます。' },
-  nightEnd: { en: 'Thread now goes wherever Button goes.', ja: 'イトは、ボタンの行く所へついて行くようになりました。' },
+  nightEnd: { en: 'The log ends here. The rounds do not.', ja: '日誌はここまでです。見回りは、続いています。' },
   wishAway: { en: 'While you were out: {x}', ja: '留守のあいだに：{x}' },
   finale: { en: 'The night of the lights', ja: '灯りの夜' },
   finaleSkip: { en: 'Skip', ja: '飛ばす' },

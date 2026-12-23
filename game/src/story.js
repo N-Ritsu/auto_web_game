@@ -280,8 +280,17 @@ export const NIGHT_LOG = [
   { en: 'It does not care for the dark. That explains the candles. I have stopped counting them.', ja: '暗いのが苦手らしい。それでキャンドルだったのか。数えるのは、やめにした。' },
   { en: 'We held a meeting about the name. It slept in the thread drawer the whole time. So, Thread.', ja: '名前を決める会議を開いた。本人は、糸の引き出しでずっと寝ていた。それで、イトになった。' },
   { en: 'The two of them went out together this evening. Sewed my buttons back on. Left one loose, in case.', ja: '夕方、二匹で出かけていった。上着のボタンを縫い直した。一つだけ、ゆるくしておいた。念のため。' },
+  // ここから続編：イトの仕事
+  { en: 'Thread has started walking the round with me. She inspects the locks. She cannot reach the locks.', ja: 'イトが見回りについてくるようになった。鍵を調べる係らしい。鍵には、届かない。' },
+  { en: 'She stopped at the third shelf and would not move. The third shelf was loose. I tightened it.', ja: '三段目の棚の前で、動かなくなった。棚が、ゆるんでいた。締め直した。' },
+  { en: 'She stopped at the window. The latch was off. I have worked here for months.', ja: '窓の前で止まった。掛け金が外れていた。私は、もう何か月もここにいるのだが。' },
+  { en: 'Tonight she sat down in front of me. I checked myself all over. It was the loose button.', ja: '今夜は、私の前に座った。体じゅうを確かめた。ゆるくしておいた、あのボタンだった。' },
+  { en: 'Sewed it on properly. She went to the next thing.', ja: 'きちんと縫いつけた。イトは、次の仕事に向かった。' },
+  { en: 'She put out one paw at the back room and waited. It was dark in there. We went in together.', ja: '奥の部屋の前で、前足を一本出して待っていた。中は暗い。二人で入った。' },
+  { en: 'No candle tonight. She did the whole round by herself. I followed, a little behind, in case.', ja: '今夜は、キャンドルなし。イトは一匹で最後まで回った。私は少し後ろを歩いた。念のため。' },
 ];
 export const NIGHT_AWAY = 3600; // 秒
+export const NIGHT_KITTEN = 14; // ここまで読むと、イトが通りを歩くようになる
 
 // ---- 任せた店からの便り（任せてから LETTER_DAYS 日たつと1通ずつ届く） ----
 export const LETTER_DAYS = [1, 4, 9, 16];

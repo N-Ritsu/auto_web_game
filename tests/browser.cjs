@@ -99,7 +99,7 @@ const VIEWS = [
       const r = b.getBoundingClientRect();
       if (!r.width) continue;
       if (r.left < -1 || r.right > innerWidth + 1) bad.push(`画面の外：${b.textContent.slice(0, 20)}`);
-      if (b.scrollWidth > b.clientWidth + 2 && !b.classList.contains('make')) bad.push(`文字が切れている：${b.textContent.slice(0, 30)}`);
+      if (b.textContent && b.scrollWidth > b.clientWidth + 2 && !b.classList.contains('make')) bad.push(`文字が切れている：${b.textContent.slice(0, 30)}`);
     }
     return bad;
   });
@@ -268,7 +268,7 @@ const VIEWS = [
       await page.close();
 
       // 5.5 贈り物の相談：いちばん長い話でも崩れず、2品を選んで包み、手帳に残る
-      page = await open(name, viewport, locale, { ...LATE_SAVE, order: null, orderIn: 900, gift: 'lamp-globe', gifts: { 'candle-mug': 3, 'bookmark-pen': 4 } });
+      page = await open(name, viewport, locale, { ...LATE_SAVE, order: null, orderIn: 900, gift: 'lamp-globe', gifts: { 'candle-mug': 3, 'bookmark-pen': 4, 'candle-pen': 4 }, fits: { 'candle-mug': 3, 'candle-pen': 4 } });
       await page.waitForTimeout(900);
       await shot(page, '17-gift');
       await noProblem(page, '贈り物の相談');
@@ -288,7 +288,7 @@ const VIEWS = [
       await click(page, '[data-book=gifts]');
       await page.waitForTimeout(300);
       await click(page, '[data-gift=candle-mug]');
-      check((await page.locator('.g-card strong').textContent()).length > 2 && await page.locator('.g-cell[data-state=got]').count() === 3, `${name}: 包みの手帳で、前の包みを見返せる`);
+      check((await page.locator('.g-card strong').textContent()).length > 2 && await page.locator('.g-cell[data-state=got]').count() === 4 && await page.locator('.g-after[data-has="1"]').count() === 1 && await page.locator('.g-cell[data-news=new]').count() === 1, `${name}: 包みの手帳で、前の包みを見返せる`);
       await shot(page, '20-giftbook');
       await noProblem(page, '包みの手帳');
       await page.close();

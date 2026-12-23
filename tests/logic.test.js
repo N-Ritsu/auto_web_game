@@ -492,6 +492,14 @@ test('贈り物の相談：注文と交代で来て、2品を包むと手帳に�
   // 文章：全45組。相談の台詞に、品の名前が出てこない
   assert.equal(GIFTS.length, 45); assert.equal(new Set(GIFTS.flatMap((g) => [g.name.en, g.name.ja, g.note.en, g.note.ja, g.ask.en, g.ask.ja])).size, 270);
   for (const g of GIFTS) { assert.equal(giftKey(...g.pair), g.id); for (const x of [g.name, g.ask, g.note]) assert.ok(x.en && x.ja, g.id); for (const p of g.pair) { const d = S.productDef(p); assert.ok(!g.ask.ja.includes(d.name.ja) && !g.ask.en.toLowerCase().includes(d.name.en.toLowerCase()), g.id); } }
+  for (const g of GIFTS) assert.ok(g.after.en && g.after.ja, g.id);
+  // 「その後」：ぴったりの人に渡した次の日に届く。外れた組の相談は、また来る
+  const d = createState(); for (const id of ['candle', 'bookmark', 'mug', 'notebook']) Object.assign(d.products[id], { unlocked: true, crafters: 5 });
+  d.gift = 'candle-mug'; S.wrapGift(d, 'candle', 'bookmark'); assert.deepEqual(d.fits, {});
+  d.gift = 'candle-mug'; S.wrapGift(d, 'candle', 'mug'); assert.equal(S.hasStory(d, 'candle-mug'), false);
+  d.clock = DAY_SEC - 0.05; assert.deepEqual(tick(d, 0.1, rng).stories, ['candle-mug']); assert.ok(S.hasStory(d, 'candle-mug')); assert.equal(S.newStories(d).length, 1);
+  d.heard['candle-mug'] = 1; assert.equal(S.newStories(d).length, 0); assert.deepEqual(S.deserialize(S.serialize(d)).fits, d.fits);
+  for (const g of GIFTS) d.gifts[g.id] = 1; d.order = null; d.giftTurn = true; d.orderIn = 0; tick(d, 0.1, rng); assert.ok(d.gift && !d.fits[d.gift]);
   for (const x of [...GIFT_SAID.fit, ...GIFT_SAID.other]) assert.ok(x.en && x.ja);
 });
 

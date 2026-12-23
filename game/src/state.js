@@ -28,7 +28,7 @@ export function createState() {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
     order: null, orderIn: ORDER.firstIn, gift: null, giftTurn: false, cat: 0, catIn: CAT.firstIn, boost: 0, front: null, frontDay: 0,
     // ずっと残る
-    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0, told: {}, gifts: {},
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, town: TOWNS[0].id, guests: {}, shops: [], wishes: {}, nights: 0, told: {}, gifts: {}, fits: {}, heard: {},
     stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0, gifts: 0, fits: 0 },
     savedAt: Date.now(),
   };
@@ -219,6 +219,7 @@ export function tick(state, dt, rng = Math.random) {
     result.parcel = parcelNow(state);
     if (result.parcel) { earn(state, result.parcel); result.earned += result.parcel; }
     result.letters = freshLetters(state);
+    result.stories = newStories(state).filter((id) => state.fits[id] === totalDays(state) - 1);
   }
   return result;
 }
@@ -330,7 +331,7 @@ function finishOrder(state, rng) {
 }
 
 // ---- 贈り物の相談 ----
-// gift: 相談の中身（合う組の id） / gifts: { 組: 初めて包んだ日 }
+// gift: 相談の中身（合う組の id） / gifts: { 組: 初めて包んだ日 } / fits: { 組: ぴったりの人に渡した日 } / heard: { 組: 「その後」を読んだか }
 const PAIRS = Object.fromEntries(PRODUCTS.map((p) => [p.id, GIFTS.filter((g) => g.pair.includes(p.id)).map((g) => g.id)]));
 export const giftMult = (state, id) => 1 + GIFT_BONUS * PAIRS[id].reduce((a, k) => a + (state.gifts[k] ? 1 : 0), 0);
 export const giftCount = (state) => Object.keys(state.gifts).length;
@@ -338,12 +339,16 @@ function pickGift(state, rng) {
   if (PRODUCTS.filter((d) => state.products[d.id].unlocked).length < GIFT_FROM) return null;
   const can = GIFTS.filter((g) => g.pair.every((id) => state.products[id].unlocked));
   const fresh = can.filter((g) => !state.gifts[g.id]);
-  // まだ手帳にない組から。今ある品で包める組が全部そろっていたら、ときどきだけ来る
-  if (!fresh.length && rng() > 0.35) return null;
-  const pool = fresh.length ? fresh : can;
+  // まだ手帳にない組 → 合う人に渡していない組。どちらもそろっていたら、ときどきだけ来る
+  const unmet = can.filter((g) => !state.fits[g.id]);
+  if (!unmet.length && rng() > 0.35) return null;
+  const pool = fresh.length ? fresh : unmet.length ? unmet : can;
   return pool[Math.floor(rng() * pool.length) % pool.length].id;
 }
 export const giftReward = (state, fit) => Math.max(50, averageIncome(state) * GIFT_SEC) * (fit ? GIFT_FIT : 1);
+// 「その後」：ぴったりの人に渡した次の日に届く
+export const hasStory = (state, id) => state.fits[id] > 0 && totalDays(state) > state.fits[id];
+export const newStories = (state) => Object.keys(state.fits).filter((id) => !state.heard[id] && hasStory(state, id));
 // 2品を選んで包む。{ id, fit, isNew, reward } を返す
 export function wrapGift(state, a, b, rng = Math.random) {
   if (!state.gift || a === b || !state.products[a]?.unlocked || !state.products[b]?.unlocked) return null;
@@ -352,7 +357,7 @@ export function wrapGift(state, a, b, rng = Math.random) {
   earn(state, reward);
   if (isNew) state.gifts[id] = totalDays(state);
   state.stats.gifts += 1;
-  if (fit) state.stats.fits += 1;
+  if (fit) { state.stats.fits += 1; state.fits[id] ??= totalDays(state); }
   state.gift = null; state.giftTurn = false;
   state.orderIn = nextOrderIn(state, rng) * 0.6; // 注文より手早く済むので、次の人も早めに
   return { id, fit, isNew, reward };
@@ -738,6 +743,7 @@ export function deserialize(json) {
   if (!Array.isArray(data.shops)) for (const x of TOWNS.slice(0, base.moves)) if (!base.shops.some((y) => y.town === x.id)) base.shops.push({ town: x.id, day: base.stats.days + 1 });
   if (!data.stats) base.stats.sold = PRODUCTS.reduce((a, d) => a + base.products[d.id].sold, 0);
   for (const g of GIFTS) if (num(data.gifts?.[g.id])) base.gifts[g.id] = int(data.gifts[g.id]);
+  for (const g of GIFTS) if (base.gifts[g.id] && num(data.fits?.[g.id])) { base.fits[g.id] = int(data.fits[g.id]); if (data.heard?.[g.id]) base.heard[g.id] = 1; }
   base.giftTurn = data.giftTurn === true;
   if (GIFT[data.gift]?.pair.every((id) => base.products[id].unlocked)) base.gift = data.gift;
   const o = base.gift ? null : data.order;

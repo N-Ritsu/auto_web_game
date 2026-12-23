@@ -703,6 +703,10 @@ button.m-town:not(:disabled):hover .m-name { text-decoration: underline; text-un
 .segs.wide { display: flex; margin-bottom: 14px; } .segs.wide .seg { flex: 1; padding: 6px 4px; }
 .g-card { display: flex; gap: 14px; align-items: flex-start; min-height: 86px; margin: 12px 0; padding: 12px 14px; border-radius: 13px; background: var(--card); box-shadow: 0 0 0 1.5px var(--line); }
 .g-card strong { font-weight: 900; font-size: 15px; } .g-card .note { margin: 1px 0 3px; }
+.g-card { flex-wrap: wrap; } .g-card > div:nth-child(2) { flex: 1; min-width: 0; }
+.g-after { flex-basis: 100%; padding-top: 9px; border-top: 1.5px dotted var(--line-deep); color: var(--muted); font-size: 12.5px; } .g-after[data-has="1"] { color: var(--ink); font-size: 14px; line-height: 1.6; }
+.g-cell { position: relative; } .g-cell[data-news=read]::before, .g-cell[data-news=new]::before { content: ""; position: absolute; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #fff3dc; box-shadow: 0 0 0 1.5px rgba(59, 47, 40, 0.14); }
+.g-cell[data-news=new]::after { content: ""; position: absolute; right: -4px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--panel); }
 .g-table { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
 .g-head, .g-cell { aspect-ratio: 1; border-radius: 7px; display: grid; place-items: center; padding: 0; border: 0; }
 .g-head { background: var(--c); color: #fff; font-weight: 900; font-size: 13px; line-height: 1; } .g-head.off { background: var(--line); color: var(--muted); }

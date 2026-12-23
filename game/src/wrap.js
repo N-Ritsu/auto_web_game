@@ -1,7 +1,7 @@
 // 贈り物の相談の画面（2品を選んで包む）と、包みの手帳（全45組の表）
 import { PRODUCTS, TEXT } from './data.js';
 import { GIFTS, GIFT, GIFT_SAID, GIFT_BONUS, giftKey } from './gifts.js';
-import { productDef, wrapGift, giftCount } from './state.js';
+import { productDef, wrapGift, giftCount, hasStory } from './state.js';
 import { formatNumber as fmt } from './format.js';
 import { el, setText, setData, replay } from './dom.js';
 import { t } from './i18n.js';
@@ -84,8 +84,8 @@ export function openWrap(state, { sheet, sound, person, onDone }) {
 
 // ---- 包みの手帳：階段の形の表。段の端の品と、列の上の品の組が、そのマスに入る ----
 export function createGiftBook(state, sound) {
-  const sum = el('p', 'quiet'); const big = parcel('small'); const name = el('strong'); const note = el('p', 'note'); const pair = el('div', 'desc');
-  const card = el('div', 'g-card', big.root, el('div', null, name, note, pair));
+  const sum = el('p', 'quiet'); const big = parcel('small'); const name = el('strong'); const note = el('p', 'note'); const pair = el('div', 'desc'); const after = el('p', 'g-after');
+  const card = el('div', 'g-card', big.root, el('div', null, name, note, pair), after);
   const table = el('div', 'g-table');
   const heads = PRODUCTS.map((d, i) => { const m = el('div', 'g-head'); m.style.setProperty('--c', d.color); m.style.gridArea = `${i + 1} / ${i + 1}`; return { d, m }; });
   let shown = null;
@@ -101,26 +101,29 @@ export function createGiftBook(state, sound) {
   let key = '';
   function update(force) {
     const open = PRODUCTS.map((d) => +state.products[d.id].unlocked).join('');
-    const k = `${giftCount(state)}:${open}`;
+    const news = GIFTS.filter((g) => hasStory(state, g.id));
+    const k = `${giftCount(state)}:${open}:${news.length}:${Object.keys(state.fits).length}`;
     if (k === key && !force) return;
-    if (k !== key && !force) shown = null;
     key = k;
     const n = giftCount(state);
-    setText(sum, n >= GIFTS.length ? t(TEXT.giftFull) : t(TEXT.giftSum, { a: n, b: GIFTS.length, p: Math.round(GIFT_BONUS * 100) }));
+    setText(sum, n >= GIFTS.length ? t(TEXT.giftFull) : t(TEXT.giftSum, { a: n, b: GIFTS.length, p: Math.round(GIFT_BONUS * 100) }) + (news.length ? ` ${t(TEXT.giftStories, { n: news.length })}` : ''));
     const seen = (id) => state.products[id].unlocked || GIFTS.some((g) => state.gifts[g.id] && g.pair.includes(id));
     for (const { d, m } of heads) { setText(m, seen(d.id) ? t(d.mark) : '?'); m.classList.toggle('off', !seen(d.id)); m.title = seen(d.id) ? t(d.name) : ''; }
     const last = Object.keys(state.gifts).reduce((a, id) => (!a || state.gifts[id] >= state.gifts[a] ? id : a), null);
-    const at = shown || last;
+    const at = shown || news.find((g) => !state.heard[g.id])?.id || last; // 新しい知らせがあれば、それを開いておく
     for (const { g, c } of cells) {
       const got = !!state.gifts[g.id]; const can = g.pair.every(seen);
-      setData(c, 'state', got ? 'got' : can ? 'can' : 'off'); c.disabled = !can;
+      setData(c, 'state', got ? 'got' : can ? 'can' : 'off'); setData(c, 'news', !hasStory(state, g.id) ? '' : state.heard[g.id] || g.id === at ? 'read' : 'new'); c.disabled = !can;
       c.classList.toggle('on', g.id === at);
       const text = got ? t(g.name) : can ? both(g) : t(TEXT.bookHidden); c.title = text; c.setAttribute('aria-label', text);
     }
     card.hidden = !at; if (!at) return;
+    const story = hasStory(state, at); if (story) state.heard[at] = 1;
     const g = GIFT[at]; const got = !!state.gifts[at];
     big.set(g.pair); big.root.classList.toggle('tied', got);
     setText(name, got ? t(g.name) : t(TEXT.giftNotYet)); setText(note, got ? t(g.note) : ''); setText(pair, both(g));
+    after.hidden = !got; setData(after, 'has', story ? 1 : 0);
+    setText(after, t(story ? g.after : state.fits[at] ? TEXT.giftWait : TEXT.giftUnmet));
   }
-  return { root, update };
+  return { root, update, show(id) { shown = id; update(true); } };
 }

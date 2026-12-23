@@ -775,7 +775,7 @@ export function createUI(root, app) {
     const alert = {
       goods: ['ask', 'ready'].includes(S.wishInfo(state).phase) || state.gift || (state.order && !state.order.accepted) || canHire || (nx && !nBtn.disabled && !next.hidden),
       shop: affordUp || S.visibleIdeas(state).some((d) => d.cost <= state.coins),
-      book: unread.size > 0, move: S.tiesOnMove(state) >= 1 && (!state.moves || (S.wishInfo(state).phase === 'lit')), // 灯りがついたら、次の町へ
+      book: unread.size > 0 || S.newStories(state).length > 0, move: S.tiesOnMove(state) >= 1 && (!state.moves || (S.wishInfo(state).phase === 'lit')), // 灯りがついたら、次の町へ
     };
     for (const x of tabs) { x.b.hidden = !seen[x.id]; x.dot.hidden = !alert[x.id] || x.id === tab; }
     renderOrder(); renderWish(); shareRoom();
@@ -803,6 +803,10 @@ export function createUI(root, app) {
     for (const l of result.letters || []) {
       sound.play('letter');
       notice(mark(t(TEXT.letterMark), null, 'small tie'), t(TEXT.letterFrom, { name: t(APPRENTICES[l.town].name), town: townOf(l.town) }), t(l.text), () => { openTab('move'); render(); });
+    }
+    for (const id of result.stories || []) {
+      sound.play('letter');
+      notice(mark(t(TEXT.parcelMark), null, 'small tie'), t(TEXT.giftAfter, { name: t(GIFT[id].name) }), t(GIFT[id].after), () => { openTab('book'); bookPart = 'gifts'; giftBook.show(id); render(); });
     }
     if (result.order) {
       sound.play('order');

@@ -1,6 +1,6 @@
 // 画面。DOM は最初に1回だけ作り、あとは変わった文字と状態だけ更新する。
 import { PRODUCTS, UPGRADES, IDEAS, KEEPSAKES, TOWNS, TEXT, TOWN_FAVOR, DAY_FAVOR, CAT, TIE_BONUS, GUEST_BONUS, MILESTONES } from './data.js';
-import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS } from './story.js';
+import { REGULARS, GUESTBOOK, SHOP_NOTES, ORDER_LINES, ORDER_THANKS, APPRENTICES } from './story.js';
 import * as S from './state.js';
 import { formatNumber as fmt, formatCost, formatCount, formatTime } from './format.js';
 import { el, setText, setVar, setData, setAttr, replay, pressable, reducedMotion } from './dom.js';
@@ -240,7 +240,28 @@ export function createUI(root, app) {
     el('p', 'body', t(TEXT.moveBody)), mBtn,
     el('p', 'quiet', t(TEXT.tiesNote, { p: Math.round(TIE_BONUS * 100) })), keepBox);
 
+  const shopList = el('div', 'pages');
+  const oldBox = el('div', 'old', el('h2', null, t(TEXT.oldShops)), el('p', 'quiet', t(TEXT.oldNote)), shopList);
+  movePanel.append(oldBox);
+  let shopKey = '';
+  const townOf = (id) => t(TOWNS.find((x) => x.id === id).name);
+  function renderShops() {
+    oldBox.hidden = !state.shops.length;
+    const key = `${state.shops.length}:${S.totalDays(state)}`;
+    if (key === shopKey) return;
+    shopKey = key;
+    shopList.replaceChildren(...[...state.shops].reverse().map((s) => {
+      const got = S.lettersOf(state, s);
+      const page = el('article', 'page oldshop', el('div', 'p-head', el('i', 'miniawning'), el('div', null,
+        el('div', 'name', townOf(s.town)), el('div', 'desc', t(TEXT.keptBy, { name: t(APPRENTICES[s.town].name), n: S.shopDays(state, s) })))),
+      got.length ? el('div', 'entries', ...got.map((x) => el('p', null, t(x)))) : el('div', 'p-next', t(TEXT.letterSoon)));
+      page.dataset.shop = s.town;
+      return page;
+    }));
+  }
+
   function renderMove() {
+    renderShops();
     const gain = S.tiesOnMove(state);
     setText(mGain, fmt(gain));
     const from = S.earnedForTies(gain); const to = S.earnedForTies(gain + 1);
@@ -253,7 +274,7 @@ export function createUI(root, app) {
     keepBox.hidden = !state.ties;
     // 2軒目からは、形見の品を先に見せる
     if (state.moves && movePanel.firstChild !== keepBox) movePanel.prepend(keepBox);
-    else if (!state.moves && movePanel.lastChild !== keepBox) movePanel.append(keepBox);
+    else if (!state.moves && keepBox.nextSibling !== oldBox) oldBox.before(keepBox);
     setText(mHave, t(TEXT.tiesHave, { n: S.tiesLeft(state) }));
     for (const k of keeps) {
       const lv = state.keepsakes[k.def.id]; const full = lv >= k.def.max; const c = S.keepsakeCost(state, k.def.id);
@@ -534,6 +555,11 @@ export function createUI(root, app) {
         const have = k.fav.filter((id) => state.products[id].unlocked);
         notice(mark(t(k.mark), null, 'small plain'), t(k.name), t(TEXT.todayFav, { list: (have.length ? have : k.fav).map(nameOf).join(getLang() === 'ja' ? '・' : ', '), n: DAY_FAVOR, note: t(k.note) }));
       }
+    }
+    if (result.parcel) notice(mark(t(TEXT.parcelMark), null, 'small plain'), t(TEXT.parcel, { n: fmt(result.parcel) }));
+    for (const l of result.letters || []) {
+      sound.play('letter');
+      notice(mark(t(TEXT.letterMark), null, 'small tie'), t(TEXT.letterFrom, { name: t(APPRENTICES[l.town].name), town: townOf(l.town) }), t(l.text), () => { openTab('move'); render(); });
     }
     if (result.order) {
       sound.play('order');

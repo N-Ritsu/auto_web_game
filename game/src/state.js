@@ -2,9 +2,9 @@
 import {
   PRODUCTS, UPGRADES, IDEAS, PHASES, DAY_SEC, MILESTONES, KEEPSAKES, TOWNS, ORDER, DAY_KINDS, DAY_FAVOR, CAT,
   HIRE_GROWTH, STAR_GROWTH, WAITING_MAX, SHELF_MIN, SHELF_SEC, OFFLINE_CAP_SEC,
-  TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS,
+  TIE_BASE, TIE_POWER, TIE_BONUS, TOWN_FAVOR, GUEST_BONUS, PARCEL_SEC, PARCEL_MIN, SHOP_MAX,
 } from './data.js';
-import { GUESTBOOK, regularOf, ORDER_LINES } from './story.js';
+import { GUESTBOOK, regularOf, ORDER_LINES, APPRENTICES, LETTER_DAYS } from './story.js';
 
 const byId = (list) => Object.fromEntries(list.map((x) => [x.id, x]));
 const PRODUCT = byId(PRODUCTS);
@@ -24,7 +24,7 @@ export function createState() {
     coins: 0, runEarned: 0, clock: 0, products: freshProducts(), upgrades: zeros(UPGRADES), ideas: {},
     order: null, orderIn: ORDER.firstIn, cat: 0, catIn: CAT.firstIn, boost: 0,
     // ずっと残る
-    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, guests: {},
+    totalEarned: 0, ties: 0, tiesSpent: 0, keepsakes: zeros(KEEPSAKES), moves: 0, guests: {}, shops: [],
     stats: { made: 0, orders: 0, sold: 0, days: 0, playSec: 0, runSec: 0, away: 0, shelfFull: 0, bestRate: 0, rain: 0, petted: 0 },
     savedAt: Date.now(),
   };
@@ -204,6 +204,9 @@ export function tick(state, dt, rng = Math.random) {
   if (dayNumber(state) !== today) {
     state.stats.days += dayNumber(state) - today; result.newDay = true;
     if (dayKind(state).id === 'rain') state.stats.rain += 1;
+    result.parcel = parcelNow(state);
+    if (result.parcel) { earn(state, result.parcel); result.earned += result.parcel; }
+    result.letters = freshLetters(state);
   }
   return result;
 }
@@ -430,9 +433,22 @@ export const earnedForTies = (n) => TIE_BASE * n ** (1 / TIE_POWER);
 export const tiesOnMove = (state) => tiesFor(state.runEarned);
 export const tiesLeft = (state) => state.ties - state.tiesSpent;
 
+// 任せた店。同じ町に2軒目を出したら、前の弟子がそのまま両方をみる
+export const shopDays = (state, shop) => Math.max(0, totalDays(state) - shop.day);
+export const lettersOf = (state, shop) => APPRENTICES[shop.town].letters.filter((_, i) => shopDays(state, shop) >= LETTER_DAYS[i]);
+export function parcelNow(state) {
+  const n = Math.min(SHOP_MAX, state.shops.length);
+  return n ? n * Math.max(PARCEL_MIN, averageIncome(state) * PARCEL_SEC) : 0;
+}
+// ちょうど今日届いた便り
+const freshLetters = (state) => state.shops.filter((s) => LETTER_DAYS.includes(shopDays(state, s)))
+  .map((s) => ({ town: s.town, text: lettersOf(state, s).at(-1) }));
+
 export function moveTown(state) {
   const gain = tiesOnMove(state);
   if (gain < 1) return 0;
+  const town = currentTown(state).id;
+  if (!state.shops.some((s) => s.town === town)) state.shops.push({ town, day: totalDays(state) });
   state.ties += gain;
   state.moves += 1;
   Object.assign(state, {
@@ -503,11 +519,16 @@ export function deserialize(json) {
     p.sold = int(src.sold);
     p.fans = num(src.fans, p.sold);
   }
+  if (Array.isArray(data.shops)) {
+    for (const x of data.shops) if (x && APPRENTICES[x.town] && !base.shops.some((y) => y.town === x.town)) base.shops.push({ town: x.town, day: Math.max(1, int(x.day, 1)) });
+  }
   for (const u of UPGRADES) base.upgrades[u.id] = int(data.upgrades?.[u.id]);
   for (const k of KEEPSAKES) base.keepsakes[k.id] = Math.min(k.max, int(data.keepsakes?.[k.id]));
   for (const i of IDEAS) if (data.ideas?.[i.id] === true) base.ideas[i.id] = true;
   for (const g of GUESTBOOK) if (num(data.guests?.[g.id])) base.guests[g.id] = data.guests[g.id];
   for (const k in base.stats) base.stats[k] = num(data.stats?.[k]);
+  // 便りの仕組みができる前に任せた店
+  for (const x of TOWNS.slice(0, base.moves)) if (!base.shops.some((y) => y.town === x.id)) base.shops.push({ town: x.id, day: base.stats.days + 1 });
   if (!data.stats) base.stats.sold = PRODUCTS.reduce((a, d) => a + base.products[d.id].sold, 0);
   const o = data.order;
   if (o && PRODUCT[o.product] && base.products[o.product].unlocked && num(o.need) >= 1) {

@@ -193,6 +193,11 @@ export const TOWNS = [
   { id: 'hill', fav: ['pen', 'globe'], name: { en: 'Observatory Hill', ja: '天文台の丘' }, note: { en: 'They turn the streetlights off for the stars.', ja: '星のために、街灯を消す町。' } },
 ];
 
+// 任せた店からの仕送り：毎朝、1軒につき売上の何秒ぶんか（SHOP_MAX 軒ぶんまで）
+export const PARCEL_SEC = 10;
+export const PARCEL_MIN = 15;
+export const SHOP_MAX = 6;
+
 // 形見の品（ご縁と交換。ずっと残る）
 export const KEEPSAKES = [
   { id: 'apron', mark: { en: 'A', ja: '前' }, cost: 1, growth: 2.2, max: 10, mult: 1.25, name: { en: 'Worn-in apron', ja: '着慣れた前掛け' }, desc: { en: 'Everything is made 25% faster', ja: 'すべて 25% 速く作れる' } },
@@ -287,6 +292,14 @@ export const TEXT = {
   moveConfirm: { en: 'Move to {town}?', ja: '{town}へ移りますか' },
   moveGain: { en: 'You take {n} ties with you.', ja: 'ご縁を {n} 持っていきます。' },
   notYet: { en: 'Stay for now', ja: 'まだここにいる' },
+  oldShops: { en: 'Shops you left', ja: '任せた店' },
+  oldNote: { en: 'Every morning they send a little something.', ja: '毎朝、少しずつ仕送りが届きます。' },
+  keptBy: { en: 'Kept by {name}. Day {n}', ja: '店主は{name}。任せて{n}日' },
+  letterSoon: { en: 'No letter yet', ja: 'まだ便りはありません' },
+  letterFrom: { en: 'A letter from {name}, {town}', ja: '{town}の{name}から便り' },
+  parcelMark: { en: 'P', ja: '包' },
+  letterMark: { en: 'L', ja: '便' },
+  parcel: { en: 'From the shops you left: +{n}', ja: '任せた店から仕送り：+{n}' },
   keepsakes: { en: 'Keepsakes', ja: '形見の品' },
   owned: { en: 'All collected', ja: 'すべて集めた' },
   welcome: { en: 'Welcome back', ja: 'おかえりなさい' },

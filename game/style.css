@@ -101,8 +101,8 @@ button:disabled { cursor: default; }
 
 /* ---- 通り ---- */
 .stage { position: relative; flex: none; }
-.street { position: relative; height: 236px; transition: height 0.9s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; isolation: isolate; --wall: #e9cfae; --awning: var(--accent); --roof: #a5573a; --hill: #e3cfb4; --far: #ecd9bf; --road: #d8c3a4; }
-.world { position: absolute; left: 0; top: 0; height: 236px; transform-origin: 0 0; }
+.street { contain: strict; position: relative; height: 236px; transition: height 0.9s cubic-bezier(0.4, 0, 0.2, 1); overflow: hidden; isolation: isolate; --wall: #e9cfae; --awning: var(--accent); --roof: #a5573a; --hill: #e3cfb4; --far: #ecd9bf; --road: #d8c3a4; }
+.world { position: absolute; left: 0; bottom: 0; height: 236px; transform-origin: 0 100%; z-index: 2; }
 .sky { position: absolute; inset: 0; opacity: 0; transition: opacity 4s linear; z-index: 0; }
 .sky.morning { background: linear-gradient(#cfe3e2, #fbe7d2 70%); }
 .sky.day { background: linear-gradient(#bfe0e6, #f3efdd 75%); }
@@ -214,7 +214,7 @@ button:disabled { cursor: default; }
 /* 人 */
 .person { position: relative; width: 28px; height: 32px; flex: none; border-radius: 14px 14px 11px 11px; background: var(--coat, var(--c)); box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.1); }
 .eyes { position: absolute; top: 10px; left: 0; right: 0; display: flex; justify-content: center; gap: 7px; }
-.eyes i { width: 3.5px; height: 4.5px; border-radius: 50%; background: var(--ink); animation: blink 4.6s infinite; }
+.eyes i { width: 3.5px; height: 4.5px; border-radius: 50%; background: var(--ink); animation: blink 4.6s var(--blink, 0s) infinite; }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
 .person b { position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); font-size: 10px; font-weight: 900; line-height: 12px; min-width: 13px; padding: 0 2px; text-align: center; border-radius: 4px; background: #fffaf2; color: var(--ink); }
 .crowd { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
@@ -230,7 +230,7 @@ button:disabled { cursor: default; }
 .happy .bag { transform: none; }
 .earn { position: absolute; bottom: 152px; transform: translateX(-50%); font-weight: 900; font-size: 15px; color: #fff; text-shadow: 0 0 3px var(--gold-deep), 0 1px 0 var(--gold-deep), 0 0 6px rgba(120, 80, 10, 0.6); animation: earn 1.1s ease-out forwards; white-space: nowrap; }
 @keyframes earn { 0% { opacity: 0; translate: 0 8px; } 15% { opacity: 1; translate: 0 0; } 70% { opacity: 1; } 100% { opacity: 0; translate: 0 -34px; } }
-.daypill { position: absolute; z-index: 7; right: 14px; top: 24px; display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 99px; background: rgba(255, 250, 242, 0.92); font-size: 12.5px; }
+.daypill { position: fixed; z-index: 6; right: 82px; top: 18px; display: flex; align-items: center; gap: 7px; padding: 4px 12px 4px 5px; border-radius: 99px; background: #f3e8d8; font-size: 12.5px; }
 .daytext { font-weight: 800; }
 .daydial { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(#fffaf2 32%, transparent 34%), conic-gradient(var(--accent) var(--t, 0deg), var(--line-deep) 0); }
 
@@ -361,7 +361,7 @@ button:disabled { cursor: default; }
 .item:disabled .tie-cost { color: inherit; }
 
 /* ---- 知らせ ---- */
-.notices { position: fixed; z-index: 20; left: 16px; top: 88px; width: min(370px, calc(100vw - 32px)); pointer-events: none; }
+.notices { position: fixed; z-index: 20; left: 16px; top: 88px; width: min(370px, calc(100vw - 637px)); pointer-events: none; }
 .notice { pointer-events: auto; width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; border: 0; padding: 11px 15px; border-radius: 15px; background: var(--ink); color: #fff8ee; box-shadow: 0 8px 26px rgba(59, 47, 40, 0.28); animation: arrive 0.4s var(--spring); transition: opacity 0.25s, transform 0.25s; }
 .notice.out { opacity: 0; transform: translateY(-10px); }
 .n-title { font-size: 13px; font-weight: 800; }
@@ -414,6 +414,7 @@ button:disabled { cursor: default; }
   .street { height: 190px; }
   .top { padding-block: 5px 3px; }
   .wallet { font-size: 25px; }
+  .daypill { top: 12px; }
   .tabs { top: 80px; } .right { padding-top: 58px; }
 }
 @media (max-width: 1080px) and (min-width: 861px) {
@@ -444,7 +445,7 @@ button:disabled { cursor: default; }
   .tab.on-wide .dot { display: block; } .tab .dot[hidden] { display: none; }
   .goods-list { grid-template-columns: minmax(0, 1fr); padding: 10px 10px 16px; }
   .early .goods-list { grid-template-columns: minmax(0, 1fr); }
-  .early .street { height: min(420px, calc(100dvh - 260px)); }
+  .early .street { height: calc(100dvh - 210px); }
   .card { grid-template-columns: 58px minmax(0, 1fr) 92px; gap: 11px; padding: 9px; }
   .make, .mark.ghost { width: 58px; height: 58px; }
   #app[data-order="1"] .goods-list { padding-bottom: 128px; }
@@ -453,7 +454,8 @@ button:disabled { cursor: default; }
   #app:not([data-tab=goods]) .order { display: none; }
   .o-who { display: block; } .o-body { flex: 1; min-width: 0; }
   .notices { left: 10px; bottom: auto; top: 66px; width: calc(100vw - 20px); }
-  .hint { left: 50%; right: auto; translate: -50% 0; width: max-content; max-width: calc(100vw - 30px); bottom: auto; top: 34px; }
+  .daypill { position: absolute; right: 14px; top: 24px; background: rgba(255, 250, 242, 0.92); }
+  .hint { left: 50%; right: auto; translate: -50% 0; width: max-content; max-width: calc(100vw - 30px); bottom: auto; top: 72px; }
   .hint::after { left: 50%; bottom: -5px; }
 }
 

@@ -294,7 +294,7 @@ export function createUI(root, app) {
     panel.scrollTop = 0;
   }
 
-  const left = el('div', 'left', el('div', 'stage', scene.root, hint, order), amountBar, list);
+  const left = el('div', 'left', el('div', 'stage', scene.root, scene.pill, hint, order), amountBar, list);
   root.append(header, el('main', 'layout', left, el('div', 'right', panel)), nav, notices);
   openTab('goods');
 
@@ -461,9 +461,10 @@ export function createUI(root, app) {
     amountBar.hidden = crew < 10 && !state.moves;
     amounts.forEach((a, i) => amountBtns[i].classList.toggle('on', a === amount));
 
+    const early = state.runEarned < 25 && !state.moves;
     const nx = S.nextProduct(state);
     // 最初は何も見せず、少し売れたら次の商品をのぞかせる
-    next.hidden = !nx || (state.runEarned < nx.unlockCost * 0.12 && !state.moves);
+    next.hidden = !nx || early || (state.runEarned < nx.unlockCost * 0.12 && !state.moves);
     if (nx) {
       setText(nTile, t(nx.mark)); nTile.style.setProperty('--c', nx.color);
       setText(nName, t(nx.name)); setText(nCost.n, formatCost(nx.unlockCost));
@@ -488,7 +489,6 @@ export function createUI(root, app) {
     if (tab === 'move') renderMove();
 
     // 必要になったものから現れる
-    const early = state.runEarned < 25 && !state.moves && !state.upgrades.sign;
     root.classList.toggle('early', early);
     const seen = { goods: true, shop: true, book: Object.keys(state.guests).length > 1, move: state.moves > 0 || state.runEarned > S.earnedForTies(1) * 0.02 };
     const alert = {

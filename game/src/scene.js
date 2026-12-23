@@ -15,6 +15,7 @@ const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function person(color, initial) {
   const p = el('div', 'person', el('div', 'eyes', el('i'), el('i')));
   p.style.setProperty('--coat', color);
+  p.style.setProperty('--blink', `${(-Math.random() * 5).toFixed(2)}s`);
   if (initial) { p.classList.add('regular'); p.append(el('b', null, initial)); }
   return p;
 }
@@ -65,8 +66,8 @@ export function createScene(state) {
   const dayDial = el('i', 'daydial');
   dayPill.append(dayDial, dayText, phaseText);
   const world = el('div', 'world');
-  root.append(world, dayPill);
-  world.append(...root.querySelectorAll('.sky'), stars, orb, el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, el('div', 'ground'), lamps, shop, crowd);
+  root.append(stars, orb, world);
+  world.append(el('div', 'land back'), skyline('far', 7, 26), el('div', 'land front'), skyline('near', 91, 20), weather, el('div', 'ground'), lamps, shop, crowd);
 
   const spots = PRODUCTS.map((def) => {
     const blob = person(def.color);
@@ -90,7 +91,7 @@ export function createScene(state) {
     if (w === W && h === H && open === openCount && alone === solo) return;
     const first = openCount < 0 || (w !== W && h === H);
     W = w; H = h; openCount = open; solo = alone;
-    K = H / WORLD_H;
+    K = Math.min(H / WORLD_H, W / 210); // 縦に余ったら、空を広げる
     const vw = W / K;
     setVar(world, 'width', `${vw.toFixed(1)}px`);
     setVar(world, 'transform', `scale(${K.toFixed(4)})`);
@@ -252,6 +253,6 @@ export function createScene(state) {
     walkers.length = 0; orderWalker = null; openCount = -1; W = 0;
     for (const s of spots) { s.queue.length = 0; s.pending = 0; s.popSum = 0; s.open = null; s.cell.hidden = s.spot.hidden = true; }
   }
-  return { root, update, slow, reset, clear, spots };
+  return { root, pill: dayPill, update, slow, reset, clear, spots };
 }
 export { REGULARS };

@@ -106,7 +106,7 @@ test('時間帯：1日が一周し、夕方は欲しい人が増える', () => {
 
 test('夜に貯めた在庫が夕方に売れる（棚を増やす意味がある）', () => {
   const sim = (shelf) => {
-    const s = createState(); s.upgrades.shelf = shelf; s.products.candle.crafters = 4; // 作る速さ 2/秒、欲しい人 1.6/秒（夕方 3.2）
+    const s = createState(); s.upgrades.shelf = shelf; s.products.candle.crafters = 8; // 作る速さ 4/秒、欲しい人 3/秒（夕方 6）
     s.products.candle.fans = -1e9; // ★を止めて比べる
     let e = 0; for (let t = 0; t < DAY_SEC * 3; t += 0.5) { s.orderIn = 1e9; e += tick(s, 0.5).earned; } return e;
   };

@@ -96,6 +96,7 @@ export function createUI(root, app) {
       const now = state.products[def.id].crafters;
       if (S.milestonesReached(now) > before) {
         sound.play('milestone'); replay(card, 'glow', 1200);
+        if (now >= 100) scene.lanterns(3);
         notice(mark(t(def.mark), def.color, 'small'), t(TEXT.milestone, { name: t(def.name), n: MILESTONES.filter((m) => now >= m).pop() }));
       } else sound.play('buy');
       replay(badge, 'bump', 260);
@@ -126,6 +127,8 @@ export function createUI(root, app) {
     const def = S.nextProduct(state);
     if (!def || !S.unlock(state, def.id)) return;
     sound.play('open');
+    const last = !S.nextProduct(state);
+    scene.lanterns(last ? 36 : 5);
     notice(mark(t(def.mark), def.color, 'small'), t(TEXT.opened, { name: t(def.name) }));
     render(); scene.update(0, noSales);
     const card = cards.find((c) => c.def === def).card;
@@ -302,7 +305,7 @@ export function createUI(root, app) {
         openTab(state.ties ? 'move' : 'goods'); render();
       }, 900);
       setTimeout(() => veil.classList.add('out'), 2900);
-      setTimeout(() => veil.remove(), 3700);
+      setTimeout(() => { veil.remove(); scene.lanterns(state.moves === 1 ? 30 : 14); }, 3500);
     });
   }
 
@@ -354,6 +357,10 @@ export function createUI(root, app) {
       notice(r ? person(r.color, r.initial) : mark(t(TEXT.bookMark), null, 'small plain'), r ? t(TEXT.wrote, { name: t(r.name) }) : t(TEXT.newPage), t(g.text), () => { openTab('book'); render(); });
     }
     sound.play('letter');
+    if (Object.keys(state.guests).length === GUESTBOOK.length) { // 最後の1ページ
+      scene.lanterns(60); sound.play('move');
+      notice(mark(t(TEXT.bookMark), null, 'small tie'), t(TEXT.bookFull), t(TEXT.bookFullSub));
+    }
   }
 
   // 数字を浮かせる

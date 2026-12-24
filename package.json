@@ -3,8 +3,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.js",
-    "sim": "node tests/sim.js",
-    "browser": "node tests/browser.cjs"
+    "test": "node --test tests/*.test.js"
   }
 }

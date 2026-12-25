@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id), cv = $('view'), q = new URLSearch
 const KEY = 'winter-ring-1';
 const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
-let opening = true; // 題字は、開いてから最初に輪を動かすまで
+let opening = true, told = 0; // 題字は、開いてから最初に輪を動かすまで
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
 let noteT = 0, lastPointer = null, busy = false, acc = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
@@ -25,13 +25,13 @@ async function load(i) {
   const v = S.make(LEVELS[n]), r0 = v.lv.ring0 || [1.6, 8.5]; if (!change && !first && lastPointer) r0.splice(0, 2, ...lim(scene.toGround(...lastPointer)));
   Object.assign(v.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true });
   if (first || change) { busy = true; await scene.load(n, v); if (me !== loading) return; }
-  L = n; w = v; busy = false; cleared = idle = hinting = demo = stuck = acc = 0; touched = false; seen = { cells: false, state: [], gate: [], snow: 0, step: 0 };
+  L = n; w = v; busy = false; told = 0; watch(); cleared = idle = hinting = demo = stuck = acc = 0; touched = false; seen = { cells: false, state: [], gate: [], snow: 0, step: 0 };
   save.last = L; store(); words(); scene.resize(); cv.style.opacity = 1; ahead(L + 1);
 }
 // 次の庭の絵を先に読んでおく
 const ahead = (n) => { if (n < LEVELS.length) for (const k of ['spring', 'winter', 'data_spring']) new Image().src = `art/levels/${String(n + 1).padStart(2, '0')}_${k}.webp`; };
 function words() {
-  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; if (opening && $('logo')) { $('logo').alt = t.title; const g = $('logo'), f = `art/ui/logo_${save.lang}.webp`; g.onload = () => { g.hidden = !opening; }; g.onerror = () => { g.hidden = true; }; if (!g.src.endsWith(f)) g.src = f; } $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
+  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; if (opening && $('logo')) { $('logo').alt = t.title; const g = $('logo'), f = `art/ui/logo_${save.lang}.webp`; g.onload = () => { g.hidden = !opening; }; g.onerror = () => { g.hidden = true; }; if (!g.src.endsWith(f)) g.src = f; } $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').dataset.note = ''; tell(); $('btn-hint').textContent = t.hint;
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 // 机の花びん。摘んで帰った雪の花が、庭ごとに1本ずつ立つ
@@ -58,7 +58,16 @@ on('btn-sound', () => { save.sound = !save.sound; store(); words(); }); on('btn-
 addEventListener('resize', () => scene && scene.resize()); addEventListener('keydown', (e) => { if (e.key === 'r') load(L); });
 
 // ---- 状態の変わり目で音を鳴らす
-function note(m) { $('tip').textContent = m; clearTimeout(noteT); noteT = setTimeout(words, 4500); }
+// 案内は、その出来事が起きてから出す。先に答えを教えない
+const EVENTS = {
+  start: () => true, bud: () => w.lv.snow.some((q) => Math.hypot(q[0] - w.ring.x, q[1] - w.ring.y) < w.ring.r), bridge: () => w.wither.some((v) => v > .5),
+  fast: () => touched && w.cells.some((c) => c.r.fast && Math.hypot(c.x - w.ring.x, c.y - w.ring.y) < w.ring.r * .7), dry: () => w.walkers.some((o) => o.f === 'dry'),
+  bush: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.lv.bushes.some((b) => Math.hypot(b[0] - o.p[0], b[1] - o.p[1]) < .8)), ride: () => w.walkers.some((o) => o.state === 'ride'), stuck: () => w.rafts.some((r) => r.stuck), passed: () => w.rafts.some((r) => r.s > 6.2),
+  over: () => w.cells.some((c) => c.r.over && c.wet > .5), gate: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.gates.some((g) => g.open < .6 && Math.hypot(g.at[0] - o.p[0], g.at[1] - o.p[1]) < .8)), shut: () => w.gates.some((g) => g.open < .4),
+};
+const tell = () => { const v = T().tips[L][told - 1]; $('tip').textContent = v ? v[1] : ''; $('tip').hidden = !v; };
+function watch() { const list = T().tips[L]; for (let i = list.length; i > told; i--) if (EVENTS[list[i - 1][0]]()) { told = i; if ($('tip').dataset.note !== '1') tell(); break; } }
+function note(m) { $('tip').hidden = false; $('tip').dataset.note = '1'; $('tip').textContent = m; clearTimeout(noteT); noteT = setTimeout(() => { $('tip').dataset.note = ''; tell(); }, 5000); }
 function listen() {
   const f = w.cells.some((c) => c.frozen); if (f !== seen.cells) { seen.cells = f; (f ? play.freeze : play.thaw)(); }
   const o = w.walkers[0]; w.walkers.forEach((k, i) => { if (k.state !== seen.state[i]) { if (k.state === 'swim') play.splash(); if (k.state === 'ride') play.board(); seen.state[i] = k.state; } });
@@ -69,7 +78,7 @@ function listen() {
   const n = w.snow.filter(Boolean).length; if (n > seen.snow) play.snow(); if (n < seen.snow) note(T().drop); seen.snow = n;
 }
 function tick() {
-  S.step(w, 1 / 60); listen(); idle += 1 / 60;
+  S.step(w, 1 / 60); listen(); watch(); idle += 1 / 60;
   if (w.done && !cleared) { cleared = w.t; }
 }
 // 触る前は、輪の動かし方を見せる。ヒントを押した後は、置く場所を見せる

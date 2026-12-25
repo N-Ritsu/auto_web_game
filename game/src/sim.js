@@ -9,6 +9,7 @@ export const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t =
 export const smooth = (pl, n = 8) => { if (pl.length < 3) return pl; const o = []; for (let i = 0; i < pl.length - 1; i++) { const a = pl[Math.max(0, i - 1)], b = pl[i], c = pl[i + 1], d = pl[Math.min(pl.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; o.push([0, 1].map((j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))); } } o.push(pl.at(-1)); return o; };
 export const prepare = (l) => l.ready ? l : { ...l, ready: true, river: l.river.map((r) => ({ ...r, pts: smooth(r.pts) })), gaps: (l.gaps || []).map((r) => ({ ...r, pts: smooth(r.pts) })), path: l.path.map((r) => r.pts ? { ...r, pts: smooth(r.pts) } : r) };
 // 面のデータ → 計算用の状態
+const turning = (w, h) => { const c = cellAt(w, h.river, h.s); return !c.frozen && c.wet > .5 && c.q >= h.need - .05; };
 export function make(lv0) {
   const lv = prepare(lv0);
   const cells = [], rv = lv.river.map((r) => { const L = len(r.pts), n = Math.max(2, Math.round(L / CELL)), ids = []; for (let i = 0; i < n; i++) { const s = (i + .5) * L / n, q = along(r.pts, s), k = cells.length; cells.push({ r, s, x: q[0], y: q[1], a: q[2], up: i ? k - 1 : -1, down: [], wet: 1, q: 1, frozen: false }); ids.push(k); if (i) cells[k - 1].down.push(k); } return { r, L, n, ids }; });
@@ -17,7 +18,8 @@ export function make(lv0) {
   const order = [], go = (k) => { order.push(k); cells[k].down.forEach(go); }; lv.river.forEach((r, i) => { if (r.from == null) go(rv[i].ids[0]); });
   const w = { lv, cells, rv, order, t: 0, ring: { x: 6, y: 1, tx: 6, ty: 1, r: lv.ringR || 1.35, on: false }, wither: (lv.bridges || []).map(() => 0), wheels: (lv.wheels || []).map((h) => ({ ...h, spin: 0, a: 0 })), gates: (lv.gates || []).map((h) => ({ ...h, open: 0 })), rafts: (lv.rafts || []).map((f) => ({ ...f, s: f.dock })), falls: 0, done: false, bush: (lv.bushes || []).map(() => 0), snow: (lv.snow || []).map(() => false),
     walkers: (lv.walkers || [0]).map((s) => ({ leg: 0, s, safe: [0, s], state: 'walk', wait: 0 })) };
-  for (let i = 0; i < 400; i++) water(w, .05); return w;
+  for (let i = 0; i < 400; i++) water(w, .05);
+  for (const h of w.wheels) h.spin = turning(w, h) ? 1 : 0; for (const q of w.gates) q.open = w.wheels[q.wheel].spin; return w;
 }
 const inRing = (w, x, y, m = 0) => w.ring.on && Math.hypot(x - w.ring.x, y - w.ring.y) < w.ring.r + m;
 // fast の川（急流）は凍らない。上流を止めて干上がらせるしかない
@@ -34,7 +36,7 @@ function water(w, dt) {
       const main = fork ? sib.filter((d) => !C[d].r.over && C[d].pass) : sib, use = !fork ? sib : main.length ? main : sib.filter((d) => C[d].r.over && C[d].pass), head = fork && c.r !== u.r;
       const dry = head && c.r.over && main.length > 0;
       wet = u.frozen || dry ? 0 : u.wet > .55 ? 1 : 0; q = c.pass && u.q > .02 && (!fork || use.includes(i)) ? u.q / (fork ? use.length : 1) : 0; }
-    if (!c.frozen) { const d = wet - c.wet; c.wet += Math.sign(d) * Math.min(Math.abs(d), k); } c.q += (q - c.q) * kq;
+    if (!c.frozen) { const d = wet - c.wet; c.wet += Math.sign(d) * Math.min(Math.abs(d), k); } c.q += (q - c.q) * (q > c.q ? Math.min(1, dt * 26) : kq);
   }
 }
 // 見えている水の幅の半分。絵もこの値で描く
@@ -52,8 +54,8 @@ export function step(w, dt) {
   const { ring: g, lv } = w; w.t += dt; const k = Math.min(1, dt * 18); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; water(w, dt);
   (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .3; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
   // 茂み：春は道をふさぎ、輪が重なると枯れて通れる
-  (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.25); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : b[2] || 3)); });
-  for (const h of w.wheels) { const c = cellAt(w, h.river, h.s); const v = !c.frozen && c.wet > .5 && c.q >= h.need - .05 ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
+  (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.05); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : b[2] || 3)); });
+  for (const h of w.wheels) { const v = turning(w, h) ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
   for (const q of w.gates) { const up = w.wheels[q.wheel].spin > .5; q.open += ((up ? 1 : 0) - q.open) * Math.min(1, dt * (up ? 6 : q.linger ? .75 : 5)); }
   for (const f of w.rafts) {
     const c = cellAt(w, f.river, f.s), rider = w.walkers.find((o) => o.on === f && o.state === 'ride'); f.dry = !c.frozen && c.wet < .5; f.still = c.frozen || inRing(w, c.x, c.y) || f.dry || c.q < .05;
@@ -62,7 +64,7 @@ export function step(w, dt) {
     if (f.s > w.rv[f.river].L - .3) { if (rider) wash(w, rider, along(w.rv[f.river].r.pts, f.s)); f.s = f.dock; }
   }
   for (const o of w.walkers) {
-    if (o.state === 'home') continue; if (o.state === 'swim') { if ((o.wait -= dt) <= 0) { [o.leg, o.s] = o.safe; o.state = 'walk'; o.on = null; } continue; }
+    if (o.state === 'home') continue; if (o.state === 'swim') { if ((o.wait -= dt) <= 0) { [o.leg, o.s] = o.safe; o.state = 'walk'; o.on = null; o.p = along(lv.path[o.leg].pts, o.s); } continue; }
     // 岸といかだの間は、ぴょんと跳ぶ。z は地面からの高さ（絵のため）
     if (o.state === 'hop') { o.u += dt / .38; const u = Math.min(1, o.u), to = o.on ? along(w.rv[o.on.river].r.pts, o.on.s) : o.to; o.p = [o.from[0] + (to[0] - o.from[0]) * u, o.from[1] + (to[1] - o.from[1]) * u, Math.atan2(to[1] - o.from[1], to[0] - o.from[0])]; o.z = Math.sin(u * Math.PI) * .7; if (u >= 1) { o.z = 0; o.state = o.on ? 'ride' : 'walk'; } continue; }
     const leg = lv.path[o.leg];

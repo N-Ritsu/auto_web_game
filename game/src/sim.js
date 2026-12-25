@@ -74,7 +74,7 @@ export function step(w, dt) {
     if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - f.dock) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && f.s > leg.off - 1 && f.s < leg.off + 1.5) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = o.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
     const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
     // つぼみのすぐ手前で、一度だけ足を止めて見上げる。咲けば摘んで、すぐ歩き出す
-    (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && !o.seen[i] && D(p, q) < .38) { o.seen[i] = true; o.look = lv.look ?? LOOK; } });
+    (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && !o.seen[i] && D(p, q) < .38) { o.seen[i] = true; o.look = LOOK; } });
     if (o.look > 0) { o.look = w.snow.every(Boolean) ? 0 : o.look - dt; o.state = 'look'; o.p = p; o.dir = p[2]; o.f = f; continue; }
     const a = along(leg.pts, o.s + .3); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at)) || (lv.bushes || []).some((b, i) => w.bush[i] < .6 && D(a, b) < .45 && D(p, b) > D(a, b));
     const queue = w.walkers.some((q) => q !== o && q.state !== 'home' && q.state !== 'swim' && q.path === o.path && q.leg === o.leg && q.s > o.s && q.s - o.s < (lv.apart || .7)); o.run = clear(w, o); if (footing(w, a) && !shut && !queue) { o.s += SPEED * (o.run ? 1.9 : 1) * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;

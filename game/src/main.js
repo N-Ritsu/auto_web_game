@@ -75,9 +75,11 @@ function ghost(t) {
   if (!touched && !w.done && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
   return null;
 }
-let last = 0;
+let last = 0, slow = .016, tuned = 3000;
 function frame(t) {
   requestAnimationFrame(frame); const d = Math.min(.1, (t - last) / 1000); last = t; if (!w || manual || busy) return;
+  // 描くのが追いつかない端末では、絵の細かさを少しずつ下げる
+  if (!document.hidden) { slow = slow * .97 + d * .03; if (slow > .026 && t - tuned > 2500 && (scene.quality ?? 1) > .5) { scene.quality = (scene.quality ?? 1) - .17; tuned = t; slow = .016; scene.resize(); } }
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
   if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
   else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); if (cleared && w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }

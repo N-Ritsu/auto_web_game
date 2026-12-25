@@ -6,7 +6,7 @@ export async function createScene(cv) {
   const line = (p, wd, c) => { g.beginPath(); p.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.lineWidth = wd; g.strokeStyle = c; g.stroke(); };
   function ground(w, win) {
     const lv = w.lv; g.lineJoin = 'round'; g.lineCap = 'butt'; g.fillStyle = win ? '#e8eef2' : '#86b35f'; g.fillRect(0, 0, 12, 10);
-    lv.path.forEach((q) => q.pts && line(q.pts, .5, win ? '#cfd8de' : '#d0b985')); lv.gaps.forEach((q) => line(q.pts, q.width, '#2a2320')); lv.river.forEach((r) => line(r.pts, r.width + .16, win ? '#c5ced6' : '#7a6243')); lv.river.forEach((r) => line(r.pts, r.width, win ? '#b5bcc6' : '#9c8058'));
+    [...lv.path, ...(lv.path2 || [])].forEach((q) => q.pts && line(q.pts, .5, win ? '#cfd8de' : '#d0b985')); lv.gaps.forEach((q) => line(q.pts, q.width, '#2a2320')); lv.river.forEach((r) => line(r.pts, r.width + .16, win ? '#c5ced6' : '#7a6243')); lv.river.forEach((r) => line(r.pts, r.width, win ? '#b5bcc6' : '#9c8058'));
     for (const c of w.cells) if (c.wet > .02) { g.save(); g.translate(c.x, c.y); g.rotate(c.a); const wd = 2 * S.shown(c); g.globalAlpha = Math.min(1, c.wet * 1.5); const fast = c.r.fast; g.fillStyle = fast ? '#6fb4dc' : win ? '#a5d5ea' : '#3b8fc4'; g.fillRect(-.16, -wd / 2, .34, wd); if ((fast || !win) && c.q > .05) { g.fillStyle = fast ? '#fff' : '#9ed3ee'; const u = (c.s - w.t * (fast ? 4 : 1.6) * (.5 + c.q)) * 1.7; if (u - Math.floor(u) < .3) g.fillRect(-.12, -wd * .28 + ((c.s * 7) % 1) * wd * .5, .24, .05); } g.restore(); }
     (lv.bridges || []).forEach((b, i) => { if (win) line([b.a, b.b], .1, '#8a7560'); else { line([b.a, b.b], b.width * (1 - w.wither[i]), '#e07aa6'); line([b.a, b.b], .1, '#a34b70'); } });
   }

@@ -5,7 +5,7 @@ import { play, wake, setSound } from './audio.js';
 
 const $ = (id) => document.getElementById(id), cv = $('view'), q = new URLSearchParams(location.search);
 const KEY = 'winter-ring-1';
-const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
+const save = { done: {}, snow: {}, clean: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
 let opening = true, told = 0; // 題字は、開いてから最初に輪を動かすまで
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
@@ -37,14 +37,14 @@ function words() {
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 // 机の花びん。摘んで帰った雪の花が、庭ごとに1本ずつ立つ
-function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
+function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('clean', !!save.clean[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
 function finish() {
-  save.done[L] = true; const fresh = w.snow.length && w.snow.every(Boolean) && !save.snow[L]; if (fresh) save.snow[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
-  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
+  save.done[L] = true; const got = w.snow.length > 0 && w.snow.every(Boolean), clean = got && !w.falls, fresh = got && (!save.snow[L] || (clean && !save.clean[L])); if (got) save.snow[L] = true; if (clean) save.clean[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
+  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? (w.falls || L === 0 ? t.snowGot : t.snowClean) : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
 }
 function shelf() {
   const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;
-  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.snow[i] ? ' snow' : save.done[i] ? ' bud' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
+  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.clean[i] ? ' clean' : '') + (save.snow[i] ? ' snow' : save.done[i] ? ' bud' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
 }
 
 // ---- 操作：マウスは輪がそのまま付いてくる。指は、輪が指で隠れないように、触れた所からのずれを保って動かす
@@ -65,6 +65,7 @@ const EVENTS = {
   start: () => true, bud: () => w.lv.snow.some((q) => Math.hypot(q[0] - w.ring.x, q[1] - w.ring.y) < w.ring.r), bridge: () => w.wither.some((v) => v > .5),
   fast: () => touched && w.cells.some((c) => c.r.fast && Math.hypot(c.x - w.ring.x, c.y - w.ring.y) < w.ring.r * .7), dry: () => w.walkers.some((o) => o.f === 'dry'),
   bush: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.lv.bushes.some((b) => Math.hypot(b[0] - o.p[0], b[1] - o.p[1]) < .8)), ride: () => w.walkers.some((o) => o.state === 'ride'), stuck: () => w.rafts.some((r) => r.stuck), passed: () => w.rafts.some((r) => r.s > 6.2),
+  ford: () => w.walkers.some((o) => o.path === w.lv.path2 && o.state === 'wait' && o.p && w.cells.some((c) => c.r.fast && c.wet > .5 && Math.hypot(c.x - o.p[0], c.y - o.p[1]) < 1.6)),
   over: () => w.cells.some((c) => c.r.over && c.wet > .5), gate: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.gates.some((g) => g.open < .6 && Math.hypot(g.at[0] - o.p[0], g.at[1] - o.p[1]) < .8)), shut: () => w.gates.some((g) => g.open < .4),
 };
 const tell = () => { const v = T().tips[L][told - 1]; write('tip', v ? v[1] : ''); $('tip').hidden = !v; };
@@ -96,7 +97,7 @@ function frame(t) {
   if (!document.hidden) { slow = slow * .97 + d * .03; if (slow > .026 && t - tuned > 2500 && (scene.quality ?? 1) > .5) { scene.quality = (scene.quality ?? 1) - .17; tuned = t; slow = .016; scene.resize(); } }
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
   if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers.some((o) => o.state === 'walk') ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
-  else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); after += real; if (cleared && after > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
+  else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); after += real; if (cleared && after > (L === LEVELS.length - 1 ? 4.5 : .7) && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
   scene.render(w, t / 1000, ghost(t / 1000));
 }
 vase(); scene = await makeScene(); scene.resize(); await load(q.has('l') ? +q.get('l') - 1 : Math.min(save.last || 0, LEVELS.length - 1)); requestAnimationFrame(frame);

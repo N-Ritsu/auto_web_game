@@ -105,29 +105,34 @@ def wheel(winter):
     def fr(i): spin.rotation_euler=(-i/12*math.pi/4,0,0)
     return root,fr
 def gate(winter):
-    """門：石の柱と両開きの木の扉。開くと柱の灯りがともる"""
-    g=rig(winter);M=g.M;root,b0=group();P=.52;hin=[]
+    """門：灯りのついた石の柱のあいだに、赤い杭が4本立つ。開くと杭が石の敷居に沈み、灯りがともる
+    道は横向きなので、扉だと細い線にしか見えない。杭なら真上からでも「通れない」と分かる"""
+    g=rig(winter);M=g.M;root,b0=group();P=.62;st=[]
     gl=bpy.data.materials.new('gl');gl.use_nodes=True;pb=gl.node_tree.nodes['Principled BSDF'];pb.inputs['Base Color'].default_value=srgb('#ffe3a6');pb.inputs['Emission Color'].default_value=srgb('#ffb648')
-    iron=mat('iron',['#2d3036','#4d525a'],rough=.45,metal=.8)
+    iron=mat('iron',['#2d3036','#4d525a'],rough=.45,metal=.8);gold=mat('br',['#b98a3c','#f0c871'],rough=.3,metal=.75)
+    red=mat('gred',['#a92f22','#d8492f'],rough=.6,scale=5,stretch=(6,6,1),bump=.5,wear=.35);cream=mat('gcr',['#e9d9b8','#fff4dc'],rough=.7,bump=.3)
     for q in(-1,1):
         y=q*P
-        for k in range(5): box((random.uniform(-.012,.012),y,.06+k*.13),(.23,.22,.125),M['stone'][k%3],bevel=.025,wob=.008)
-        box((0,y,.72),(.29,.28,.06),M['stone'][1],bevel=.02);ball((0,y,.86),.075,gl,sub=3);cyl((0,y,.775),.055,.04,iron,seg=14);cyl((0,y,.955),.075,.07,iron,r2=.01,seg=14)
-        for a in range(4): x=math.cos(a*1.57+.78)*.08;z=math.sin(a*1.57+.78)*.08;tube([(x*.7,y+z*.7,.79),(x,y+z,.86),(x*.7,y+z*.7,.93)],.007,iron)
-        if winter: ball((0,y,.765),.12,M['snow'],scale=(1.2,1.2,.35),sub=3)
-        for k in(1,2): box((0,y+q*.24*k,.17),(.07,.07,.46),M['wood'],bevel=.012)
-        for z in(.14,.30): box((0,y+q*.30,z),(.035,.52,.05),M['wood'],bevel=.01)
-        h=bpy.data.objects.new('hin',None);bpy.context.collection.objects.link(h);b1=set(bpy.data.objects);LL=.40
-        for k in range(4): box((0,-q*(.10+LL*(k+.5)/4),.30),(.045,LL/4-.008,.50+.05*math.sin(k/3*math.pi/2)),mat('gw%d%d'%(k,q),['#7c4a2c','#a8683f'],rough=.7,scale=4,stretch=(1,8,1),bump=.4,wear=.3),bevel=.01)
-        for z in(.14,.44): box((.03,-q*(.10+LL/2),z),(.03,LL,.055),iron,bevel=.006)
-        box((-.03,-q*(.10+LL/2),.29),(.03,LL*1.05,.05),M['wood'],bevel=.006,rot=(q*.65,0,0))
-        adopt(h,b1);h.parent=root;h.location=(0,y,0);hin.append((h,q))
-    L=[light('POINT',(.0,q*P,.88),0,'#ffb04a',.06) for q in(-1,1)]
+        for k in range(5): box((random.uniform(-.012,.012),y,.06+k*.13),(.24,.21,.125),M['stone'][k%3],bevel=.028,wob=.008)
+        box((0,y,.72),(.30,.27,.07),M['stone'][1],bevel=.025);ball((0,y,.875),.088,gl,sub=3);cyl((0,y,.78),.065,.04,iron,seg=14);cyl((0,y,.985),.095,.09,iron,r2=.01,seg=14)
+        for a in range(4): x=math.cos(a*1.57+.78)*.095;z=math.sin(a*1.57+.78)*.095;tube([(x*.7,y+z*.7,.79),(x,y+z,.875),(x*.7,y+z*.7,.95)],.008,iron)
+        if winter: ball((0,y,.765),.14,M['snow'],scale=(1.2,1.1,.35),sub=3)
+    box((0,0,.02),(.36,.98,.06),M['stone'][0],bevel=.015,wob=.006)
+    for s in(-1,1): box((s*.165,0,.045),(.035,.98,.035),iron,bevel=.006)
+    for k in range(4):
+        y=(k-1.5)*.232;h=bpy.data.objects.new('st',None);bpy.context.collection.objects.link(h);b1=set(bpy.data.objects);top=.54+.06*(k in(1,2))
+        cyl((0,0,top/2),.098,top,red,seg=20,bevel=.012);cyl((0,0,top*.66),.101,.13,cream,seg=20,bevel=.006);cyl((0,0,top+.07),.098,.16,red,r2=.008,seg=20,bevel=.006);cyl((0,0,top),.104,.035,gold,seg=20,bevel=.006)
+        cyl((0,0,top*.28),.101,.04,gold,seg=20,bevel=.006)
+        if winter: ball((0,0,top+.12),.045,M['snow'],scale=(1,1,.7),sub=3)
+        adopt(h,b1);h.parent=root;h.location=(0,y,.03);st.append((h,top,k))
+    ho=bpy.data.materials.new('ho');ho.use_nodes=True;n=ho.node_tree;n.nodes.clear();e=n.nodes.new('ShaderNodeHoldout');o=n.nodes.new('ShaderNodeOutputMaterial');n.links.new(e.outputs[0],o.inputs[0])
+    pl=mesh('ho',[(-2,-2,.0),(2,-2,.0),(2,2,.0),(-2,2,.0)],[(0,1,2,3)],ho);pl.visible_shadow=False;pl.visible_diffuse=False;pl.visible_glossy=False
+    L=[light('POINT',(.0,q*P,.90),0,'#ffb04a',.06) for q in(-1,1)]
     for l in L: l.parent=root
-    adopt(root,b0)
+    adopt(root,b0);root.rotation_euler=(0,0,.72)
     def fr(i):
         u=i/7
-        for h,q in hin: h.rotation_euler=(0,0,q*u*1.75)
+        for h,top,k in st: h.location.z=.03-(top+.105)*min(1,max(0,u*1.35-abs(k-1.5)*.13))
         pb.inputs['Emission Strength'].default_value=.05+7*max(0,u-.3)/.7
         for l in L: l.data.energy=9*max(0,u-.3)/.7
     return root,fr
@@ -155,6 +160,8 @@ def flower_(winter):
     mesh('l',V,F,stm);adopt(root,b0);st=[]
     ice=bpy.data.materials.new('ice');ice.use_nodes=True;b=ice.node_tree.nodes['Principled BSDF'];b.inputs['Base Color'].default_value=srgb('#4f9bf0');b.inputs['Roughness'].default_value=.15;b.inputs['Emission Color'].default_value=srgb('#3f8cff');b.inputs['Emission Strength'].default_value=.55
     pale=mat('pale',['#e9f6ff','#ffffff'],rough=.2,emit='#cfe8ff',estr=.6);core=mat('core',['#ffd772','#fff0b8'],emit='#ffcc55',estr=2.5)
+    bud=bpy.data.materials.new('bud');bud.use_nodes=True;bn=bud.node_tree.nodes;bl=bud.node_tree.links;bb=bn['Principled BSDF'];gm=bn.new('ShaderNodeNewGeometry');sz=bn.new('ShaderNodeSeparateXYZ');bl.new(gm.outputs['Position'],sz.inputs[0]);cr=bn.new('ShaderNodeValToRGB');mr=bn.new('ShaderNodeMapRange');mr.inputs[1].default_value=.13;mr.inputs[2].default_value=.43;bl.new(sz.outputs['Z'],mr.inputs[0]);bl.new(mr.outputs[0],cr.inputs[0])
+    cr.color_ramp.elements[0].color=srgb('#1d4fc4');cr.color_ramp.elements[1].color=srgb('#eefaff');cr.color_ramp.elements.new(.55).color=srgb('#3f93f5');bl.new(cr.outputs[0],bb.inputs['Base Color']);bl.new(cr.outputs[0],bb.inputs['Emission Color']);bb.inputs['Emission Strength'].default_value=.45;bb.inputs['Roughness'].default_value=.2
     def petal(a,L,w,up,m,z=.21):
         d=Vector((math.cos(a),math.sin(a),0));s=Vector((-math.sin(a),math.cos(a),0));V=[];F=[];N=8
         for k in range(N+1):
@@ -166,81 +173,119 @@ def flower_(winter):
         for o in st: bpy.data.objects.remove(o)
         st.clear()
         if i==0:
-            for k in range(5): petal(k*1.2566,.13,.035,3.0,ice if winter else M['pet']['w'],.17)
+            # つぼみ：ふっくらした雫の形。白い先と、巻いた花びらの筋
+            V=[];F=[];N=30;K=22
+            for j in range(K+1):
+                t=j/K;rr=.088*math.sin(math.pi*min(1,t*.97+.03)**.72)**.9*(1-.25*t);
+                for q in range(N): a=q/N*6.2832+t*1.5;w=1+.13*max(0,math.cos(a*5-t*7.5))**2;V.append((math.cos(a)*rr*w,math.sin(a)*rr*w,.13+.30*t))
+            for j in range(K):
+                for q in range(N): z=j*N;F.append((z+q,z+(q+1)%N,z+N+(q+1)%N,z+N+q))
+            o=mesh('bud',V,F,bud,smooth=True);o.parent=root;st.append(o)
+            for k in range(5):
+                a=k*1.2566+.3;d=Vector((math.cos(a),math.sin(a),0));sd=Vector((-d.y,d.x,0));V=[];F=[]
+                for j in range(6): t=j/5;ww=.030*math.sin(math.pi*min(1,t*.8+.2));c=d*(.030+.085*t-.02*t*t)+Vector((0,0,.115+.15*t));V+=[tuple(c-sd*ww),tuple(c+d*.008),tuple(c+sd*ww)]
+                for j in range(5): q=j*3;F+=[(q,q+3,q+4,q+1),(q+1,q+4,q+5,q+2)]
+                o=mesh('sep',V,F,stm,smooth=True,solid=.006);o.parent=root;st.append(o)
         else:
             for k in range(6): petal(k*1.0472,.29,.075,.62,ice);petal(k*1.0472+.52,.21,.045,.95,pale)
             o=ball((0,0,.255),.042,core,sub=3);o.parent=root;st.append(o)
     return root,fr
+def vine(pts,r0,r1,m):
+    cu=bpy.data.curves.new('v','CURVE');cu.dimensions='3D';cu.bevel_depth=1;cu.bevel_resolution=2;s=cu.splines.new('POLY');s.points.add(len(pts)-1)
+    for i,(p,q) in enumerate(zip(s.points,pts)): p.co=(*q,1);p.radius=r0+(r1-r0)*i/max(1,len(pts)-1)
+    o=bpy.data.objects.new('v',cu);bpy.context.collection.objects.link(o);cu.materials.append(m);return o
+def bramble(winter,canes,root,knots,seed=5):
+    """いばら。canes：つる1本ずつの点。コマ 0＝枯れて根元だけ、7＝とげと赤いばらで道をふさぐ"""
+    cane=mat('cane',['#4a2030','#7d3a48'] if not winter else ['#4a3d3a','#7b6a62'],rough=.65,scale=8,bump=.5)
+    lf=leafmat('blf',('#23472f','#4d7d45'),.2);rose=leafmat('brs',('#b3123f','#f0406a'),.3);rin=leafmat('bri',('#ff7d94','#ffc0c4'),.3);made=[];tips=None
+    thorn=mat('th',['#f3dcae','#fff3d6'] if not winter else ['#b9b0a8','#e2dcd6'],rough=.4,bump=.1)
+    def fr(i):
+        for o in made: bpy.data.objects.remove(o)
+        made.clear();u=i/7;rnd=random.Random(seed);TV=[];TF=[];LV=[];LF=[];SV=[]
+        for ci,(pts,r) in enumerate(canes):
+            g=max(.16,min(1,u*1.12+rnd.uniform(-.10,.10)));n=len(pts)-1;m=max(2,round(n*g));flat=.35+.65*min(1,u*1.3)
+            P=[Vector((p.x,p.y,p.z*flat)) for p in pts[:m+1]];made.append(vine(P,r,r*(.35 if m<n else .30),cane))
+            for k in range(1,m):
+                d=(P[k+1]-P[k]).normalized();a,b=frame(d)
+                for q in range(2):
+                    an=k*2.4+q*3.14+ci;o=(a*math.cos(an)+b*math.sin(an));o=(o+d*.25).normalized();rr=r*(1-.65*k/n)*.9;L=(.055+.055*(1-k/n))*(.5+.5*u);w=.016;c0=P[k]+o*rr*.6;e1,e2=frame(o);j=len(TV)
+                    TV+=[tuple(c0+(e1*math.cos(x)+e2*math.sin(x))*w) for x in(0,1.57,3.14,4.71)]+[tuple(c0+o*L-d*.02)];TF+=[(j+x,j+(x+1)%4,j+4) for x in range(4)]
+                if not winter:
+                    for _ in range(3 if u>.3 else 1): leaf(LV,LF,P[k]+Vector((rnd.gauss(0,.035),rnd.gauss(0,.035),rnd.gauss(.0,.03))),Vector((rnd.uniform(-1,1),rnd.uniform(-1,1),.8)).normalized(),.050*(.35+.65*u),rnd)
+                elif rnd.random()<.06: SV.append(P[k]+Vector((0,0,r)))
+        made.append(mesh('th',TV,TF,thorn))
+        if LV: made.append(mesh('lf',LV,LF,lf))
+        if winter:
+            for p in SV: made.append(ball(tuple(p),.034,M_['snow'],scale=(1.5,1.3,.55),sub=2))
+        elif u>.35:
+            gg=min(1,(u-.35)/.55);RV=[];RF=[];QV=[];QF=[]
+            for p in knots:
+                R=.105*gg
+                for k in range(26):
+                    t=k/26;a=k*2.4;h=1.1-1.2*t;nn=Vector((math.cos(a)*(.2+t),math.sin(a)*(.2+t),h)).normalized();leaf(RV if t>.25 else QV,RF if t>.25 else QF,Vector(p)+nn*R*(.35+.75*t),(nn+Vector((0,0,.5))).normalized(),.062*gg,rnd)
+            made.append(mesh('rs',RV,RF,rose));made.append(mesh('ri',QV,QF,rin))
+        for o in made: o.parent=root
+    return fr
+M_={}
 def bush_(winter):
-    """道をふさぐ茂み：春は青々と、冬は枯れ枝だけになる"""
-    g=rig(winter);M=g.M;root,b0=group();rnd=random.Random(8);tips=[]
-    def br(p,d,L,r,l):
-        q=p+d*L;tube([p,(p+q)/2+Vector((rnd.uniform(-.02,.02),)*3),q],r,M['bark']);tips.append(q)
-        if l<3:
-            for _ in range(3): br(q,(d+Vector((rnd.uniform(-.8,.8),rnd.uniform(-.8,.8),rnd.uniform(-.1,.5)))).normalized(),L*.72,r*.62,l+1)
-    for k in range(7):
-        a=k*.8976;br(Vector((math.cos(a)*.10,math.sin(a)*.22,0)),Vector((math.cos(a)*.55,math.sin(a)*.75,.75)).normalized(),.22,.018,0)
+    """道をふさぐ、いばら。道は横向きなので、縦（y）に長く"""
+    g=rig(winter);M=g.M;M_.update(M);root,b0=group();rnd=random.Random(8);canes=[]
+    for k in range(34):
+        s=-1 if k%2 else 1;p=Vector((rnd.uniform(-.24,.24),s*rnd.uniform(.05,.62),0));a=(-math.pi/2 if s>0 else math.pi/2)+rnd.uniform(-.75,.75);d=Vector((math.cos(a),math.sin(a),0));L=rnd.uniform(.45,.85);h=rnd.uniform(.30,.62);sd=Vector((-d.y,d.x,0))*rnd.uniform(-.18,.18);pts=[]
+        for t in[j/11 for j in range(12)]: pts.append(p+d*L*(t-.10*math.sin(t*6.28))+sd*math.sin(t*4.5)+Vector((0,0,h*math.sin(min(1,t*1.12)*math.pi*.86)+.02)))
+        canes.append((pts,rnd.uniform(.020,.034)))
+    for k in range(0 if winter else 5): a=k*1.26;rock((math.cos(a)*.20,math.sin(a)*.62,.0),(.10,.09,.06),M['stone'][k%3],seed=k+3,sub=3,amp=.3)
     if winter:
-        for t in tips:
-            if t.z<.16: continue
-            if rnd.random()<.10: ball(tuple(t),rnd.uniform(.02,.04),M['snow'],scale=(1.3,1.2,.7),sub=2)
-        V=[];F=[]
-        for i in range(90): leaf(V,F,rnd.choice(tips)+Vector((rnd.gauss(0,.04),rnd.gauss(0,.04),0)),Vector((rnd.uniform(-1,1),rnd.uniform(-1,1),.6)).normalized(),.03,rnd)
-        mesh('d',V,F,M['dry'][1])
-        for k in range(6): a=k*1.05;ball((math.cos(a)*.22,math.sin(a)*.36,.0),.12,M['snow'],scale=(1.3,1.1,.35),sub=3)
-    else:
-        bl=[(0,0,.26,.30),(.05,.36,.22,.26),(-.03,-.36,.22,.27),(.20,.16,.20,.23),(-.20,.14,.20,.24),(.19,-.17,.19,.23),(-.19,-.18,.20,.24),(0,.60,.14,.17),(0,-.60,.14,.17)]
-        for (x,y,z,r) in bl: ball((x,y,z),r*.86,mat('in',['#2a1c3d','#432c59'],rough=1),sub=3)
-        for k,m in enumerate((leafmat('ba',('#5a2f6b','#9a5a9e'),.25),leafmat('bk',('#3f2a63','#7a4a94'),.25))):
-            V=[];F=[]
-            for i in range(2400):
-                x,y,z,r=rnd.choice(bl);n=Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(.25,1))).normalized();leaf(V,F,Vector((x,y,z))+n*r*rnd.uniform(.85,1.08),(n+Vector((rnd.uniform(-.6,.6),rnd.uniform(-.6,.6),rnd.uniform(0,.6)))).normalized(),.043,rnd)
-            mesh('l%d'%k,V,F,m)
-        V=[];F=[];C=[];CF=[]
-        berry=mat('berry',['#d92f2a','#ff6a4a'],rough=.25,emit='#ff3a20',estr=.25)
-        for i in range(60):
-            x,y,z,r=rnd.choice(bl);n=Vector((rnd.gauss(0,.8),rnd.gauss(-.35,.8),abs(rnd.gauss(.5,.7)))).normalized();ball(tuple(Vector((x,y,z))+n*r*1.08),.034,berry,sub=2)
-        for k in range(6): # とげのあるつる
-            a=k*1.05;pts=[Vector((math.cos(a+t*2.6)*(.30-.05*t),math.sin(a+t*2.6)*(.52-.1*t),.10+.40*math.sin(t*3.1))) for t in [i/14 for i in range(15)]];tube(pts,.020,M['bark'])
-            for p in pts[1::2]: d=Vector((p.x,p.y,.25)).normalized();cyl(tuple(p+d*.03),.014,.07,M['bark'],r2=.001,seg=6,bevel=0,rot=d.to_track_quat('Z','Y').to_euler())
-    adopt(root,b0);return root,lambda i:None
+        for k in range(9): a=k*.7;ball((math.cos(a)*rnd.uniform(.05,.26),math.sin(a)*rnd.uniform(.3,.6),.0),rnd.uniform(.03,.055),M['snow'],scale=(1.4,1.2,.45),sub=3)
+    adopt(root,b0);return root,bramble(winter,canes,root,[(.10,.05,.56),(-.12,.34,.46),(.14,-.36,.46),(-.10,-.20,.55),(.05,.52,.24),(-.02,-.60,.28),(.22,.18,.36)])
 def snag(winter):
-    """川の上にかぶさる茂み：両岸から枝が伸び、水面をふさぐ。冬は枯れて真ん中があく"""
-    g=rig(winter);M=g.M;root,b0=group();rnd=random.Random(12);ax=Vector((.75,.66,0)).normalized();tips=[]
-    def br(p,d,L,r,l):
-        q=p+d*L;tube([p,(p+q)/2+Vector((0,0,.05)),q],r,M['bark']);tips.append(q)
-        if l<3:
-            for _ in range(3): br(q,(d*.8+Vector((rnd.uniform(-.7,.7),rnd.uniform(-.7,.7),rnd.uniform(-.25,.30)))).normalized(),L*(.72 if not winter else .55),r*.62,l+1)
+    """川の上にかぶさるいばら：両岸からつるが伸びて、水面をふさぐ。冬は根元まで枯れて、真ん中があく"""
+    g=rig(winter);M=g.M;M_.update(M);root,b0=group();rnd=random.Random(12);ax=Vector((.75,.66,0)).normalized();sd=Vector((-ax.y,ax.x,0));canes=[]
     for s in(-1,1):
-        base=ax*s*1.02
-        for k in range(4): br(base+Vector((rnd.uniform(-.12,.12),rnd.uniform(-.12,.12),0)),(ax*-s+Vector((rnd.uniform(-.35,.35),rnd.uniform(-.35,.35),.55))).normalized(),.33 if not winter else .22,.030,0)
-        for k in range(3): rock(tuple(base+Vector((rnd.uniform(-.2,.2),rnd.uniform(-.2,.2),0))),(.13,.11,.09),M['stone'][k],seed=k+s*5+9,sub=3,amp=.3)
-        if winter: ball(tuple(base+Vector((0,0,.05))),.2,M['snow'],scale=(1.4,1.2,.4),sub=3)
-    if not winter:
-        bl=[(tuple(ax*t+Vector((0,0,.26-.10*(1-abs(t))))),.24+.06*abs(t)) for t in(-.95,-.72,-.48,-.24,0,.24,.48,.72,.95)]+[(tuple(ax*t+Vector((.12*w,-.14*w,.16))),.18) for t in(-.6,-.2,.2,.6) for w in(-1,1)]
-        for c,r in bl: ball(c,r*.82,mat('in',['#2a1c3d','#432c59'],rough=1),sub=3)
-        for k,m in enumerate((leafmat('ba',('#5a2f6b','#9a5a9e'),.25),leafmat('bk',('#3f2a63','#7a4a94'),.25))):
-            V=[];F=[]
-            for i in range(3300):
-                c,r=rnd.choice(bl);n=Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(.2,1))).normalized();leaf(V,F,Vector(c)+n*r*rnd.uniform(.85,1.12),(n+Vector((rnd.uniform(-.6,.6),rnd.uniform(-.6,.6),rnd.uniform(0,.6)))).normalized(),.045,rnd)
-            mesh('l%d'%k,V,F,m)
-        berry=mat('berry',['#d92f2a','#ff6a4a'],rough=.25,emit='#ff3a20',estr=.25)
-        for i in range(70):
-            c,r=rnd.choice(bl);n=Vector((rnd.gauss(0,.8),rnd.gauss(-.35,.8),abs(rnd.gauss(.5,.7)))).normalized();ball(tuple(Vector(c)+n*r*1.08),.034,berry,sub=2)
-    else:
-        for t in tips:
-            if rnd.random()<.16: ball(tuple(t),rnd.uniform(.02,.04),M['snow'],scale=(1.3,1.2,.7),sub=2)
-    adopt(root,b0);return root,lambda i:None
+        base=ax*s*1.06
+        for k in range(17):
+            p=base+sd*rnd.uniform(-.26,.26)+ax*rnd.uniform(-.10,.10);d=(ax*-s+sd*rnd.uniform(-.28,.28)).normalized();L=rnd.uniform(.85,1.42);h=rnd.uniform(.22,.58);w=sd*rnd.uniform(-.16,.16);pts=[]
+            for t in[j/14 for j in range(15)]: pts.append(p+d*L*t+w*math.sin(t*5)+Vector((0,0,h*math.sin(min(1,t*1.05)*math.pi*.88)-.03)))
+            canes.append((pts,rnd.uniform(.024,.040)))
+        for k in range(4): rock(tuple(base+Vector((rnd.uniform(-.2,.2),rnd.uniform(-.2,.2),0))),(.13,.11,.09),M['stone'][k%3],seed=k+s*5+9,sub=3,amp=.3)
+        if winter:
+            for k in range(5): ball(tuple(base+Vector((rnd.uniform(-.24,.24),rnd.uniform(-.20,.20),rnd.uniform(.02,.07)))),rnd.uniform(.05,.09),M['snow'],scale=(1.3,1.1,.5),sub=3)
+    adopt(root,b0);return root,bramble(winter,canes,root,[tuple(ax*t+sd*q+Vector((0,0,z))) for t,q,z in((-.95,.05,.42),(-.62,-.16,.52),(-.30,.12,.50),(.02,-.10,.44),(.33,.13,.50),(.64,-.12,.52),(.96,.06,.40))],9)
+def mitt(winter):
+    """お手本の輪を動かす、毛糸の手ぶくろ"""
+    g=rig(winter);M=g.M;root,b0=group();rnd=random.Random(6)
+    red=mat('mr',['#b5281f','#dd4a35'],rough=.95,scale=5,bump=.5,bscale=30);wh=mat('mw',['#efe6d6','#ffffff'],rough=.95,scale=6,bump=.8,bscale=40)
+    # 編み目：楕円の体を、うねのある網で作る
+    def knit(c,rx,ry,rz,rot,m,taper=.0):
+        V=[];F=[];N=56;K=40
+        for j in range(K+1):
+            t=j/K*math.pi
+            for i in range(N):
+                a=i/N*6.2832;w=1+.035*abs(math.sin(a*14))+.020*math.sin(j*1.9+math.pi*(i//2%2));k=math.sin(t)**.62;yy=-math.cos(t)
+                v=Vector((math.cos(a)*rx*k*w*(1-taper*yy),yy*ry,math.sin(a)*rz*k*w));v.rotate(Matrix.Rotation(rot,3,'Z'));V.append(tuple(v+Vector(c)))
+        for j in range(K):
+            for i in range(N): F.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
+        return mesh('kn',V,F,m,smooth=True)
+    knit((0,.06,.13),.150,.215,.095,0,red,.05);knit((-.155,-.02,.13),.058,.125,.055,.62,red)
+    for i in range(34):
+        a=i/34*6.2832
+        for q in range(3): ball((math.cos(a)*.128,-.185-q*.034,.13+math.sin(a)*.085),.026,wh,sub=2)
+    # 雪の結晶のししゅう
+    for k in range(6):
+        a=k*math.pi/3;d=Vector((math.cos(a),math.sin(a),0));e=Vector((-d.y,d.x,0));c=Vector((.005,.09,.232));dz=lambda p:Vector((p.x,p.y,.13+.100*math.sqrt(max(0,1-((p.x)/.16)**2-((p.y-.06)/.23)**2))+.004))
+        tube([dz(c+d*t*.075) for t in(0,.5,1)],.0065,wh)
+        for s2 in(-1,1): tube([dz(c+d*.045),dz(c+d*.066+e*s2*.022)],.0055,wh)
+    adopt(root,b0);root.rotation_euler=(0,0,.45);root.scale=(1.5,1.5,1.5);return root,lambda i:None
 def turn(fn,n,span):
     def f(w):
         root=fn(w);return root,lambda i:setattr(root,'rotation_euler',(0,0,i*span/n))
     return f
-SIZE={'traveler':(1.1,1.1,.12),'raft':(1.7,1.5,.05),'wheel':(2.6,2.2,.3),'gate':(1.6,2.0,.3),'flag':(.9,1.3,.45),'flower':(.8,.8,.12),'bush':(1.5,1.9,.2),'snag':(3.0,2.8,.1)}  # 幅, 高さ, 中心の高さ。scene.js の SPR と同じ
-KIND={'traveler':(turn(traveler,8,2*math.pi),8),'raft':(turn(raft,8,math.pi),8),'wheel':(wheel,12),'gate':(gate,8),'flag':(flag,8),'flower':(flower_,2),'bush':(bush_,1),'snag':(snag,1)}
+SIZE={'traveler':(1.1,1.1,.12),'raft':(1.7,1.5,.05),'wheel':(2.6,2.2,.3),'gate':(1.6,2.0,.3),'flag':(.9,1.3,.45),'flower':(.8,.8,.12),'bush':(1.5,1.9,.2),'snag':(3.0,2.8,.1),'mitt':(1.2,1.2,.15)}  # 幅, 高さ, 中心の高さ。scene.js の SPR と同じ
+KIND={'traveler':(turn(traveler,8,2*math.pi),8),'raft':(turn(raft,8,math.pi),8),'wheel':(wheel,12),'gate':(gate,8),'flag':(flag,8),'flower':(flower_,2),'bush':(bush_,8),'snag':(snag,8),'mitt':(mitt,1)}
 def sheet(name,ppu,spp):
     from PIL import Image
-    fn,n=KIND[name];SO=os.path.join(OUT,'..','..','..','game','art','sprites');os.makedirs(SO,exist_ok=True)
-    for w in(False,True):
+    fn,n=KIND[name];SO=os.environ.get('SO') or os.path.join(OUT,'..','..','..','game','art','sprites');os.makedirs(SO,exist_ok=True)
+    for w in((False,True) if len(sys.argv)<5 else (sys.argv[4]=='w',)):
         root,fr=fn(w);W,H,cz=SIZE[name];root.location=(6,-5,0);bpy.context.scene.cycles.max_bounces=6;cam((6,-5,cz),W,H,pitch=PITCH);im=[]
         for i in range(n):
             fr(i);s=bpy.context.scene;s.render.resolution_x=round(W*ppu);s.render.resolution_y=round(H*ppu);s.cycles.samples=spp

@@ -27,13 +27,13 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* 案内のメモ。紙の角の反りと影まで絵にしてある */
 .panel, #tip { background: url(art/ui/paper.webp) center / calc(100% + 26px) calc(100% + 26px) no-repeat; background-origin: border-box; padding: 26px 30px 28px; }
-#tip { position: fixed; margin: 0; pointer-events: none; text-wrap: balance; font-size: 16px; line-height: 1.65; }
+#tip { position: fixed; margin: 0; pointer-events: none; text-wrap: wrap; font-size: 16px; line-height: 1.65; }
 #tip::before { content: ''; position: absolute; left: 50%; top: -18px; width: 92px; height: 34px; transform: translateX(-50%) rotate(-4deg); background: url(art/ui/tape.webp) center / 110% no-repeat; }
 #tip:empty { display: none; }
 
 /* 木札のボタン */
 #btn-hint, .panel .btn { min-height: 50px; min-width: 132px; padding: 4px 26px 8px; font-size: 17px; line-height: 1.2; white-space: nowrap; color: #43291a; text-shadow: 0 1px 0 #ffe3bd80; background: url(art/ui/plank.webp) center / 108% 138% no-repeat; transition: transform .12s ease-out, filter .12s; }
-.panel .btn.main { color: #fff6e8; text-shadow: 0 1px 2px #5a1c10; background-image: url(art/ui/plank_red.webp); }
+.panel .btn.main { color: #fff8ea; text-shadow: 0 1px 2px #4a130a, 0 0 4px #4a130a90; background-image: url(art/ui/plank_red.webp); }
 #btn-hint:hover, .panel .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
 #btn-hint:active, .panel .btn:active { transform: translateY(2px) scale(.97); filter: brightness(.95); }
 #btn-hint { position: fixed; animation: peek .5s cubic-bezier(.2, 1.6, .4, 1); }
@@ -56,14 +56,15 @@ html:not(.wide) #clear { bottom: auto; top: calc(var(--front, 70%) + 34px); grid
 html:not(.wide) #clear .row { grid-column: 1; grid-row: auto; margin-top: 8px; }
 html:not(.wide) #clear::before { left: 50%; margin-left: -84px; top: -34px; }
 .row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-#shelf { width: min(640px, 96vw); padding: 32px 52px 34px; }
+#shelf { width: min(700px, 97vw); padding: 34px 62px 36px; background-image: url(art/ui/paper_album.webp); }
 #shelf-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; margin: 6px 0 16px; }
-.card { position: relative; aspect-ratio: 6 / 4.2; min-width: 0; border-radius: 6px; background: #cfc3aa center / cover; box-shadow: 0 2px 5px #3b261540, inset 0 0 0 1px #5a3c2540; transition: transform .14s ease-out; font-size: 0; }
+.card { position: relative; aspect-ratio: 6 / 4.2; min-width: 0; border: 5px solid #fffaf0; border-radius: 2px; background: #cfc3aa center / cover; background-origin: padding-box; box-shadow: 0 1px 2px #3b261570, 0 5px 9px #3b261538, inset 0 0 0 1px #5a3c2530; transition: transform .16s cubic-bezier(.2, 1.6, .4, 1); transform: rotate(var(--r, -1deg)); font-size: 0; }
+.card:nth-child(2n) { --r: 1.1deg; } .card:nth-child(3n) { --r: -.4deg; } .card:nth-child(4n) { --r: 1.7deg; }
 .card::after { content: attr(data-n); position: absolute; left: -12px; top: -12px; width: 40px; height: 40px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: url(art/ui/btn_blank.webp) center / contain; }
-.card:hover:not(:disabled) { transform: translateY(-3px) rotate(-1deg); }
-.card.here { box-shadow: 0 0 0 4px var(--rose), 0 4px 10px #3b261560; }
-.card:disabled { filter: grayscale(.9) brightness(1.12) opacity(.42); cursor: default; }
-.card.bud::before { content: ''; position: absolute; right: -4px; bottom: -4px; width: 26px; height: 32px; background: url(art/ui/snowbud.webp) center / contain no-repeat; }
+.card:hover:not(:disabled) { transform: translateY(-4px) rotate(0deg) scale(1.03); }
+.card.here { box-shadow: 0 0 0 3px var(--rose), 0 5px 11px #3b261560; }
+.card:disabled { filter: sepia(.55) saturate(.55) brightness(1.06) opacity(.50); cursor: default; }
+.card.bud::before { content: ''; position: absolute; right: -4px; bottom: -4px; width: 30px; height: 40px; background: url(art/ui/snowbud.webp) center / contain no-repeat; }
 .card.snow::before { content: ''; position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; background: url(art/ui/snowflower.webp) center / contain no-repeat; }
 
 /* 横長の画面：庭を中央に大きく置き、左の机にメモ、右の机にボタン */
@@ -71,7 +72,7 @@ html:not(.wide) #clear::before { left: 50%; margin-left: -84px; top: -34px; }
 .wide #hud #btn-sound { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b)); }
 .wide #hud #btn-lang { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b) * 2); }
 .wide #hud #btn-shelf { left: calc(var(--side) / 2 - var(--b) / 2); }
-.wide #tip { left: 8px; top: calc(var(--gap) + var(--b) + 30px); width: min(300px, calc(var(--side) - 14px)); padding: 20px 18px 22px 20px; transform: rotate(-1.4deg); }
+.wide #tip { left: 8px; top: calc(var(--gap) + var(--b) + 30px); width: min(300px, calc(var(--side) - 14px)); padding: 20px 12px 22px 17px; transform: rotate(-1.4deg); }
 .wide #btn-hint { left: calc(var(--side) / 2); translate: -50% 0; bottom: 18px; }
 
 html:not(.wide) #aim { font-size: max(15px, calc(var(--u, 30px) * .5)); letter-spacing: .02em; }
@@ -79,17 +80,17 @@ html:not(.wide) #aim { font-size: max(15px, calc(var(--u, 30px) * .5)); letter-s
 /* 縦長の画面：上にボタン、下にメモ */
 html:not(.wide) #hud #btn-sound { right: calc(var(--gap) + var(--b)); top: var(--gap); }
 html:not(.wide) #hud #btn-lang { right: calc(var(--gap) + var(--b) * 2); top: var(--gap); }
-html:not(.wide) #tip { background-image: url(art/ui/paper_wide.webp); text-align: center; left: 50%; top: calc(var(--front, 70%) + 54px); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); }
+html:not(.wide) #tip { background-image: url(art/ui/paper_wide.webp); text-align: center; left: 50%; top: calc(var(--front, 70%) + 54px); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); text-wrap: balance; }
 html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom)); }
 
-@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 26px 26px 30px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
+@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 30px 30px 32px; } html, body { font-size: 15px; } #tip { font-size: 16.5px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
 @media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); padding: 22px 44px 24px; } #clear { padding: 16px 26px 18px 32px; } #clear h2 { font-size: 21px; } #clear::before { width: 120px; height: 57px; top: -30px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* 机の花びん：摘んだ雪の花が、庭ごとに1本ずつ立つ */
 #vase { --v: clamp(74px, calc(var(--u, 60px) * 1.75), 130px); position: fixed; width: var(--v); height: var(--v); pointer-events: none; background: url(art/ui/vase.webp) center / contain no-repeat; }
 .wide #vase { right: calc(var(--side) / 2 - var(--v) / 2); top: calc(var(--gap) + var(--b) * 3 + var(--v) * .52); }
-html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom)); }
+html:not(.wide) #vase { --v: clamp(96px, 30vw, 150px); left: 7%; bottom: max(20px, env(safe-area-inset-bottom)); }
 #vase i { --a: 0deg; --h: 1; position: absolute; left: 50%; bottom: 59%; width: calc(var(--v) * .44); height: calc(var(--v) * .75 * var(--h)); transform: translateX(-50%) rotate(var(--a)); transform-origin: 50% 100%; background: url(art/ui/vflower.webp) center bottom / 100% 100% no-repeat; opacity: 0; }
 #vase i.on { opacity: 1; }
 #vase i.new { animation: stand 1.1s .3s cubic-bezier(.2, 1.7, .4, 1) backwards; }
@@ -97,6 +98,10 @@ html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom
 #vase i:nth-child(1) { --a: -6deg; --h: 1.12; } #vase i:nth-child(2) { --a: 21deg; --h: 1; } #vase i:nth-child(3) { --a: -31deg; --h: .98; }
 #vase i:nth-child(4) { --a: 8deg; --h: 1.28; } #vase i:nth-child(5) { --a: -19deg; --h: 1.24; } #vase i:nth-child(6) { --a: 35deg; --h: 1.12; }
 #vase i:nth-child(7) { --a: -46deg; --h: .86; } #vase i:nth-child(8) { --a: 50deg; --h: .88; } #vase i:nth-child(9) { --a: 0deg; --h: .80; }
+
+/* 一度も流されずに摘んだ花は、霜をまとって静かに光る */
+#vase i.clean { filter: brightness(1.12) drop-shadow(0 0 3px #e9fbff) drop-shadow(0 0 7px #8fd6ff); }
+.card.clean::before { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #7cc9ff); }
 
 /* 夜が明けたとき、まだ摘んでいない花の場所が光る */
 .dawn #vase i:not(.on) { filter: brightness(3) grayscale(1) drop-shadow(0 0 6px #fff); animation: miss 2.2s ease-in-out infinite; }
@@ -119,7 +124,15 @@ html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom
 .card[data-n='9'] { background-image: url(art/levels/thumb09w.webp); } .card.done[data-n='9'] { background-image: url(art/levels/thumb09s.webp); }
 
 /* 題字：最初の操作まで、庭の上に出す */
-#logo[src*='logo_en'] { width: calc(5.4 * var(--u, 60px)); top: calc(var(--front, 90%) - 7.9 * var(--u, 60px)); }
-#logo { position: fixed; left: 50%; top: calc(var(--front, 90%) - 7.6 * var(--u, 60px)); width: calc(6.6 * var(--u, 60px)); transform: translateX(-50%); pointer-events: none; animation: logo-in .8s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .5s, translate .5s; filter: drop-shadow(0 0 3px #3a2014) drop-shadow(0 6px 12px #1d2a26a0); }
+#logo[src*='logo_en'] { width: calc(6.3 * var(--u, 60px)); top: calc(var(--front, 90%) - 8.3 * var(--u, 60px)); }
+#logo { position: fixed; left: 50%; top: calc(var(--front, 90%) - 7.6 * var(--u, 60px)); width: calc(6.9 * var(--u, 60px)); transform: translateX(-50%); pointer-events: none; animation: logo-in .8s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .5s, translate .5s; }
 #logo.gone { opacity: 0; translate: 0 -24px; }
 @keyframes logo-in { from { opacity: 0; translate: 0 -40px; } }
+
+/* 着いた紙が出ている間は、案内の紙を片づける */
+#tip { transition: opacity .3s; }
+body:has(#clear:not([hidden])) #tip { opacity: 0; }
+@media (max-width: 700px) { .card.bud::before { width: 22px; height: 30px; right: -3px; bottom: -3px; } .card.snow::before { width: 34px; height: 34px; } }
+
+/* 夜が明けたら、机の上の物も朝の色に戻る */
+.dawn #vase, .dawn #hud .btn, .dawn #tip { filter: none; transition: filter 3s; }

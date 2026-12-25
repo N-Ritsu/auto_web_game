@@ -104,7 +104,7 @@ if __name__=='__main__':
       if a=='btn': [disc(k,k) for k in('shelf','again','sound','mute','blank')]
       if a=='paper': paper('paper',4,4,0);warm('paper')
       if a in('paper','wide'): paper('paper_wide',6.4,1.5,0);warm('paper_wide')
-      if a=='plank': plank('plank',['#a8764a','#c89562','#dcb07c']);plank('plank_red',['#b04a33','#cf6a4b','#de8562'])
+      if a=='plank': plank('plank',['#a8764a','#c89562','#dcb07c']);plank('plank_red',['#74200f','#99301a','#b2452a'])
       if a=='tape': tape()
       if a=='sprig': sprig()
       if a=='vase': vase();vflower()

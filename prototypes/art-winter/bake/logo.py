@@ -3,7 +3,7 @@ from ui import start,out,UI,WOOD
 from garden import *
 def run(txt,font,name,W,size=1.0,H=1.9):
     start(W,H,100);rnd=random.Random(5);w=mat('lw',['#6e3323','#944a33','#b0644a'],rough=.5,scale=2,stretch=(1,6,6),bump=.3,wear=.5)
-    cu=bpy.data.curves.new('t','FONT');cu.body=txt;cu.font=bpy.data.fonts.load(font);cu.size=size;cu.align_x='CENTER';cu.align_y='CENTER';cu.extrude=.09;cu.bevel_depth=.018;cu.bevel_resolution=3;cu.space_character=1.12
+    cu=bpy.data.curves.new('t','FONT');cu.body=txt.replace('|','\n');cu.space_line=.92;cu.font=bpy.data.fonts.load(font);cu.size=size;cu.align_x='CENTER';cu.align_y='CENTER';cu.extrude=.09;cu.bevel_depth=.018;cu.bevel_resolution=3;cu.space_character=1.12
     o=bpy.data.objects.new('t',cu);bpy.context.collection.objects.link(o);o.location=(0,0,.11);cu.materials.append(w)
     bpy.context.view_layer.update();me=bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()));from mathutils.bvhtree import BVHTree
     bv=BVHTree.FromPolygons([v.co+o.location for v in me.vertices],[tuple(p.vertices) for p in me.polygons]);xs=[v.co.x for v in me.vertices];ys=[v.co.y for v in me.vertices];x0,x1,y0,y1=min(xs),max(xs),min(ys),max(ys)
@@ -31,4 +31,4 @@ def run(txt,font,name,W,size=1.0,H=1.9):
     pm={'p':leafmat('p',('#e7809f','#ffc3d3'),.2),'w':leafmat('w',('#fff3e6','#ffffff'),.2),'y':leafmat('y',('#f0b637','#ffe07a'),.2)}
     for c in 'pwy': mesh('f'+c,*P[c],pm[c])
     mesh('c',C,CF,pm['y']);mesh('l',LV,LF,leafmat('g',('#5f8f3c','#a5c56e'),.2));out(name,W,H,150,48)
-if __name__=='__main__': run(sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]),float(sys.argv[5]) if len(sys.argv)>5 else 1)
+if __name__=='__main__': run(sys.argv[1],sys.argv[2],sys.argv[3],float(sys.argv[4]),float(sys.argv[5]) if len(sys.argv)>5 else 1,float(sys.argv[6]) if len(sys.argv)>6 else 1.9)

@@ -98,6 +98,10 @@ html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom
 #vase i:nth-child(4) { --a: 8deg; --h: 1.28; } #vase i:nth-child(5) { --a: -19deg; --h: 1.24; } #vase i:nth-child(6) { --a: 35deg; --h: 1.12; }
 #vase i:nth-child(7) { --a: -46deg; --h: .86; } #vase i:nth-child(8) { --a: 50deg; --h: .88; } #vase i:nth-child(9) { --a: 0deg; --h: .80; }
 
+/* 夜が明けたとき、まだ摘んでいない花の場所が光る */
+.dawn #vase i:not(.on) { filter: brightness(3) grayscale(1) drop-shadow(0 0 6px #fff); animation: miss 2.2s ease-in-out infinite; }
+@keyframes miss { 0%, 100% { opacity: .08; } 50% { opacity: .5; } }
+
 /* 夕方と夜は、机の上の物も同じ光の色になる */
 #hud .btn, #tip, #btn-hint { transition: filter .6s, transform .12s; }
 .mood-evening #vase, .mood-evening #hud .btn, .mood-evening #tip, .mood-evening #btn-hint { filter: sepia(.22) hue-rotate(-14deg) saturate(1.2) brightness(.97); }
@@ -115,6 +119,7 @@ html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom
 .card[data-n='9'] { background-image: url(art/levels/thumb09w.webp); } .card.done[data-n='9'] { background-image: url(art/levels/thumb09s.webp); }
 
 /* 題字：最初の操作まで、庭の上に出す */
-#logo { position: fixed; left: 50%; top: calc(var(--front, 90%) - 7.6 * var(--u, 60px)); width: calc(6.6 * var(--u, 60px)); transform: translateX(-50%); pointer-events: none; animation: logo-in .8s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .5s, translate .5s; filter: drop-shadow(0 6px 10px #1d2a2650); }
+#logo[src*='logo_en'] { width: calc(5.4 * var(--u, 60px)); top: calc(var(--front, 90%) - 7.9 * var(--u, 60px)); }
+#logo { position: fixed; left: 50%; top: calc(var(--front, 90%) - 7.6 * var(--u, 60px)); width: calc(6.6 * var(--u, 60px)); transform: translateX(-50%); pointer-events: none; animation: logo-in .8s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .5s, translate .5s; filter: drop-shadow(0 0 3px #3a2014) drop-shadow(0 6px 12px #1d2a26a0); }
 #logo.gone { opacity: 0; translate: 0 -24px; }
 @keyframes logo-in { from { opacity: 0; translate: 0 -40px; } }

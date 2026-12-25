@@ -54,7 +54,7 @@ export function step(w, dt) {
   // 茂み：春は道をふさぎ、輪が重なると枯れて通れる
   (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.25); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : 3)); });
   for (const h of w.wheels) { const c = cellAt(w, h.river, h.s); const v = !c.frozen && c.wet > .5 && c.q >= h.need - .05 ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
-  for (const q of w.gates) { q.open += ((w.wheels[q.wheel].spin > .5 ? 1 : 0) - q.open) * Math.min(1, dt * 5); }
+  for (const q of w.gates) { const up = w.wheels[q.wheel].spin > .5; q.open += ((up ? 1 : 0) - q.open) * Math.min(1, dt * (up ? 6 : q.linger ? .75 : 5)); }
   for (const f of w.rafts) {
     const c = cellAt(w, f.river, f.s), rider = w.walkers.find((o) => o.on === f && o.state === 'ride'); f.dry = !c.frozen && c.wet < .5; f.still = c.frozen || inRing(w, c.x, c.y) || f.dry || c.q < .05;
     if (rider && !f.still) f.s += dt * f.v * (.5 + .5 * c.q);

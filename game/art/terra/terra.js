@@ -53,13 +53,13 @@ void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=texture(P0,q);if(sea>.5&&P.
  vec3 N=N0;N=normalize(N+vec3(n2.r-.5,0.,n2.g-.5)*mix(.35,1.1,rk));
  float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(1.-smoothstep(.55,.8,N0.y))*.10);
  float peak=smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b)*step(.0,length(max(max(-g,g-size),0.))-.4);sn=max(sn,peak);
- vec3 sc=vec3(.60,.66,.74)*(.86+.28*texture(tile,g*.4).b);N=normalize(mix(N,Ns+vec3(n1.r-.5,0.,n1.g-.5)*.45+vec3(n2.r-.5,0.,n2.g-.5)*.30,sn));c=mix(c,sc,sn);
+ vec4 s3=texture(tile,g*1.9+.2),s4=texture(tile,vec2(g.x*.35+g.y*.12,g.y*1.1));vec3 sc=mix(vec3(.30,.37,.50),vec3(.52,.55,.60),smoothstep(.30,.70,s4.b*.6+n2.b*.4))*(.80+.40*s3.b);N=normalize(mix(N,Ns+vec3(n1.r-.5,0.,n1.g-.5)*.55+vec3(s4.r-.5,0.,s4.g-.5)*1.3+vec3(s3.r-.5,0.,s3.g-.5)*.55,sn));c=mix(c,sc,sn);
  float nl=max(dot(N,sun),0.);
  float ao=clamp(1.-cav*7.,.45,1.15);
  vec3 lit=sunC*nl*sh+skyC*(.55+.45*N.y)*ao+sunC*.10*max(0.,dot(N,normalize(vec3(-sun.x,.2,-sun.z))))+glow(P,N);
  c*=lit;c+=sn*sunC*.55*pow(max(0.,dot(N,normalize(sun+normalize(eye-P)))),24.)*sh*smoothstep(.62,.9,texture(tile,g*3.1).a);
  c+=(1.-rk)*(1.-sn)*gr*sunC*.35*pow(max(0.,dot(normalize(P-eye),sun)),2.)*sh; // 逆光で草が透ける
- if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC*2.6,exp(-abs(m)*16.)*.8*ring.w+smoothstep(0.,-.8,m)*.05);}
+ if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC*2.6,exp(-abs(m)*16.)*.8*ring.w+smoothstep(0.,-.8,m)*.02);}
  o=vec4(fin(c,P),1.);}`;
 const FS_W = V + COMMON + LIGHT + `in vec3 P;in vec2 uv;out vec4 o;uniform sampler2D crackT,P0,P1,P2,P3;
 void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 g=P.xz,q0=clamp(uv,.004,.996);vec4 a=texture(P0,q0);float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a,os=0.;if(sea>.5&&(D<.012||a.r+a.g+D<SEAZ)){os=1.;w=SEAZ-a.r-a.g;D=w;ic*=step(a.r,-.6);}if(D<.010)discard;vec4 b=texture(P3,q0),ns=texture(P2,q0);
@@ -80,10 +80,11 @@ void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 
  float surf=os*smoothstep(.75,.25,w)*smoothstep(.03,.12,w)*smoothstep(.45,.75,.5+.5*sin(w*16.-T*1.3+n1.b*5.))*smoothstep(.35,.65,n2.a+.2);foam=max(foam,surf*.8);float shore=smoothstep(.10,.02,w)*smoothstep(.01,.03,w)*smoothstep(.35,.7,n2.a+.15*sin(T*2.+w*60.));foam=max(foam,shore*.55);
  float fs=clamp(.55+dot(n2.rg-.5,-sun.xz)*1.6+(n3.b-.5)*.9,0.,1.);vec3 fc=mix(vec3(.32,.42,.50),vec3(.92,.95,.97),fs)*(sunC*.62*max(.25,dot(N,sun))*sh+skyC*.9+glow(P,N));
  c=mix(c,fc,foam);A1=max(A1,foam);
- if(ic>0.){float ck=texture(crackT,g/5.).r;float dp=smoothstep(.05,.7,D+(n1.b-.5)*.3);vec4 t1=texture(tile,g*.21);vec3 ib=mix(vec3(.42,.58,.70),vec3(.07,.20,.32),dp)*(.75+.5*t1.b);ib=mix(ib,vec3(.80,.88,.94),clamp(ck*1.3,0.,1.)*.8);
+ if(ic>0.){float ck=texture(crackT,g/5.).r;float dp=smoothstep(.05,.7,D+(n1.b-.5)*.3);vec4 t1=texture(tile,g*.21);vec3 ib=mix(vec3(.42,.58,.70),vec3(.07,.20,.32),dp)*(.75+.5*t1.b);ib=mix(ib,vec3(.80,.90,.97),clamp(ck*2.2,0.,1.)*.85);ib*=.80+.45*smoothstep(.55,.9,texture(tile,g*.30).a);
   vec3 Ni=normalize(vec3(-gr.x,1.,-gr.y)+vec3(t1.r-.5,0.,t1.g-.5)*.10);float f2=.05+.6*pow(1.-max(dot(Ni,E),0.),4.);vec3 R2=reflect(-E,Ni);vec3 cc=ib*(sunC*max(dot(Ni,sun),0.)*sh+skyC*1.1+glow(P,Ni));cc=mix(cc,mix(fogC,skyC,.5)*1.1,f2);cc+=sunC*pow(max(dot(Ni,normalize(sun+E)),0.),90.)*1.8*sh;
-  float ws=smoothstep(.55,.80,texture(tile,g*.33+.5).b+.15*texture(tile,g*1.1).b);cc=mix(cc,vec3(.80,.87,.95)*(sunC*max(dot(Ni,sun),0.)*sh+skyC),ws*.75);c=mix(c,cc,ic);A1=mix(A1,1.,ic*.96);}
- float edge=smoothstep(.010,.035,D);c=fin(c/max(A1,.001),P);
+  float ws=smoothstep(.55,.80,texture(tile,g*.33+.5).b+.15*texture(tile,g*1.1).b);cc=mix(cc,vec3(.55,.62,.72)*(sunC*max(dot(Ni,sun),0.)*sh+skyC),ws*.38);c=mix(c,cc,ic);A1=mix(A1,1.,ic*.96);}
+ vec2 nn=texture(P1,q0).xy;float edge=smoothstep(.010,.035,D)*mix(1.,smoothstep(.30,1.0,sp),(1.-os)*(1.-ic)*smoothstep(.35,.62,length(nn))); // 崖に貼りついて見える水は、本当に流れ落ちている所だけ残す
+ c=fin(c/max(A1,.001),P);
  if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC,exp(-abs(m)*16.)*.8*ring.w);}
  o=vec4(c,1.)*A1*edge;}`;
 const VS_S = `#version 300 es

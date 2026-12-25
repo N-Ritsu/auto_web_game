@@ -14,3 +14,4 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6b6256;color:#fff4dc;
 #mode{position:fixed;right:18px;bottom:96px;width:92px;height:92px;border:0;font:inherit;font-size:20px;color:#2f5f86;background:url(../ui/btn_blank.webp) center/contain no-repeat;touch-action:none}
 #mode.hot{color:#b8412f}
 @media(max-aspect-ratio:1/1){#say{bottom:40px}}
+#say,#tip{word-break:auto-phrase;line-break:strict}

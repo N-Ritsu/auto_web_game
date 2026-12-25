@@ -41,12 +41,12 @@ class Garden:
         # 家は道の終わりのすぐ奥
         best=None
         for dx in(0,.25,-.25,.5,-.5,.8,-.8,1.1):
-            for dy in(-.75,-.9,-1.1,-1.4):
+            for dy in(-.5,-.75,-.9,-1.1,-1.4):
                 x,y=gx+dx,gy+dy
                 if not(.95<x<g.W-.95 and .9<y): continue
                 c=min(g.wd(x+a,y+b) for a in(-.8,0,.8) for b in(-.7,0,.5))
                 if c<.12: continue
-                e=abs(dx)+abs(dy+.75)
+                e=abs(dx)+abs(dy+.75)+sum(max(0,2.1-(y-w[1]))*2 for w in lv.get('wheels',[]) if abs(x-w[0])<1.6 and y>w[1]-.4) # 屋根で水車を隠さない
                 if best is None or e<best[0]: best=(e,x,y)
         lv['house']=[best[1],best[2]] if best else None; hx,hy=lv['house'] or (99,99)
         T=[];R=[]

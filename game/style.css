@@ -83,7 +83,7 @@ html:not(.wide) #hud #btn-lang { right: calc(var(--gap) + var(--b) * 2); top: va
 html:not(.wide) #tip { background-image: url(art/ui/paper_wide.webp); text-align: center; left: 50%; top: calc(var(--front, 70%) + 54px); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); text-wrap: balance; }
 html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom)); }
 
-@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 30px 30px 32px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
+@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 30px 30px 32px; } html, body { font-size: 15px; } #tip { font-size: 16.5px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
 @media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); padding: 22px 44px 24px; } #clear { padding: 16px 26px 18px 32px; } #clear h2 { font-size: 21px; } #clear::before { width: 120px; height: 57px; top: -30px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -128,3 +128,8 @@ html:not(.wide) #vase { --v: clamp(96px, 30vw, 150px); left: 7%; bottom: max(20p
 #logo { position: fixed; left: 50%; top: calc(var(--front, 90%) - 7.6 * var(--u, 60px)); width: calc(6.6 * var(--u, 60px)); transform: translateX(-50%); pointer-events: none; animation: logo-in .8s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .5s, translate .5s; filter: drop-shadow(0 0 3px #3a2014) drop-shadow(0 6px 12px #1d2a26a0); }
 #logo.gone { opacity: 0; translate: 0 -24px; }
 @keyframes logo-in { from { opacity: 0; translate: 0 -40px; } }
+
+/* 着いた紙が出ている間は、案内の紙を片づける */
+#tip { transition: opacity .3s; }
+body:has(#clear:not([hidden])) #tip { opacity: 0; }
+@media (max-width: 700px) { .card.bud::before { width: 22px; height: 30px; right: -3px; bottom: -3px; } .card.snow::before { width: 34px; height: 34px; } }

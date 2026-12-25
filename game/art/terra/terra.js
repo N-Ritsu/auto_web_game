@@ -6,6 +6,8 @@ const V = `#version 300 es
 precision highp float;precision highp sampler2D;
 uniform mat4 VP;uniform vec2 size,ext;uniform sampler2D A,B;uniform vec2 grid;`;
 const COMMON = `
+#define SEAZ -.14
+
 vec4 cub(sampler2D t,vec2 uv,vec2 n){vec2 p=uv*n-.5,f=fract(p);p-=f;vec2 f2=f*f,f3=f2*f,w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,s0=w0+w1,s1=w2+w3,o0=(p-.5+w1/s0)/n,o1=(p+1.5+w3/s1)/n;
 return (texture(t,vec2(o0.x,o0.y))*s0.x+texture(t,vec2(o1.x,o0.y))*s1.x)*s0.y+(texture(t,vec2(o0.x,o1.y))*s0.x+texture(t,vec2(o1.x,o1.y))*s1.x)*s1.y;}
 uniform sampler2D tile;uniform float sea;
@@ -18,7 +20,7 @@ float outer(vec2 g){if(sea>.5)return isle>0.&&g.y<-3.?max(far2(g,vec2(3.5,-14.),
 `;
 const VS_G = V + COMMON + `in vec2 p;uniform float water;uniform sampler2D P0;out vec3 P;out vec2 uv;
 void main(){vec2 g=mix(-ext,size+ext,p);uv=g/size;vec4 a=textureLod(P0,clamp(uv,.004,.996),0.);float inn=step(0.,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
- float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away);a.gba*=(1.-sea)<.5?1.:step(max(max(-g.x,g.x-size.x),max(-g.y,g.y-size.y)),0.);float z=a.r+a.g+outer(g);if(water>.5)z=a.r+a.g+a.b+a.a-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06+(sea>.5?0.:outer(g));P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
+ float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away);a.gba*=(1.-sea)<.5?1.:step(max(max(-g.x,g.x-size.x),max(-g.y,g.y-size.y)),0.);float z=a.r+a.g+outer(g);if(water>.5&&sea>.5){float zl=a.r+a.g+a.b+a.a;z=a.b+a.a>.012?max(zl,SEAZ):SEAZ;}else if(water>.5)z=a.r+a.g+a.b+a.a-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06+(sea>.5?0.:outer(g));P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
 const LIGHT = `
 uniform vec2 res;uniform vec3 eye,sun,sunC,skyC,fogC;uniform float T;uniform vec4 ring;uniform vec3 ringC;uniform vec4 fire[12];uniform float nfire,clear;
 float hgt(vec2 g){vec2 q=clamp(g/size,.004,.996);vec4 a=textureLod(A,q,0.);float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));return mix(a.r+a.g,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away)+outer(g);}
@@ -60,13 +62,13 @@ void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=texture(P0,q);if(sea>.5&&P.
  if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC*2.6,exp(-abs(m)*16.)*.8*ring.w+smoothstep(0.,-.8,m)*.05);}
  o=vec4(fin(c,P),1.);}`;
 const FS_W = V + COMMON + LIGHT + `in vec3 P;in vec2 uv;out vec4 o;uniform sampler2D crackT,P0,P1,P2,P3;
-void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 g=P.xz,q0=clamp(uv,.004,.996);vec4 a=texture(P0,q0);float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a;if(D<.010)discard;vec4 b=texture(P3,q0),ns=texture(P2,q0);
+void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 g=P.xz,q0=clamp(uv,.004,.996);vec4 a=texture(P0,q0);float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a,os=0.;if(sea>.5&&(D<.012||a.r+a.g+D<SEAZ)){os=1.;w=SEAZ-a.r-a.g;D=w;ic*=step(a.r,-.6);}if(D<.010)discard;vec4 b=texture(P3,q0),ns=texture(P2,q0);
  vec2 v=b.xy;float sp=length(v);vec2 dv=v*.55;float ph=fract(T*.55),ph2=fract(T*.55+.5),mx=abs(ph*2.-1.);
  #define FL(s,o1) mix(texture(tile,(g-dv*ph*1.8)*s+o1),texture(tile,(g-dv*ph2*1.8)*s+o1+.37),mx)
  vec4 n1=FL(.16,.0),n2=FL(.42,.21),n3=FL(1.05,.6);
- vec2 gr=ns.zw;
+ vec2 gr=ns.zw*(1.-os);
  float rough=smoothstep(.55,2.6,sp),drop=smoothstep(.16,.75,length(gr));
- float open=sea*smoothstep(.55,.95,w);if(open>0.){vec4 s1=texture(tile,g*.055+vec2(T*.010,T*.006)),s2=texture(tile,g*.13-vec2(T*.014,-T*.010));gr+=open*((s1.rg-.5)*.55+(s2.rg-.5)*.40);}
+ float open=os*smoothstep(.35,.75,w);if(open>0.){vec4 s1=texture(tile,g*.055+vec2(T*.010,T*.006)),s2=texture(tile,g*.13-vec2(T*.014,-T*.010));gr+=open*((s1.rg-.5)*.55+(s2.rg-.5)*.40);}
  vec2 rip=(n1.rg-.5)*.45+(n2.rg-.5)*.40+(n3.rg-.5)*.18;vec3 N=normalize(vec3(-gr.x,1.,-gr.y)+vec3(-rip.x,0.,-rip.y)*mix(.35,1.3,rough));
  vec3 E=normalize(eye-P);float fr=.03+.97*pow(1.-max(dot(N,E),0.),5.);vec3 R=reflect(-E,N);
  vec3 sky=mix(fogC*.85,skyC*1.1,smoothstep(.0,.8,R.y))+sunC*.35*pow(max(dot(R,sun),0.),6.);
@@ -75,7 +77,7 @@ void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 
  vec3 c=body*al;float A1=al;
  c=mix(c,sky,fr);A1=max(A1,fr);float spc=pow(max(dot(N,normalize(sun+E)),0.),260.)*7.*sh;c+=sunC*spc;A1=max(A1,min(1.,spc));
  float foam=smoothstep(.50,.86,(n2.a*.45+n3.a*.25+n1.b*.30)+rough*.30+drop*.40-.20)*max(rough,drop);
- float surf=sea*smoothstep(.75,.25,w)*smoothstep(.03,.12,w)*smoothstep(.45,.75,.5+.5*sin(w*16.-T*1.3+n1.b*5.))*smoothstep(.35,.65,n2.a+.2);foam=max(foam,surf*.8);float shore=smoothstep(.10,.02,w)*smoothstep(.01,.03,w)*smoothstep(.35,.7,n2.a+.15*sin(T*2.+w*60.));foam=max(foam,shore*.55);
+ float surf=os*smoothstep(.75,.25,w)*smoothstep(.03,.12,w)*smoothstep(.45,.75,.5+.5*sin(w*16.-T*1.3+n1.b*5.))*smoothstep(.35,.65,n2.a+.2);foam=max(foam,surf*.8);float shore=smoothstep(.10,.02,w)*smoothstep(.01,.03,w)*smoothstep(.35,.7,n2.a+.15*sin(T*2.+w*60.));foam=max(foam,shore*.55);
  float fs=clamp(.55+dot(n2.rg-.5,-sun.xz)*1.6+(n3.b-.5)*.9,0.,1.);vec3 fc=mix(vec3(.32,.42,.50),vec3(.92,.95,.97),fs)*(sunC*.62*max(.25,dot(N,sun))*sh+skyC*.9+glow(P,N));
  c=mix(c,fc,foam);A1=max(A1,foam);
  if(ic>0.){float ck=texture(crackT,g/5.).r;float dp=smoothstep(.05,.7,D+(n1.b-.5)*.3);vec4 t1=texture(tile,g*.21);vec3 ib=mix(vec3(.42,.58,.70),vec3(.07,.20,.32),dp)*(.75+.5*t1.b);ib=mix(ib,vec3(.80,.88,.94),clamp(ck*1.3,0.,1.)*.8);
@@ -85,7 +87,7 @@ void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 
  if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC,exp(-abs(m)*16.)*.8*ring.w);}
  o=vec4(c,1.)*A1*edge;}`;
 const VS_S = `#version 300 es
-in vec2 p;uniform mat4 VP;uniform vec3 at,rx,ry;uniform float foot;out vec2 v;out vec3 P;void main(){v=vec2(p.x,1.-p.y);P=at+rx*(p.x-.5)+ry*(p.y-foot);gl_Position=VP*vec4(P,1.);}`;
+in vec2 p;uniform mat4 VP;uniform vec3 at,rx,ry;uniform float foot,upr;out vec2 v;out vec3 P;void main(){v=vec2(p.x,1.-p.y);P=at+rx*(p.x-.5)+ry*(p.y-foot);gl_Position=VP*vec4(P,1.);if(upr>.5){vec4 q=VP*vec4(at+rx*(p.x-.5)+vec3(0.,length(ry)*(p.y-foot),.22),1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
 const FS_S = V + COMMON + LIGHT + `in vec2 v;in vec3 P;uniform sampler2D a,b;uniform float mixw,mode,lit,warm;uniform vec2 sheet;uniform vec3 at;out vec4 o;
 void main(){vec2 q=vec2((v.x+sheet.x)/sheet.y,v.y);vec4 c=mix(texture(a,q),texture(b,q),mixw);if(mode>.5){o=vec4(0.,0.,0.,c.a*.50*lit*(1.-v.y*.0));return;}
  if(c.a<.02)discard;vec3 k=pow(c.rgb/max(c.a,.01),vec3(2.2));k*=mix(skyC*.95,sunC*.36+skyC*.60,lit*smoothstep(1.15,.35,v.y+.0))+glow(at+vec3(0,.4,0),vec3(0,1,0))*.8;k+=pow(c.rgb/max(c.a,.01),vec3(2.2))*sunC*.22*lit*smoothstep(.55,.0,v.x)*smoothstep(1.,.3,v.y);
@@ -126,7 +128,7 @@ export const LIGHTS = {
   dusk: { sun: [-.86, .22, -.40], sunC: [3.4, 1.62, .84], skyC: [.27, .31, .52], fogC: [.52, .34, .38] },
 };
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
-const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.9, .17] };
+const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.9, .17], lantern: [1.4, 2.0, .17], camp: [1.5, 1.3, .17] };
 
 export async function createTerra(canvas, o) {
   const gl = canvas.getContext('webgl2', { antialias: !new URLSearchParams(location.search).has("noaa"), alpha: false }); if (!gl) throw new Error('WebGL2 が使えない'); const linear = gl.getExtension('OES_texture_float_linear');
@@ -134,7 +136,7 @@ export async function createTerra(canvas, o) {
   const P = { pre: prog(VS_P, FS_P), sky: prog(VS_P, FS_K), ground: prog(VS_G, FS_G), water: prog(VS_G, FS_W), spr: prog(VS_S, FS_S), fire: prog(VS_S, FS_F), dot: prog(VS_D, FS_D) };
   const use = (k, v) => { const { p, u } = P[k]; gl.useProgram(p); let n = 0; for (const q in u) { const x = v[q]; if (x === undefined) continue; const { at, type } = u[q]; if (type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(at, n++); } else if (type === gl.FLOAT_MAT4) gl.uniformMatrix4fv(at, false, x); else if (type === gl.FLOAT) gl.uniform1f(at, x); else gl[{ [gl.FLOAT_VEC2]: 'uniform2fv', [gl.FLOAT_VEC3]: 'uniform3fv', [gl.FLOAT_VEC4]: 'uniform4fv' }[type]](at, x); } };
   const tex = (src, { wrap, mip = true, w, h, pre = false } = {}) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); if (w) gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, src); else gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); if (mip) gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); return t; };
-  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = (o.img || './img/') + n + '.webp'; });
+  const load = (n) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = (o.img || new URL('./img/', import.meta.url).href) + n + '.webp'; });
   const tile = tex(waterTile(), { wrap: true, w: 256, h: 256 }), crackT = tex(cracks(), { wrap: true }), [grass, rock, earth] = (await Promise.all(['grass', 'rock', 'earth'].map(load))).map((i) => tex(i, { wrap: true })), sp = {};
   await Promise.all(Object.keys(SPR).map(async (k) => { const [a, b] = await Promise.all([load(k + '_spring'), load(k + '_winter')]); if (a) sp[k] = [tex(a, { pre: true }), tex(b || a, { pre: true })]; }));
   gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); const PW = 448, PH = Math.round(448 * o.h / o.w), PT = [0, 1, 2, 3].map(() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, PW, PH, 0, gl.RGBA, gl.HALF_FLOAT, null); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); return t; }), fb = gl.createFramebuffer();
@@ -153,6 +155,10 @@ export async function createTerra(canvas, o) {
     const f = 1 / Math.tan(cam.fov * Math.PI / 360), n = 1, z = 140, pr = new Float32Array([f / a, 0, 0, 0, 0, f, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]);
     const vw = new Float32Array([right[0], upv[0], -fwd[0], 0, right[1], upv[1], -fwd[1], 0, right[2], upv[2], -fwd[2], 0, -dot3(right, eye), -dot3(upv, eye), dot3(fwd, eye), 1]); VP = mul(pr, vw); }
   const at = (a, x, y) => { const u = Math.max(0, Math.min(nx - 1.001, x / o.w * nx - .5)), v = Math.max(0, Math.min(ny - 1.001, y / o.h * ny - .5)), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * nx + i; return (a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + nx] * (1 - f) + a[k + nx + 1] * f) * g; };
+  // 画面に見えているのと同じ、なめらかにした高さ（地面＋雪＋氷）
+  const smooth = (x, y) => { if (!F) return 0; const u = Math.max(.004, Math.min(.996, x / o.w)) * nx - .5, v = Math.max(.004, Math.min(.996, y / o.h)) * ny - .5, i = Math.floor(u), j = Math.floor(v), w4 = (f) => [(1 - f) ** 3 / 6, (4 - 6 * f * f + 3 * f ** 3) / 6, 0, f ** 3 / 6], a = w4(u - i), b = w4(v - j); a[2] = 1 - a[0] - a[1] - a[3]; b[2] = 1 - b[0] - b[1] - b[3]; let s = 0; for (let q = 0; q < 4; q++) for (let p = 0; p < 4; p++) { const k = Math.max(0, Math.min(ny - 1, j + q - 1)) * nx + Math.max(0, Math.min(nx - 1, i + p - 1)); s += (F.H[k] + F.S[k] + F.I[k]) * a[p] * b[q]; } return s; };
+  // 画面の点 → 高さ z の水平な面との交点
+  const toPlane = (px, py, z) => { view(); const a = canvas.clientWidth / canvas.clientHeight, f = Math.tan(cam.fov * Math.PI / 360), X = (px / canvas.clientWidth * 2 - 1) * f * a, Y = (1 - py / canvas.clientHeight * 2) * f, d = [0, 1, 2].map((i) => fwd[i] + right[i] * X + upv[i] * Y), s = (z - eye[1]) / d[1]; return [eye[0] + d[0] * s, eye[2] + d[2] * s]; };
   const top = (x, y) => F ? at(F.H, x, y) + at(F.S, x, y) : 0;
   function set(f) { F = f; for (let i = 0; i < nx * ny; i++) { wetness[i] = Math.max(f.W[i] > .02 ? 1 : 0, wetness[i] - .004, o.sea ? Math.max(0, Math.min(1, 1.3 - (f.H[i] - (o.shore ?? 0)) * 4)) : 0); pa[i * 4] = f.H[i]; pa[i * 4 + 1] = f.S[i]; pa[i * 4 + 2] = f.W[i]; pa[i * 4 + 3] = f.I[i]; pb[i * 4] = f.VX ? f.VX[i] : 0; pb[i * 4 + 1] = f.VY ? f.VY[i] : 0; pb[i * 4 + 2] = f.G ? f.G[i] : 1; pb[i * 4 + 3] = wetness[i]; } up(TA, pa); up(TB, pb); }
   const inSun = (x, y, z, s) => { for (let i = 1; i < 14; i++) { const d = .25 * i; if (top(x + s[0] * d, y + s[2] * d) > z + .35 + s[1] * d) return .15; } return 1; };
@@ -167,15 +173,15 @@ export async function createTerra(canvas, o) {
     const list = props.filter((q) => sp[q.k]).sort((a, b) => a.y - b.y); bind(quadB);
     // 影：太陽と反対へ、絵の形のまま地面に倒す
     gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-6, -600); const sl = Math.min(2.2, Math.hypot(sun[0], sun[2]) / sun[1] * .72), sd = norm([-sun[0], 0, -sun[2]]);
-    for (const q of list) { const [w, h, f, n = 1] = SPR[q.k], s = q.s || 1, z = q.z ?? top(q.x, q.y), b = [q.x + sd[0] * h * sl * s, q.y + sd[2] * h * sl * s], ze = top(...b); q.l = inSun(q.x, q.y, z, sun); if (q.l < .5) continue; const w2 = w * s * .92; use('spr', { ...cm, at: [q.x, z + .03, q.y], rx: [-sd[2] * w2, 0, sd[0] * w2].map((v) => -v), ry: [sd[0] * h * sl * s, Math.max(-1.2, Math.min(1.2, ze - z)), sd[2] * h * sl * s], foot: f, a: sp[q.k][0], b: sp[q.k][1], mixw: 0, mode: 1, lit: 1, sheet: [(((q.f || 0) % n) + n) % n, n] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    for (const q of list) { const [w, h, f, n = 1] = SPR[q.k], s = q.s || 1, z = q.z ?? top(q.x, q.y), b = [q.x + sd[0] * h * sl * s, q.y + sd[2] * h * sl * s], ze = top(...b); q.l = inSun(q.x, q.y, z, sun); if (q.l < .5 || q.y < 0) continue; const w2 = w * s * .92; use('spr', { ...cm, at: [q.x, z + .03, q.y], rx: [-sd[2] * w2, 0, sd[0] * w2].map((v) => -v), ry: [sd[0] * h * sl * s, Math.max(-1.2, Math.min(1.2, ze - z)), sd[2] * h * sl * s], foot: f, a: sp[q.k][0], b: sp[q.k][1], mixw: 0, mode: 1, upr: 0, lit: 1, sheet: [(((q.f || 0) % n) + n) % n, n] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
     gl.disable(gl.POLYGON_OFFSET_FILL);
     bind(vb); use('water', { ...cm, water: 1 }); gl.depthMask(true); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_INT, 0); gl.depthMask(false); bind(quadB);
-    const items = [...list.map((q) => ({ y: q.y, f: () => { const [w, h, f, n = 1] = SPR[q.k], s = q.s || 1, z = q.z ?? top(q.x, q.y); use('spr', { ...cm, at: [q.x, z, q.y], rx: right.map((v) => v * w * s), ry: upv.map((v) => v * h * s), foot: f, a: sp[q.k][0], b: sp[q.k][1], mixw: q.snow ?? Math.min(1, at(F.S, q.x, q.y) * 9), mode: 0, lit: q.l, warm: q.warm || 0, sheet: [(((Math.round(q.f || 0)) % n) + n) % n, n] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
-      ...fires.map((q, i) => ({ y: q.y, f: () => { const s = q.s, z = q.z ?? top(q.x, q.y); use('fire', { VP, tile, T: t + i * 3.7, seed: i * .137, violet: q.violet ? 1 : 0, kind: q.steam ? 1 + q.steam : 0, at: [q.x, z, q.y], rx: right.map((v) => v * 1.5 * s), ry: upv.map((v) => v * 1.7 * s), foot: q.steam ? .3 : .06 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
+    const items = [...list.map((q) => ({ y: q.y, f: () => { const [w, h, f, n = 1] = SPR[q.k], s = q.s || 1, z = q.z ?? top(q.x, q.y); use('spr', { ...cm, at: [q.x, z, q.y], rx: right.map((v) => v * w * s), ry: upv.map((v) => v * h * s), foot: f, a: sp[q.k][0], b: sp[q.k][1], mixw: q.snow ?? Math.min(1, at(F.S, q.x, q.y) * 9), mode: 0, upr: 1, lit: q.l, warm: q.warm || 0, sheet: [(((Math.round(q.f || 0)) % n) + n) % n, n] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
+      ...fires.map((q, i) => ({ y: q.y, f: () => { const s = q.s, z = q.z ?? top(q.x, q.y); use('fire', { VP, upr: 1, tile, T: t + i * 3.7, seed: i * .137, violet: q.violet ? 1 : 0, kind: q.steam ? 1 + q.steam : 0, at: [q.x, z, q.y], rx: right.map((v) => v * 1.5 * s), ry: upv.map((v) => v * 1.7 * s), foot: q.steam ? .3 : .06 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
       ...dots.map((q) => ({ y: q.y + .01, f: () => { use('dot', { VP, at: [q.x, q.z, q.y], rx: right.map((v) => v * q.r * 2), ry: upv.map((v) => v * q.r * 2), col: q.c }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }))].sort((a, b) => a.y - b.y);
     items.forEach((q) => q.f()); gl.depthMask(true);
   }
   // 画面の点 → 地面の点（高さをたどって求める）
   function toGround(px, py) { view(); const a = canvas.clientWidth / canvas.clientHeight, f = Math.tan(cam.fov * Math.PI / 360), X = (px / canvas.clientWidth * 2 - 1) * f * a, Y = (1 - py / canvas.clientHeight * 2) * f, d = norm([0, 1, 2].map((i) => fwd[i] + right[i] * X + upv[i] * Y)); let s = (eye[1] - 7) / -d[1]; for (let i = 0; i < 400; i++) { const p = eye.map((v, k) => v + d[k] * s); if (p[1] <= top(p[0], p[2])) return [p[0], p[2]]; s += .06; } return [cam.x, cam.y]; }
-  const isleTop = () => 2.75; const api = { set, render, cam, isleTop, toGround, top, quality: +(new URLSearchParams(location.search).get('q') || 1) }; return api;
+  const isleTop = () => 2.75; const api = { smooth, toPlane, set, render, cam, isleTop, toGround, top, quality: +(new URLSearchParams(location.search).get('q') || 1) }; return api;
 }

@@ -4,7 +4,7 @@ sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 from garden import *
 from PIL import Image
 import numpy as np
-O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','img')
+O=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..','..','game','art','terra','img')
 def start(winter=False,look='AgX - Punchy'):
     s=reset();s.view_settings.look=look;random.seed(3)
     g=Garden({'w':12,'h':10,'seed':1,'river':[],'trees':[],'rocks':[]},winter,1.0);lights(winter);return s,g
@@ -104,7 +104,18 @@ def sprites():
     def stone_(g,x,y):
         m=mat('sm',['#5d6068','#858993','#a6a8ab'],rough=.8,scale=2,bump=.9,bscale=8,wear=.4);o=box((x,-y,.86),(.98,.92,1.72),m,bevel=.10,wob=.05);ca=mat('ca',['#2f5f78','#4f90a8'],emit='#63c8e8',estr=1.2)
         for r in(.12,.22): tube([(x+math.cos(a)*r,-y-.485,1.12+math.sin(a)*r) for a in [i*.2618 for i in range(24)]],.018,ca,True)
-    K={'crate':(1.5,1.9,lambda g:crate(g,6,5)),'stone':(1.7,2.9,lambda g:stone_(g,6,5)),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    def lantern(g,x,y):
+        M=g.M;st=mat('ls',['#6f6d6b','#9b9891','#bdb8ac'],rough=.85,scale=3,bump=.8,bscale=9,wear=.35);dk=mat('dk',['#17130f','#221b15'],rough=.9)
+        box((x,-y,.07),(.62,.58,.14),st,bevel=.03);box((x,-y,.19),(.44,.42,.12),st,bevel=.03);cyl((x,-y,.50),.125,.55,st,r2=.105,seg=16);box((x,-y,.81),(.46,.44,.10),st,bevel=.03)
+        for a in(-1,1):
+            for c in(-1,1): box((x+a*.155,-y+c*.145,1.02),(.075,.075,.34),st,bevel=.012)
+        ball((x,-y,.98),.11,dk,scale=(1,1,.8),sub=3);mesh('rf',[(x-.36,-y-.34,1.18),(x+.36,-y-.34,1.18),(x+.36,-y+.34,1.18),(x-.36,-y+.34,1.18),(x-.09,-y-.09,1.44),(x+.09,-y-.09,1.44),(x+.09,-y+.09,1.44),(x-.09,-y+.09,1.44),(x-.31,-y-.29,1.24),(x+.31,-y-.29,1.24),(x+.31,-y+.29,1.24),(x-.31,-y+.29,1.24)],[(0,3,2,1),(0,1,9,8),(1,2,10,9),(2,3,11,10),(3,0,8,11),(8,9,5,4),(9,10,6,5),(10,11,7,6),(11,8,4,7),(4,5,6,7)],st,bevel=.015);ball((x,-y,1.51),.075,st,scale=(1,1,1.25),sub=3)
+    def camp(g,x,y):
+        M=g.M;rnd=random.Random(4)
+        for k in range(11): a=k/11*6.283;rock((x+math.cos(a)*.44,-y+math.sin(a)*.42,.05),(.12,.10,.10),M['stone'][k%3],seed=k,sub=3,amp=.3)
+        ch=mat('ch',['#1d1612','#4a3222'],rough=.95,scale=5,bump=.8)
+        for k in range(5): a=k*1.257+.3;cyl((x+math.cos(a)*.13,-y+math.sin(a)*.13,.20),.055,.55,ch,rot=(math.sin(a)*.95,-math.cos(a)*.95,0),seg=10,bevel=0)
+    K={'lantern':(1.4,2.0,lambda g:lantern(g,6,5)),'camp':(1.5,1.3,lambda g:camp(g,6,5)),'crate':(1.5,1.9,lambda g:crate(g,6,5)),'stone':(1.7,2.9,lambda g:stone_(g,6,5)),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
         if k=='walker':

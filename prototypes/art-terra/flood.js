@@ -1,5 +1,5 @@
 // 監修の試作 play-flood（計算はそのまま）を、谷の景色と同じ描き方で見せる
-import * as S from '../play-flood/sim.js'; import { createTerra } from './terra.js';
+import * as S from '../play-flood/sim.js'; import { createTerra } from '../../game/art/terra/terra.js';
 const { W, H, I } = S, N = W * H, K = 24 / W, Z = .34, $ = (i) => document.getElementById(i), c = $('c'), a = () => new Float32Array(N), F = { H: a(), S: a(), W: a(), I: a(), VX: a(), VY: a(), G: a() };
 const T = await createTerra(c, { w: W * K, h: H * K, nx: W, ny: H, cam: { x: 12.4, y: 7.4, z: 1.5, dist: 25.5, pitch: 43, fov: 30, light: 'dusk' } });
 let g = S.make(Date.now() & 65535), last = 0, acc = 0, t = 0, manual = false, parts = [], ptr = null; const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); };

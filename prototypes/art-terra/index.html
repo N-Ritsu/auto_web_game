@@ -2,7 +2,7 @@
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#554}canvas{width:100%;height:100%;display:block;touch-action:none;cursor:none}p{position:fixed;left:16px;bottom:10px;margin:0;color:#fff;font:15px/1.6 sans-serif;text-shadow:0 1px 3px #000}a{color:#ffe0a0}</style>
 <canvas id="c"></canvas><p>絵の試作。押している間、輪の中が冬になる。離すと溶けて流れる。　<a href="?s=a">雪で登る</a>　<a href="?s=b">せきを切る</a></p>
 <script type="module">
-import { createTerra } from './terra.js'; import { SCENES } from './scenes.js';
+import { createTerra } from '../../game/art/terra/terra.js'; import { SCENES } from './scenes.js';
 const q = new URLSearchParams(location.search), s = SCENES[q.get('s') || 'a'](), c = document.getElementById('c');
 const T = await createTerra(c, { w: s.w, h: s.h, nx: s.F.nx, ny: s.F.ny }); Object.assign(T.cam, s.cam); let ring = { x: 12, y: 8, r: 1.7, on: false }, t = 0, last = 0, man = q.has('still');
 const mv = (e) => { [ring.x, ring.y] = T.toGround(e.clientX, e.clientY); }; c.onpointermove = mv; c.onpointerdown = (e) => { mv(e); ring.on = true; }; onpointerup = () => { ring.on = false; };

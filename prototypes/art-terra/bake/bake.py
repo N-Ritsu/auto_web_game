@@ -115,7 +115,28 @@ def sprites():
         for k in range(11): a=k/11*6.283;rock((x+math.cos(a)*.44,-y+math.sin(a)*.42,.05),(.12,.10,.10),M['stone'][k%3],seed=k,sub=3,amp=.3)
         ch=mat('ch',['#1d1612','#4a3222'],rough=.95,scale=5,bump=.8)
         for k in range(5): a=k*1.257+.3;cyl((x+math.cos(a)*.13,-y+math.sin(a)*.13,.20),.055,.55,ch,rot=(math.sin(a)*.95,-math.cos(a)*.95,0),seg=10,bevel=0)
-    K={'lantern':(1.4,2.0,lambda g:lantern(g,6,5)),'camp':(1.5,1.3,lambda g:camp(g,6,5)),'crate':(1.5,1.9,lambda g:crate(g,6,5)),'stone':(1.7,2.9,lambda g:stone_(g,6,5)),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    def tuft(kind):
+        def f(g):
+            rnd=random.Random({'lush':1,'bloom':2,'straw':3,'shrub':4}[kind]);M=g.M;V=[];F=[]
+            if kind=='shrub':
+                for (dx,dy,dz,r) in((0,0,.20,.24),(.24,.05,.15,.18),(-.22,.02,.16,.19)):
+                    ball((6+dx,-5+dy,dz),r*.8,mat('in',['#1d2c17','#2c4020'],rough=1),sub=3)
+                    for i in range(700): n=Vector((rnd.gauss(0,1),rnd.gauss(0,1),abs(rnd.gauss(.3,1)))).normalized();leaf(V,F,Vector((6+dx,-5+dy,dz))+n*r*rnd.uniform(.85,1.12),(n+Vector((rnd.uniform(-.5,.5),rnd.uniform(-.5,.5),.3))).normalized(),.036,rnd)
+                mesh('sh',V,F,M['leaf']);return
+            m=leafmat('sw',('#c9a65a','#f2dca0'),.35) if kind=='straw' else M['grass'][0]
+            for i in range({'lush':240,'bloom':130,'straw':170}[kind]):
+                a=rnd.random()*6.283;q=rnd.random()**.6;x=6+math.cos(a)*q*.34;y=-5+math.sin(a)*q*.26;h=rnd.uniform(.16,.44)*(1.15-q*.6);b=Vector((x,y,0));d=Vector((math.cos(a)*q*.5+rnd.uniform(-.2,.2),math.sin(a)*q*.4+rnd.uniform(-.2,.2),1)).normalized();sd=Vector((-d.y,d.x,0));sd=(sd if sd.length>.01 else Vector((1,0,0))).normalized()*.012;k=len(V);md=b+d*h*.6;tp=b+d*h+Vector((d.x,d.y,-.25))*h*.30
+                V+=[tuple(b-sd),tuple(b+sd),tuple(md+sd*.8),tuple(md-sd*.8),tuple(tp)];F+=[(k,k+1,k+2,k+3),(k+3,k+2,k+4)]
+            mesh('tu',V,F,m)
+            if kind=='bloom':
+                for c,cc in(('w',7),('b',6),('y',5)):
+                    P=[];PF=[];C=[];CF=[]
+                    for i in range(cc): flower(P,PF,C,CF,(6+rnd.uniform(-.34,.34),-5+rnd.uniform(-.24,.24),rnd.uniform(.20,.40)),.058,rnd,.6)
+                    mesh('pf',P,PF,M['pet'][c]);mesh('pc',C,CF,M['pet']['y' if c!='y' else 'r'])
+            if kind=='straw':
+                for i in range(12): p0=(6+rnd.uniform(-.25,.25),-5+rnd.uniform(-.2,.2),rnd.uniform(.32,.5));ball(p0,.022,m,scale=(1,1,2.6),sub=2);tube([(p0[0]*.98+6*.02,p0[1]*.98-5*.02,0),p0],.006,m)
+        return f
+    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.0,lambda g:lantern(g,6,5)),'camp':(1.5,1.3,lambda g:camp(g,6,5)),'crate':(1.5,1.9,lambda g:crate(g,6,5)),'stone':(1.7,2.9,lambda g:stone_(g,6,5)),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
         if k=='walker':

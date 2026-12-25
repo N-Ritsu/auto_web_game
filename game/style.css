@@ -27,7 +27,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* 案内のメモ。紙の角の反りと影まで絵にしてある */
 .panel, #tip { background: url(art/ui/paper.webp) center / calc(100% + 26px) calc(100% + 26px) no-repeat; background-origin: border-box; padding: 26px 30px 28px; }
-#tip { position: fixed; margin: 0; pointer-events: none; text-wrap: balance; font-size: 16px; line-height: 1.65; }
+#tip { position: fixed; margin: 0; pointer-events: none; text-wrap: wrap; font-size: 16px; line-height: 1.65; }
 #tip::before { content: ''; position: absolute; left: 50%; top: -18px; width: 92px; height: 34px; transform: translateX(-50%) rotate(-4deg); background: url(art/ui/tape.webp) center / 110% no-repeat; }
 #tip:empty { display: none; }
 
@@ -56,13 +56,14 @@ html:not(.wide) #clear { bottom: auto; top: calc(var(--front, 70%) + 34px); grid
 html:not(.wide) #clear .row { grid-column: 1; grid-row: auto; margin-top: 8px; }
 html:not(.wide) #clear::before { left: 50%; margin-left: -84px; top: -34px; }
 .row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-#shelf { width: min(640px, 96vw); padding: 32px 52px 34px; }
+#shelf { width: min(700px, 97vw); padding: 34px 62px 36px; background-image: url(art/ui/paper_album.webp); }
 #shelf-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; margin: 6px 0 16px; }
-.card { position: relative; aspect-ratio: 6 / 4.2; min-width: 0; border-radius: 6px; background: #cfc3aa center / cover; box-shadow: 0 2px 5px #3b261540, inset 0 0 0 1px #5a3c2540; transition: transform .14s ease-out; font-size: 0; }
+.card { position: relative; aspect-ratio: 6 / 4.2; min-width: 0; border: 5px solid #fffaf0; border-radius: 2px; background: #cfc3aa center / cover; background-origin: padding-box; box-shadow: 0 1px 2px #3b261570, 0 5px 9px #3b261538, inset 0 0 0 1px #5a3c2530; transition: transform .16s cubic-bezier(.2, 1.6, .4, 1); transform: rotate(var(--r, -1deg)); font-size: 0; }
+.card:nth-child(2n) { --r: 1.1deg; } .card:nth-child(3n) { --r: -.4deg; } .card:nth-child(4n) { --r: 1.7deg; }
 .card::after { content: attr(data-n); position: absolute; left: -12px; top: -12px; width: 40px; height: 40px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: url(art/ui/btn_blank.webp) center / contain; }
-.card:hover:not(:disabled) { transform: translateY(-3px) rotate(-1deg); }
-.card.here { box-shadow: 0 0 0 4px var(--rose), 0 4px 10px #3b261560; }
-.card:disabled { filter: grayscale(.9) brightness(1.12) opacity(.42); cursor: default; }
+.card:hover:not(:disabled) { transform: translateY(-4px) rotate(0deg) scale(1.03); }
+.card.here { box-shadow: 0 0 0 3px var(--rose), 0 5px 11px #3b261560; }
+.card:disabled { filter: sepia(.55) saturate(.55) brightness(1.06) opacity(.50); cursor: default; }
 .card.bud::before { content: ''; position: absolute; right: -4px; bottom: -4px; width: 26px; height: 32px; background: url(art/ui/snowbud.webp) center / contain no-repeat; }
 .card.snow::before { content: ''; position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; background: url(art/ui/snowflower.webp) center / contain no-repeat; }
 
@@ -79,10 +80,10 @@ html:not(.wide) #aim { font-size: max(15px, calc(var(--u, 30px) * .5)); letter-s
 /* 縦長の画面：上にボタン、下にメモ */
 html:not(.wide) #hud #btn-sound { right: calc(var(--gap) + var(--b)); top: var(--gap); }
 html:not(.wide) #hud #btn-lang { right: calc(var(--gap) + var(--b) * 2); top: var(--gap); }
-html:not(.wide) #tip { background-image: url(art/ui/paper_wide.webp); text-align: center; left: 50%; top: calc(var(--front, 70%) + 54px); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); }
+html:not(.wide) #tip { background-image: url(art/ui/paper_wide.webp); text-align: center; left: 50%; top: calc(var(--front, 70%) + 54px); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); text-wrap: balance; }
 html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom)); }
 
-@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 26px 26px 30px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
+@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 30px 30px 32px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
 @media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); padding: 22px 44px 24px; } #clear { padding: 16px 26px 18px 32px; } #clear h2 { font-size: 21px; } #clear::before { width: 120px; height: 57px; top: -30px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
@@ -97,6 +98,10 @@ html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom
 #vase i:nth-child(1) { --a: -6deg; --h: 1.12; } #vase i:nth-child(2) { --a: 21deg; --h: 1; } #vase i:nth-child(3) { --a: -31deg; --h: .98; }
 #vase i:nth-child(4) { --a: 8deg; --h: 1.28; } #vase i:nth-child(5) { --a: -19deg; --h: 1.24; } #vase i:nth-child(6) { --a: 35deg; --h: 1.12; }
 #vase i:nth-child(7) { --a: -46deg; --h: .86; } #vase i:nth-child(8) { --a: 50deg; --h: .88; } #vase i:nth-child(9) { --a: 0deg; --h: .80; }
+
+/* 一度も流されずに摘んだ花は、霜をまとって静かに光る */
+#vase i.clean { filter: brightness(1.12) drop-shadow(0 0 3px #e9fbff) drop-shadow(0 0 7px #8fd6ff); }
+.card.clean::before { filter: drop-shadow(0 0 3px #fff) drop-shadow(0 0 7px #7cc9ff); }
 
 /* 夜が明けたとき、まだ摘んでいない花の場所が光る */
 .dawn #vase i:not(.on) { filter: brightness(3) grayscale(1) drop-shadow(0 0 6px #fff); animation: miss 2.2s ease-in-out infinite; }

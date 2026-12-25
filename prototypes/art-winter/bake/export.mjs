@@ -1,5 +1,7 @@
 // game/src/levels.js の面を、焼くための JSON にする
-import {LEVELS} from '../../../game/src/levels.js';import {prepare,along} from '../../../game/src/sim.js';import {writeFileSync} from 'node:fs';
-LEVELS.forEach((l,i)=>{const p=prepare(l);const o={w:l.w,h:l.h,n:i+1,seed:11+i*7,river:p.river,gaps:p.gaps,bridges:p.bridges||[],path:p.path.filter(q=>q.pts).map(q=>q.pts),bushes:p.bushes||[],snow:p.snow||[],start:p.start,goal:p.goal,ready:true,
+import {LEVELS} from '../../../game/src/levels.js';import {prepare,along,smooth} from '../../../game/src/sim.js';import {writeFileSync} from 'node:fs';
+// 7面は、監修の新しい形（levels.js に入ったら、この差し替えは効かなくなる）
+const W=(...pts)=>({pts}),N7={w:12,h:10,start:[.8,1.6],goal:[10.9,4.9],river:[{pts:[[3.2,-0.6],[3.1,1.6],[4.6,3.1],[6.3,4]],width:1.7},{pts:[[6.3,4],[7,5.4],[6.5,7.4],[6.8,10.6]],width:1.9,from:0,fast:true}],rafts:[{river:0,dock:2.2,v:1}],bushes:[[7.75,7.5]],snow:[[6.5,7.5]],path:[W([.8,1.6],[2.05,1.72]),{raft:0,off:4.6},W([5.9,2.7],[7.6,3.2],[9.2,4.2],[10.9,4.9])],path2:[W([.9,8.2],[3.4,7.8],[6.5,7.5],[8.6,7.5],[9.8,6.4],[10.9,4.9])]};
+LEVELS.forEach((l,i)=>{if(i===6&&!l.path2)l=N7;const p=prepare(l);const o={w:l.w,h:l.h,n:i+1,seed:11+i*7,river:p.river,gaps:p.gaps,bridges:p.bridges||[],path:[...p.path,...(l.path2||[]).map(q=>({pts:smooth(q.pts)}))].filter(q=>q.pts).map(q=>q.pts),bushes:p.bushes||[],snow:p.snow||[],start:p.start,goal:p.goal,ready:true,
  wheels:(p.wheels||[]).map(h=>along(p.river[h.river].pts,h.s)),gates:(p.gates||[]).map(g=>({at:g.at,wheel:g.wheel})),docks:p.path.filter(q=>q.raft!=null).map(q=>({board:along(p.river[p.rafts[q.raft].river].pts,q.board??p.rafts[q.raft].dock??p.rafts[q.raft].s0??0),off:along(p.river[p.rafts[q.raft].river].pts,q.off)}))};
  writeFileSync(new URL(`../levels/${String(i+1).padStart(2,'0')}.json`,import.meta.url),JSON.stringify(o))});

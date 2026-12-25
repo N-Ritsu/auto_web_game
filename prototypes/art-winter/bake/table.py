@@ -2,13 +2,14 @@
 from garden import *
 from sprites import mat
 W,Hh=22.0,13.75
-def run(ppu,spp,mood):
+TW,TH=13.4,29.0 # 縦長の画面用。庭の大きさと同じ縮尺
+def run(ppu,spp,mood,tall=False):
     s=reset();s.view_settings.look='AgX - Punchy';random.seed(5);rnd=random.Random(5)
     g=Garden({'w':12,'h':10,'seed':1,'river':[],'trees':[],'rocks':[]},False,.5);M=g.M
     pl=[mat('pl%d'%i,c,rough=.62,scale=1.3,stretch=(1,7,7),bump=.5,bscale=18,wear=.25) for i,c in enumerate([['#7f9a92','#93ada3','#a6bdb1'],['#76928c','#8aa59d','#9fb8ad'],['#88a29a','#9bb4aa','#aec3b7']])]
-    y=-14
+    y=-14 if not tall else -20.2
     k=0
-    while y<14:
+    while y<(14 if not tall else 21):
         h=1.55;x=-14+rnd.uniform(-3,0)
         while x<14:
             L=rnd.uniform(6,10);b=box((x+L/2,y+h/2,-.1+rnd.uniform(-.008,.008)),(L-.03,h-.035,.2),pl[k%3],bevel=.03);k+=1
@@ -79,26 +80,31 @@ def run(ppu,spp,mood):
         for o in set(bpy.data.objects)-b0-{e}: o.parent=e
         e.location=(x,y,0);e.rotation_euler=(0,0,rot)
     # 左下：鉢とスコップ、右下：種の袋と麻ひも
-    pot(-9.3,-3.0,.80,'bush',1);pot(-7.75,-4.1,.52,'sprout',2);trowel(-9.0,-6.1,.35)
-    pot(9.2,-4.6,.70,'tulip',4);packet(8.0,-6.6,.22,'#e6b84c','w');packet(9.35,-7.0,-.18,'#7fa7c9','p');twine(8.0,-3.2,.42)
-    pot(-9.6,6.6,.62,'sprout',7);pot(9.7,6.4,.9,'bush',8);pot(-.5,8.2,.6,'tulip',9);packet(-3,-8.2,.4,'#d98a9a','w')
+    if not tall:
+        pot(-9.3,-3.0,.80,'bush',1);pot(-7.75,-4.1,.52,'sprout',2);trowel(-9.0,-6.1,.35)
+        pot(9.2,-4.6,.70,'tulip',4);packet(8.0,-6.6,.22,'#e6b84c','w');packet(9.35,-7.0,-.18,'#7fa7c9','p');twine(8.0,-3.2,.42)
+        pot(-9.6,6.6,.62,'sprout',7);pot(9.7,6.4,.9,'bush',8);pot(-.5,8.2,.6,'tulip',9);packet(-3,-8.2,.4,'#d98a9a','w')
+    else: # 画面の縦の位置（上から0〜29）を、机の y に直して置く。庭は 9〜20.5、案内の紙は 21.5〜26
+        Y=lambda v:(14.5-v)/.8
+        pot(-5.0,Y(6.2),.92*1.25,'bush',1);pot(-2.7,Y(7.2),.78,'sprout',2);pot(4.9,Y(6.6),.95*1.2,'tulip',4);pot(2.9,Y(4.5),.80,'sprout',7);twine(1.6,Y(7.0),.42);packet(-.6,Y(5.6),.30,'#e6b84c','w');packet(-1.5,Y(6.9),-.16,'#7fa7c9','p')
+        trowel(3.4,Y(28.0),.30);pot(5.2,Y(26.8),1.05,'bush',8);packet(-.2,Y(28.6),.22,'#d98a9a','w')
     V=[];F=[]
-    for i in range(150): leaf(V,F,Vector((rnd.uniform(-11,11),rnd.uniform(-9,8.5),.02)),Vector((rnd.uniform(-.35,.35),rnd.uniform(-.35,.35),1)).normalized(),.075,rnd,True)
+    for i in range(150 if not tall else 170): leaf(V,F,Vector((rnd.uniform(-11,11) if not tall else rnd.uniform(-7,7),rnd.uniform(-9,8.5) if not tall else rnd.uniform(-18,18),.02)),Vector((rnd.uniform(-.35,.35),rnd.uniform(-.35,.35),1)).normalized(),.075,rnd,True)
     mesh('pet',V,F,M['cherry'])
     # 窓の光：窓枠と、外の木の影を落とす板
-    if mood=='morning': world('#c4d6e8',.75);d=Vector((-6,2.5,7)).normalized();light('SUN',tuple(d*20),7.0,'#ffdfae',.022,(0,0,0));light('AREA',(0,-14,12),650,'#ffeedd',12,(0,0,0))
-    if mood=='evening': world('#b59ab8',.62);d=Vector((-9,2.6,5.6)).normalized();light('SUN',tuple(d*20),8.5,'#ff9a50',.022,(0,0,0));light('AREA',(0,-14,12),430,'#ffc4a4',12,(0,0,0))
-    if mood=='night': world('#2c4688',.75);d=Vector((-5,4,8)).normalized();light('SUN',tuple(d*20),2.6,'#9dbcff',.022,(0,0,0));light('AREA',(0,-14,12),160,'#5f86d8',12,(0,0,0));light('POINT',(12.5,-7.5,4.5),1500,'#ffae5a',.6);light('POINT',(-12.5,-8.5,4),700,'#ffa04c',.6)
+    if mood=='morning': world('#c4d6e8',.75);d=Vector((-6,2.5,7)).normalized();light('SUN',tuple(d*20),7.0,'#ffdfae',.022,(0,0,0));light('AREA',(0,-14 if not tall else -20,12),650,'#ffeedd',12,(0,0,0))
+    if mood=='evening': world('#b59ab8',.62);d=Vector((-9,2.6,5.6)).normalized();light('SUN',tuple(d*20),8.5,'#ff9a50',.022,(0,0,0));light('AREA',(0,-14 if not tall else -20,12),430,'#ffc4a4',12,(0,0,0))
+    if mood=='night': world('#2c4688',.75);d=Vector((-5,4,8)).normalized();light('SUN',tuple(d*20),2.6,'#9dbcff',.022,(0,0,0));light('AREA',(0,-14 if not tall else -20,12),160,'#5f86d8',12,(0,0,0));light('POINT',(12.5,-7.5,4.5),1500,'#ffae5a',.6);light('POINT',(-12.5,-8.5,4),700,'#ffa04c',.6)
     blk=mat('blk',['#222222','#222222']);u=d.cross(Vector((0,1,0))).normalized();v=d.cross(u)
     R=Matrix((u,v,d)).transposed();c0=d*16
     def pane(cx,cy,w,h): o=box((0,0,0),(w,h,.05),blk,bevel=0);o.matrix_world=Matrix.Translation(c0+R@Vector((cx,cy,0)))@R.to_4x4();o.visible_camera=False;o.visible_diffuse=False;o.visible_glossy=False
     for x in(-12.5,-4.1,4.3,12.7): pane(x,0,1.0 if abs(x)<9 else 5,40)
-    for y in(-13,-3.6,5.6,13): pane(0,y,40,.6 if abs(y)<9 else 5)
+    for y in((-13,-3.6,5.6,13) if not tall else (-23,-13,-3.6,5.6,14.6,24)): pane(0,y,40,.6 if abs(y)<(9 if not tall else 20) else 5)
     V=[];F=[];q=random.Random(2)
     for c in range(16):
-        cx,cy=q.choice([(q.uniform(-10,-5),q.uniform(1,9)),(q.uniform(4,10),q.uniform(-9,-2)),(q.uniform(3,10),q.uniform(4,10))])
+        cx,cy=q.choice([(q.uniform(-10,-5),q.uniform(1,9)),(q.uniform(4,10),q.uniform(-9,-2)),(q.uniform(3,10),q.uniform(4,10))]) if not tall else (q.uniform(-7,7),q.choice([q.uniform(5,16),q.uniform(-16,-7)]))
         for i in range(60): leaf(V,F,c0+R@Vector((cx+q.gauss(0,.8),cy+q.gauss(0,.8),q.uniform(-2,0))),(d+Vector((q.uniform(-.5,.5),)*3)).normalized(),.30,q)
     o=mesh('shade',V,F,blk);o.visible_camera=False;o.visible_diffuse=False;o.visible_glossy=False
-    cam((0,0,0),W,Hh,pitch=PITCH);s=bpy.context.scene;s.render.film_transparent=False;shoot('table',W,Hh,ppu,spp)
-    import shutil;shutil.move(os.path.join(OUT,'table.webp'),os.path.join(OUT,'..','..','..','game','art','table_'+mood+'.webp'))
-run(float(sys.argv[1]),int(sys.argv[2]),sys.argv[3])
+    cam((0,0,0),*((TW,TH) if tall else (W,Hh)),pitch=PITCH);s=bpy.context.scene;s.render.film_transparent=False;shoot('table',*((TW,TH) if tall else (W,Hh)),ppu,spp)
+    import shutil;shutil.move(os.path.join(OUT,'table.webp'),os.path.join(OUT,'..','..','..','game','art','table_'+mood+('_tall' if tall else '')+'.webp'))
+run(float(sys.argv[1]),int(sys.argv[2]),sys.argv[3],len(sys.argv)>4)

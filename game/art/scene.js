@@ -33,7 +33,8 @@ const VS = `#version 300 es
 in vec2 p;uniform vec4 box;uniform vec2 res;out vec2 v;void main(){v=p;vec2 q=box.xy+p*box.zw;gl_Position=vec4(q.x/res.x*2.-1.,1.-q.y/res.y*2.,0,1);}`;
 const FS_BG = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform vec2 res,bgs;uniform sampler2D bg;uniform float al;
-void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);o=vec4(texture(bg,(p-res*.5)/(k*bgs)+.5).rgb,1)*al;}`;
+void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);vec2 u=(p-res*.5)/(k*bgs)+.5,e=vec2(2.2)/bgs;vec3 c=(texture(bg,u+e*vec2(.9,.4),.6).rgb+texture(bg,u+e*vec2(-.4,.9),.6).rgb+texture(bg,u+e*vec2(-.9,-.4),.6).rgb+texture(bg,u+e*vec2(.4,-.9),.6).rgb)*.25;
+vec2 q=(v-.5)*vec2(1.,.92);c*=1.-.34*smoothstep(.30,.80,length(q)*1.12);o=vec4(c,1)*al;}`;
 const FS_SCENE = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;
 uniform sampler2D spr,win,dawnT,data,flow,wet,stat,chill,tile;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;uniform vec3 mul,sky,gliC,rimC,gain;
@@ -49,7 +50,7 @@ void main(){
   // ---- 水の様子（春と冬で共通）
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
-  vec4 fl=texture(flow,gw/land),wt=vec4(0),st=vec4(0);vec2 jig=vec2(0);float hw=1.,lat=9.,fast=0.,edge=-9.,level=-9.,depth=-9.,near=0.,isW=0.;
+  vec4 fl=texture(flow,gw/land),wt=vec4(0),st=vec4(0);vec2 jig=vec2(0);float hw=1.,lat=9.,film=0.,fast=0.,edge=-9.,level=-9.,depth=-9.,near=0.,isW=0.;
   bool wtr=land01>0.&&zz<.30&&D.r<.35&&abs(fl.y)<1.6&&gw.y>-.05&&gw.y<land.y+.02;
   if(wtr){ // ここから、川のそばの画素だけ
   jig=(vec2(ns(g*2.6),ns(g*2.6+9.))-.5)*.55+(vec2(ns(g*9.+T*3.),ns(g*9.-T*3.))-.5)*.14;
@@ -61,7 +62,9 @@ void main(){
   if(abs(sA.r-sB.r)>.02||sA.g!=sB.g)edge=max(edge,max(eA,eB)-.05);
   level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04;depth=min(level-zz,(edge+.07+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
  
-  near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);isW=smoothstep(.0,.035,depth)*near;
+  near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);isW=smoothstep(.0,.07,depth)*near;
+  if(wtr&&wt.a>.02){ // 波より先に、薄い水の筋が川底を走って濡らす
+    vec4 ah=texture(wet,(gw-fl.zw*(.42+.45*texture(tile,vec2(fl.x*.16,lat*.75)).b))/land);film=smoothstep(.05,.5,ah.r)*ah.a*smoothstep(wt.b*3.+.12,wt.b*3.-.06,abs(lat))*smoothstep(-.02,-.10,zz)*near*(1.-smoothstep(.25,.5,wt.r)); }
   if(wt.a>.02&&isW>0.){ // 押し寄せる水の先頭は、丸い舌の形で前へ出る
     vec4 e=texture(tile,vec2(fl.x*.30-T*.9,lat*.48)),e2=texture(tile,vec2(fl.x*.8-T*2.1,lat*1.15+.4));
     isW*=mix(1.,smoothstep(.20,.30,wt.r+(e.b-.5)*.55+(e2.b-.5)*.30),min(1.,wt.a*2.));}
@@ -108,8 +111,8 @@ void main(){
   if(wtr&&isW<1.&&st.b>.02){ float dm=st.b*smoothstep(-.12,-.34,zz)*smoothstep(hw+.22,hw+.02,abs(lat))*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
     S.rgb*=1.-.34*dm; vec3 pc=S.rgb*.55+mul*vec3(.02,.13,.15)+sky*.30*(.6+.4*ns(gw*6.+T*.3)); S.rgb=mix(S.rgb,pc*S.a,pd*.85); }
   { float ab=1.-.62*smoothstep(-.60,-.92,zz)*land01*step(.02,D.g)*step(0.,g.y);S.rgb*=ab; } // 谷の底は暗く
-  vec4 dryS=S;if(isW>0.&&m.x<1.)WATERON(S)
-  float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW);if(ch>.02)S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,mix(.35,.62,ch)*smoothstep(0.,.16,ch-.10-.75*fbm(g*4.5))); // 輪が通ったあとの、溶けかけの霜
+  if(film>.01)S.rgb=mix(S.rgb,S.rgb*.55+mul*vec3(.03,.13,.15)+sky*.22*smoothstep(.45,.7,texture(tile,vec2(fl.x*.35-T*1.1,lat*1.3)).a)*S.a,film*.85*(1.-isW));vec4 dryS=S;if(isW>0.&&m.x<1.)WATERON(S)
+  float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW)*smoothstep(.13,.05,zz)*step(-.10,zz);if(ch>.02)S.rgb=mix(S.rgb,vec3(.84,.92,.96)*mix(mul,vec3(1.),.3)*S.a,.46*smoothstep(0.,.30,ch-.12-.70*fbm(g*6.5))*(.55+.45*smoothstep(.35,.6,ns(g*31.)))); // 輪が通ったあとの、溶けかけの霜
   // ---- 冬
   vec4 W=texture(win,v+bend*fast);
   float riv=smoothstep(.02,-.06,zz-WL)*step(abs(fl.y),1.35)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);
@@ -220,11 +223,11 @@ export async function createScene(canvas, levels) {
   const noiseT = (() => { const px = new Uint8Array(256 * 256 * 4); let r = 12345; for (let i = 0; i < px.length; i++) { r = (r * 1103515245 + 12345) % 2147483648; px[i] = r >> 16; } const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); par(false, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })(), tileT = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, waterTile()); gl.generateMipmap(gl.TEXTURE_2D); par(true, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })(), kinds = Object.keys(SPR), sp = {}, all = await Promise.all(kinds.flatMap((k) => [image0(ART + 'sprites/' + k + '_spring.webp'), image0(ART + 'sprites/' + k + '_winter.webp')]));
   kinds.forEach((k, i) => { if (all[i * 2]) sp[k] = [tex(all[i * 2], { mip: true }), tex(all[i * 2 + 1] || all[i * 2])]; });
   const bgs = {}, frost = tex(frostStrip(), { wrap: gl.REPEAT }), wetT = gl.createTexture(), chT = gl.createTexture(), CW = 72, CH = 60, chill = new Float32Array(CW * CH), chPx = new Uint8Array(CW * CH * 4);
-  async function table(m) { if (!bgs[m]) { const im = await image0(ART + 'table_' + m + '.webp') || await image0(ART + 'table_morning.webp'); bgs[m] = im && { t: tex(im), s: [im.width, im.height] }; } return bgs[m]; }
-  let bg = null, mood = MOODS[0], lt = null, lv = levels[0], flow = null, world, land, plain = null, glow = [], look = {}, rise = [], dawn = 0;
+  async function table(m) { const k = m + (innerWidth / innerHeight < .8 ? '_tall' : ''); if (!bgs[k]) { const im = await image0(ART + 'table_' + k + '.webp') || await image0(ART + 'table_' + m + '.webp'); bgs[k] = im && { t: tex(im), s: [im.width, im.height] }; } return bgs[k]; }
+  let bg = null, morn = null, mood = MOODS[0], lt = null, lv = levels[0], flow = null, world, land, plain = null, glow = [], look = {}, rise = [], dawn = 0;
   const view = { scale: 60, ox: 0, oy: 0, w: 1, h: 1, dpr: 1 };
   async function load(i, w) {
-    const b = ART + 'levels/' + String(i + 1).padStart(2, '0'), im = await Promise.all(['_spring', '_winter', '_data_spring'].map((s) => image0(b + s + '.webp'))), dawnI = i === levels.length - 1 ? await image0(b + '_dawn.webp') : null; dawn = 0; if (dawnI) await table('morning');
+    const b = ART + 'levels/' + String(i + 1).padStart(2, '0'), im = await Promise.all(['_spring', '_winter', '_data_spring'].map((s) => image0(b + s + '.webp'))), dawnI = i === levels.length - 1 ? await image0(b + '_dawn.webp') : null; dawn = 0; morn = dawnI ? await table('morning') : null;
     if (im.some((q) => !q)) { // まだ絵のない庭は、色だけで描く
       if (!plain) { const c = document.createElement('canvas'); c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none'; canvas.after(c); plain = await (await import('../src/scene-plain.js')).createScene(c); plain.cv = c; plain.resize(); }
       plain.cv.style.display = ''; plain.on = true; return;
@@ -236,7 +239,9 @@ export async function createScene(canvas, levels) {
     lt = { dawn: dawnI && tex(dawnI), spr: tex(im[0]), win: tex(im[1]), data: tex(im[2], { pre: false, mip: false }), flow: gl.createTexture(), stat: gl.createTexture() }; flow = flowMap(w); upload(lt.flow, flow.W, flow.H, flow.a, true); upload(lt.stat, flow.W, flow.H, flow.st); chill.fill(0); look = {}; rise = [];
     glow = (lv.gates || []).flatMap((q, gi) => { const h = lv.wheels[q.wheel], a = along(lv.river[h.river].pts, h.s), L = Math.hypot(q.at[0] - a[0], q.at[1] - a[1]), k = Math.floor(L / .42), o = []; for (let j = 2; j < k; j++) { const p = [a[0] + (q.at[0] - a[0]) * j / k, a[1] + (q.at[1] - a[1]) * j / k]; if ([...lv.river, ...(lv.gaps || [])].every((r) => r.pts.slice(1).every((e, m) => segD(p, r.pts[m], e)[0] > r.width / 2 + .06))) o.push({ p, g: gi, u: j / k }); } return o; });
   }
+  let tall = null;
   function resize() {
+    const nt = innerWidth / innerHeight < .8; if (tall !== null && nt !== tall && bg) table(mood.name).then((b) => { if (b) bg = b; }); tall = nt; // 画面の向きが変わったら、机の絵も替える
     if (plain) plain.resize(); view.dpr = Math.min(devicePixelRatio || 1, 2) * (api.quality || 1); view.w = innerWidth; view.h = innerHeight; canvas.width = Math.round(view.w * view.dpr); canvas.height = Math.round(view.h * view.dpr);
     // 横長の画面では庭を大きく置き、案内は左右の空いた机に。縦長では上下に
     const wide = view.w / view.h > 1.4, W = 13.1, H = 10.3, top = wide ? 4 : 66, bot = wide ? 2 : Math.min(190, view.h * .24), side = wide ? Math.min(150, view.w * .17) : 4, css = document.documentElement;
@@ -261,13 +266,13 @@ export async function createScene(canvas, levels) {
     if (lt.dawn && w.done) dawn = Math.min(1, dawn + dt / 5); const dk = dawn * dawn * (3 - 2 * dawn), M0 = MOODS[0], _ = document.documentElement.classList.toggle('dawn', dk > .3), mm = (k) => mood[k].map((v, j) => v + (M0[k][j] - v) * dk);
     const res = [view.w, view.h], cm = { res, noiseT, ring: [R.x, R.y, R.r, dk], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy], mul: mm('mul'), gain: mm('gain'), sky: mm('sky'), gliC: mm('gli'), rimC: mm('rim') }, night = mood.name === 'night';
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.62, .60, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (bg) { use('bg', { box: [0, 0, ...res], res, bg: bg.t, bgs: bg.s, al: 1 }); quad(); if (dk > 0 && bgs.morning) { use('bg', { box: [0, 0, ...res], res, bg: bgs.morning.t, bgs: bgs.morning.s, al: dk }); quad(); } }
+    if (bg) { use('bg', { box: [0, 0, ...res], res, bg: bg.t, bgs: bg.s, al: 1 }); quad(); if (dk > 0 && morn) { use('bg', { box: [0, 0, ...res], res, bg: morn.t, bgs: morn.s, al: dk }); quad(); } }
     const br = lv.bridges || [], pm = mm('mul').map((v) => Math.min(1.1, v)); use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, dawnT: lt.dawn || lt.spr, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, tile: tileT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();
     const dot = (x, y, z, r, col, kind = [.0, 0], sq = 1) => { const [a, b] = toScreen(x, y, z), q = r * S; use('pt', { res, box: [a - q, b - q * sq, q * 2, q * 2 * sq], col, kind }); quad(); };
     const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1, tint, cut = [0, 1], cutx = 0 } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const v0 = .5 + k.cz * ZS / k.h, [cx, gy] = toScreen(x, y, z), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, gy - h * sy * v0, ww * sx, h * sy], cut, cutx, a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw, tint: tint || [1, 1, 1] }); quad(); };
     const shade = (x, y, rx, ry, al) => { const [a, b] = toScreen(x, y, 0); use('sp', { ...cm, box: [a - rx * S, b - ry * S, rx * 2 * S, ry * 2 * S], at: [x, y, 0], alpha: al, shadow: 1, mixw: -1, sheet: [0, 1, 1, 1], sink: 2, a: frost, b: frost }); quad(); };
     // 流れこむ水の先頭に、しぶき
-    C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen) return; for (let j = 0; j < 6; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .55, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .55, WATER + .05 + (1.3 + (j % 3) * .7) * u * (1 - u), .055 * (1 - u) + .012, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
+    C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen || c.y > 9.6) return; for (let j = 0; j < 6; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .55, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .55, WATER + .05 + (1.3 + (j % 3) * .7) * u * (1 - u), .055 * (1 - u) + .012, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
     // 水車から門まで灯る石
     for (const q of glow) { const h = w.wheels[lv.gates[q.g].wheel].spin, on = h * (.65 + .35 * Math.sin(t * 6 - q.u * 14)); if (on > .02) { dot(q.p[0], q.p[1], .06, .22, [on * .55, on * .36, on * .10, 0]); dot(q.p[0], q.p[1], .07, .075, [on, on * .85, on * .45, on], [.3, 0], .8); } }
     // 乗りもの・仕掛け・旅人を、奥から順に
@@ -296,9 +301,9 @@ export async function createScene(canvas, levels) {
       const dn = Math.atan2(Math.sin(Math.PI / 2 - m.a), Math.cos(Math.PI / 2 - m.a)), face = m.a + dn * (o.state === 'wait' ? .75 : Math.abs(dn) < 1.9 ? .42 : 0), // 顔が見えるように、少し手前を向かせる
         fr = (Math.PI / 2 - face) / (Math.PI / 4), at = o.p;
       list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) { const gy = at[1] - m.z * .75; shade(at[0] + .16 + hop * .4, gy + .06, .50 * (1 - hop), .30 * (1 - hop), .9 * al); shade(at[0] + .02 + hop * .2, gy + .10, .30 * (1 - hop * 2), .17 * (1 - hop * 2), 1.9 * al); }; put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.5 * (2 - sq), sy: 1.5 * sq, sink: swim ? .62 : 2, tint: i % 2 ? [1.02, 1.45, 1.5] : null });
-        if (o.carry && !swim) put('flower', at[0] + .02, at[1] + .01, m.z + hop + .74 * sq, 1, { alpha: al, sx: .62, sy: .62, mixw: 1 });
+        if (o.carry && !swim) put('flower', at[0] + .02, at[1] + .01, m.z + hop + 1.02 * sq, 1, { alpha: al, sx: .62, sy: .62, mixw: 1 });
         if (mood.name !== 'morning' && !swim) { const g = (night ? 1 - dk : .4) * al * (.9 + .1 * Math.sin(t * 9)); dot(at[0], at[1], .15, 1.15, [.34 * g, .20 * g, .07 * g, 0], [0, 0], .85); }
-        if (swim) for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; dot(at[0], at[1] + .05, WATER, .2 + u * .5, [1 - u, 1 - u, 1 - u, .5 * (1 - u)], [0, .12], YS); }
+        if (swim) { const e = m.sw = (m.sw || 0) + dt; for (let k = 0; k < 22; k++) { const u = (e * 1.5 + k * .137) % 1, a = k * 2.4, v = .28 + (k * 7 % 10) / 22, h = u * (1 - u) * (2.2 + (k * 3 % 7) * .35), f = (1 - u) * Math.min(1, (1.25 - e) * 4), c = .92 * Math.max(0, f); if (c <= 0) continue; dot(at[0] + Math.cos(a) * v * (.4 + u), at[1] + .05 + Math.sin(a) * v * (.4 + u) * .8, WATER + h, .035 + .035 * (k % 3) * (1 - u), [c * .92, c * .97, c, c], [.35, 0]); } for (let k = 0; k < 9; k++) { const a = k * .7 + e, q = .30 + .06 * Math.sin(e * 9 + k * 2); dot(at[0] + Math.cos(a) * q, at[1] + .08 + Math.sin(a) * q * .8, WATER, .13, [.62, .68, .70, .70], [.1, 0], .75); } } else m.sw = 0;
         if (o.state === 'home' && m.gone < 1.6) for (let k = 0; k < 9; k++) { const u = m.gone / 1.6, a = k * .698; dot(at[0] + Math.cos(a) * u * .9, at[1] - .1, .3 + Math.sin(a) * u * .8 + u * .5, .06 * (1 - u) + .01, [1 - u, .8 * (1 - u), .35 * (1 - u), 0]); } } }); });
     list.sort((a, b) => a.y - b.y).forEach((q) => q.f());
     // お手本の輪

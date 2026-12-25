@@ -55,7 +55,7 @@ export function footing(w, p) {
 const SPEED = 1.35, LOOK = .9;
 export function step(w, dt) {
   const { ring: g, lv } = w; w.t += dt; const k = Math.min(1, dt * 18); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; water(w, dt);
-  (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .3; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
+  (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .42; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
   // 茂み：春は道をふさぎ、輪が重なると枯れて通れる
   (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.05); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : REGROW)); });
   for (const h of w.wheels) { const v = turning(w, h) ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }

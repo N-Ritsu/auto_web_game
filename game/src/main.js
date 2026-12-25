@@ -1,5 +1,5 @@
 import * as S from './sim.js';
-import { LEVELS } from './levels.js';
+import { LEVELS, HINTS } from './levels.js';
 import { TEXT } from './text.js';
 import { play, wake, setSound } from './audio.js';
 
@@ -9,7 +9,7 @@ const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
-let scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false;
+let scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
 const T = () => TEXT[save.lang];
 
 async function makeScene() {
@@ -18,7 +18,7 @@ async function makeScene() {
 }
 async function load(i) {
   L = Math.max(0, Math.min(LEVELS.length - 1, i)); w = S.make(LEVELS[L]); const r0 = w.lv.ring0 || [1.6, 8.5];
-  Object.assign(w.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true }); cleared = idle = hinting = demo = 0; touched = false; seen = { cells: false, state: '', gate: [], snow: 0, step: 0 };
+  Object.assign(w.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true }); cleared = idle = hinting = demo = stuck = 0; touched = false; seen = { cells: false, state: '', gate: [], snow: 0, step: 0 };
   save.last = L; store(); $('clear').hidden = $('shelf').hidden = true; $('btn-hint').hidden = true; words(); await scene.load(L, w); scene.resize();
 }
 function words() {
@@ -60,15 +60,15 @@ function tick() {
 }
 // 触る前は、輪の動かし方を見せる。ヒントを押した後は、置く場所を見せる
 function ghost(t) {
-  const h = w.lv.hint && w.lv.hint(w); if (hinting > 0 && h) return [h[0], h[1], .5 + .3 * Math.sin(t * 5)];
+  const h = HINTS[L] && HINTS[L](w); if (hinting > 0 && h) return [h[0], h[1], .5 + .3 * Math.sin(t * 5)];
   if (!touched && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
   return null;
 }
-let last = 0, acc = 0, stuck = 0;
+let last = 0, acc = 0;
 function frame(t) {
   requestAnimationFrame(frame); const d = Math.min(.1, (t - last) / 1000); last = t; if (!w || manual) return;
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
-  if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && w.lv.hint && !hinting) $('btn-hint').hidden = false; }
+  if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
   else if (cleared && w.done) { w.t += d; if (w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
   scene.render(w, t / 1000, ghost(t / 1000));
 }

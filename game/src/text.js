@@ -2,10 +2,10 @@
 export const TEXT = {
   ja: {
     title: '冬の輪', aim: (n, all) => `${n} / ${all}　旅人を家まで送ろう`, clear: '家に着いた', snowGot: '雪の花を摘んだ', snowMiss: '雪の花は、まだ摘んでいない', again: 'もう一度', next: '次の庭へ', shelf: '庭を選ぶ', close: '閉じる', hint: 'ヒントを見る', all: 'すべての庭で、旅人を家に送った',
-    tips: ['輪を動かして川に重ねると、川が凍る。旅人が渡れるようになる', '川の幅が広い。旅人に合わせて、輪も動かそう', '花の橋は、輪が重なると枯れて落ちる。輪を外せば、また咲く', '旅人がいかだに乗ったら、旗の所で川を凍らせて止めよう', '左の川を凍らせると、水はすべて右の川へ流れる。水車が回ると門が開く', '川を渡らせながら、水車も回そう', '門を開けたら、いかだにも水が要る', '水車のない2本の川を、まとめて止めよう', '川を凍らせると、枯れた川のほうへ水があふれる'],
+    tips: ['輪を動かして、川に重ねてみよう。輪の中だけ冬になる', '広い川だ。旅人に合わせて、輪も動かそう', '花の橋は、冬になると枯れて落ちる。春に戻れば、また咲く', '流れの速い所は、冬でも凍らない', '旗のある岸で、いかだを止めよう', '川の水がぜんぶ集まると、水車が回って門が開く', '旅人を渡らせながら、水車も回そう', '右の川を止めると、枯れた川に水があふれる', '門を開けて、いかだに乗せて、旗のある岸で降ろそう', '茂みは冬になると枯れる。川の水が戻る前に、渡りきろう'],
   },
   en: {
     title: 'Ring of Frost', aim: (n, all) => `${n} / ${all}  Guide the traveler home`, clear: 'Home safe', snowGot: 'You picked the snow flower', snowMiss: 'The snow flower is still out there', again: 'Play again', next: 'Next garden', shelf: 'Choose a garden', close: 'Close', hint: 'Show a hint', all: 'Every traveler is home',
-    tips: ['Move the ring over the river. The water freezes and the traveler can cross', 'This river is wide. Move the ring along with the traveler', 'The ring withers the flower bridge. Move away and it blooms again', 'Once the traveler is on the raft, freeze the river at the flag to stop it', 'Freeze the left river and all the water goes right. The wheel turns and opens the gate', 'Get the traveler across and keep the wheel turning', 'After the gate opens, the raft needs water too', 'Stop both rivers that have no wheel, at the same time', 'Freeze the river and the water spills into the dry bed'],
+    tips: ['Move the ring over the river. Inside the ring, it is winter', 'A wide river. Move the ring along with the traveler', 'Winter withers the flower bridge. Spring brings it back', 'Rapids never freeze, not even in winter', 'Stop the raft at the bank with the flag', 'When all the water comes this way, the wheel turns and the gate opens', 'Get the traveler across while the wheel keeps turning', 'Stop the right river and its water spills into the dry bed', 'Open the gate, take the raft, and get off at the flag', 'Winter clears the bushes. Get across before the water comes back'],
   },
 };

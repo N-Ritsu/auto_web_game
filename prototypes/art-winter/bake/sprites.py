@@ -251,12 +251,37 @@ def snag(winter):
         if winter:
             for k in range(5): ball(tuple(base+Vector((rnd.uniform(-.24,.24),rnd.uniform(-.20,.20),rnd.uniform(.02,.07)))),rnd.uniform(.05,.09),M['snow'],scale=(1.3,1.1,.5),sub=3)
     adopt(root,b0);return root,bramble(winter,canes,root,[tuple(ax*t+sd*q+Vector((0,0,z))) for t,q,z in((-.95,.05,.42),(-.62,-.16,.52),(-.30,.12,.50),(.02,-.10,.44),(.33,.13,.50),(.64,-.12,.52),(.96,.06,.40))],9)
+def mitt(winter):
+    """お手本の輪を動かす、毛糸の手ぶくろ"""
+    g=rig(winter);M=g.M;root,b0=group();rnd=random.Random(6)
+    red=mat('mr',['#b5281f','#dd4a35'],rough=.95,scale=5,bump=.5,bscale=30);wh=mat('mw',['#efe6d6','#ffffff'],rough=.95,scale=6,bump=.8,bscale=40)
+    # 編み目：楕円の体を、うねのある網で作る
+    def knit(c,rx,ry,rz,rot,m,taper=.0):
+        V=[];F=[];N=56;K=40
+        for j in range(K+1):
+            t=j/K*math.pi
+            for i in range(N):
+                a=i/N*6.2832;w=1+.035*abs(math.sin(a*14))+.020*math.sin(j*1.9+math.pi*(i//2%2));k=math.sin(t)**.62;yy=-math.cos(t)
+                v=Vector((math.cos(a)*rx*k*w*(1-taper*yy),yy*ry,math.sin(a)*rz*k*w));v.rotate(Matrix.Rotation(rot,3,'Z'));V.append(tuple(v+Vector(c)))
+        for j in range(K):
+            for i in range(N): F.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
+        return mesh('kn',V,F,m,smooth=True)
+    knit((0,.06,.13),.150,.215,.095,0,red,.05);knit((-.155,-.02,.13),.058,.125,.055,.62,red)
+    for i in range(34):
+        a=i/34*6.2832
+        for q in range(3): ball((math.cos(a)*.128,-.185-q*.034,.13+math.sin(a)*.085),.026,wh,sub=2)
+    # 雪の結晶のししゅう
+    for k in range(6):
+        a=k*math.pi/3;d=Vector((math.cos(a),math.sin(a),0));e=Vector((-d.y,d.x,0));c=Vector((.005,.09,.232));dz=lambda p:Vector((p.x,p.y,.13+.100*math.sqrt(max(0,1-((p.x)/.16)**2-((p.y-.06)/.23)**2))+.004))
+        tube([dz(c+d*t*.075) for t in(0,.5,1)],.0065,wh)
+        for s2 in(-1,1): tube([dz(c+d*.045),dz(c+d*.066+e*s2*.022)],.0055,wh)
+    adopt(root,b0);root.rotation_euler=(0,0,.45);root.scale=(1.5,1.5,1.5);return root,lambda i:None
 def turn(fn,n,span):
     def f(w):
         root=fn(w);return root,lambda i:setattr(root,'rotation_euler',(0,0,i*span/n))
     return f
-SIZE={'traveler':(1.1,1.1,.12),'raft':(1.7,1.5,.05),'wheel':(2.6,2.2,.3),'gate':(1.6,2.0,.3),'flag':(.9,1.3,.45),'flower':(.8,.8,.12),'bush':(1.5,1.9,.2),'snag':(3.0,2.8,.1)}  # 幅, 高さ, 中心の高さ。scene.js の SPR と同じ
-KIND={'traveler':(turn(traveler,8,2*math.pi),8),'raft':(turn(raft,8,math.pi),8),'wheel':(wheel,12),'gate':(gate,8),'flag':(flag,8),'flower':(flower_,2),'bush':(bush_,8),'snag':(snag,8)}
+SIZE={'traveler':(1.1,1.1,.12),'raft':(1.7,1.5,.05),'wheel':(2.6,2.2,.3),'gate':(1.6,2.0,.3),'flag':(.9,1.3,.45),'flower':(.8,.8,.12),'bush':(1.5,1.9,.2),'snag':(3.0,2.8,.1),'mitt':(1.2,1.2,.15)}  # 幅, 高さ, 中心の高さ。scene.js の SPR と同じ
+KIND={'traveler':(turn(traveler,8,2*math.pi),8),'raft':(turn(raft,8,math.pi),8),'wheel':(wheel,12),'gate':(gate,8),'flag':(flag,8),'flower':(flower_,2),'bush':(bush_,8),'snag':(snag,8),'mitt':(mitt,1)}
 def sheet(name,ppu,spp):
     from PIL import Image
     fn,n=KIND[name];SO=os.environ.get('SO') or os.path.join(OUT,'..','..','..','game','art','sprites');os.makedirs(SO,exist_ok=True)

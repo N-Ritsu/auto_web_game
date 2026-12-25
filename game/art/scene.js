@@ -6,7 +6,7 @@ const YS = .8, ZS = .6, WATER = -.17, BED = -.5;
 const PAD = { side: .9, top: 2.2, bottom: 1.5 }; // 焼いた絵の余白（1マス = 1）
 const ART = new URL('./', import.meta.url).href;
 // 動く物の絵：1コマの幅・高さ・中心の高さ（1マス = 1）、コマ数。焼くときの値（bake/sprites.py）と同じ
-const SPR = { traveler: { w: 1.1, h: 1.1, cz: .12, n: 8 }, raft: { w: 1.7, h: 1.5, cz: .05, n: 8 }, wheel: { w: 2.6, h: 2.2, cz: .3, n: 12 }, gate: { w: 1.6, h: 2.0, cz: .3, n: 8 }, flag: { w: .9, h: 1.3, cz: .45, n: 8 }, flower: { w: .8, h: .8, cz: .12, n: 2 }, bush: { w: 1.5, h: 1.9, cz: .2, n: 8 }, snag: { w: 3, h: 2.8, cz: .1, n: 8 } };
+const SPR = { traveler: { w: 1.1, h: 1.1, cz: .12, n: 8 }, raft: { w: 1.7, h: 1.5, cz: .05, n: 8 }, wheel: { w: 2.6, h: 2.2, cz: .3, n: 12 }, gate: { w: 1.6, h: 2.0, cz: .3, n: 8 }, flag: { w: .9, h: 1.3, cz: .45, n: 8 }, flower: { w: .8, h: .8, cz: .12, n: 2 }, bush: { w: 1.5, h: 1.9, cz: .2, n: 8 }, snag: { w: 3, h: 2.8, cz: .1, n: 8 }, mitt: { w: 1.2, h: 1.2, cz: .15, n: 1 } };
 
 // 庭が進むと、朝 → 夕方 → 夜になる。mul：動く物と水の色、sky：水に映る空、gli：きらめき
 const MOODS = [
@@ -322,7 +322,11 @@ export async function createScene(canvas, levels) {
         if (o.state === 'home' && m.gone < 1.6) for (let k = 0; k < 9; k++) { const u = m.gone / 1.6, a = k * .698; dot(at[0] + Math.cos(a) * u * .9, at[1] - .1, .3 + Math.sin(a) * u * .8 + u * .5, .06 * (1 - u) + .01, [1 - u, .8 * (1 - u), .35 * (1 - u), 0]); } } }); });
     list.sort((a, b) => a.y - b.y).forEach((q) => q.f());
     // お手本の輪
-    if (ghost) { const a = ghost[2] * .9; dot(ghost[0], ghost[1], 0, R.r, [a, a, a, a * .2], [1, .035], YS); }
+    if (ghost) {
+      const [gx, gy, ga] = ghost, d = Math.hypot(gx - R.x, gy - R.y); dot(gx, gy, 0, R.r, [.28 * ga, .35 * ga, .42 * ga, .36 * ga], [.96, 0], YS); dot(gx, gy, 0, R.r * 1.02, [ga, ga, ga, ga * .9], [1, .045], YS);
+      if (d > R.r) for (let k = 1; k < 14; k++) { const u = k / 14, px = R.x + (gx - R.x) * u, py = R.y + (gy - R.y) * u; if (Math.hypot(px - R.x, py - R.y) < R.r + .1 || Math.hypot(px - gx, py - gy) < R.r + .1) continue; dot(px, py, .02, .085, [0, .04, .08, .35 * ga], [.2, 0], YS); dot(px, py, .05, .058, [ga, ga, ga, ga], [.6, 0], YS); }
+      const near = Math.min(1, d * 2), pr = 1 - .10 * near; put('mitt', gx + .72, gy + 1.32, .5 - .10 * near, 0, { alpha: Math.min(1, ga * 1.35), sx: 1.7 * pr, sy: 1.7 * pr, mixw: 0 });
+    }
     // 輪の中の雪、外の花びら
     for (const f of flakes) { const fall = (f.p + t * .16 * f.s) % 1, al = Math.min(1, fall * 6, (1 - fall) * 8) * .9 * (1 - dk); dot(R.x + Math.cos(f.a) * f.r * R.r + Math.sin(t * .8 + f.a * 3) * .08, R.y + Math.sin(f.a) * f.r * R.r, (1 - fall) * 1.6, .016 + .020 * f.s, [al, al, al, al], [.2, 0]); }
     if (night && dk < .5) for (const f of petals) { const x = f.x * .9 + .5 * Math.sin(t * .35 * f.s + f.p * 9), y = f.y * .95 + .4 * Math.cos(t * .3 * f.s + f.x), g = Math.max(0, Math.sin(t * 1.1 * f.s + f.p * 20)) ** 2; if (x < .2 || x > 11.8 || y < .4 || y > 9.8 || Math.hypot(x - R.x, y - R.y) < R.r + .2) continue; dot(x, y, .45, .16, [.30 * g, .34 * g, .08 * g, 0]); dot(x, y, .45, .032, [g, g, .55 * g, g], [.2, 0]); }

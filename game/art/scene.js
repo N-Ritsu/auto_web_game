@@ -50,8 +50,13 @@ void main(){
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
   vec4 fl=texture(flow,gw/land);vec2 jig=(vec2(ns(g*2.6),ns(g*2.6+9.))-.5)*.55+(vec2(ns(g*9.+T*3.),ns(g*9.-T*3.))-.5)*.14;
-  vec4 wt=texture(wet,(gw+jig)/land);vec4 st=texture(stat,(gw+jig*.5)/land);float fast=smoothstep(.35,.65,st.g), hw=st.r*3., lat=fl.y*hw;
-  float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=min(level-zz,(wt.b*3.+.07-abs(lat)+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
+  jig*=texture(stat,gw/land).a; // 合流点では、となりの川を拾わない
+  vec4 wt=texture(wet,(gw+jig)/land),w0=texture(wet,gw/land);wt.b=w0.b;vec4 st=vec4(texture(stat,gw/land).rg,texture(stat,(gw+jig*.5)/land).ba);float hw=st.r*3., lat=fl.y*hw;vec2 oA=gw+fl.zw*.5,oB=gw-fl.zw*.5;vec4 sA=texture(stat,oA/land),sB=texture(stat,oB/land);
+  float fast=smoothstep(.12,.88,(st.g*2.+sA.g+sB.g+texture(stat,(gw+fl.zw*.9)/land).g+texture(stat,(gw-fl.zw*.9)/land).g)/6.+(ns(g*4.)-.5)*.3);
+  // 川の幅が変わる所で、水面が切れないようにつなぐ
+  float edge=wt.b*3.-abs(lat),eA=texture(wet,oA/land).b*3.-abs(texture(flow,oA/land).y*sA.r*3.),eB=texture(wet,oB/land).b*3.-abs(texture(flow,oB/land).y*sB.r*3.);
+  if(abs(sA.r-sB.r)>.02||sA.g!=sB.g)edge=max(edge,max(eA,eB)-.05);
+  float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=min(level-zz,(edge+.07+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
  
   float near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y), isW=smoothstep(.0,.035,depth)*near;
   float n=.5,b=.5,gli=0.,str=0.,mv=max(smoothstep(.05,.45,wt.g),wt.a);vec2 bend=vec2(0);
@@ -66,7 +71,7 @@ void main(){
     bend=isW*(vec2(-dir.y,dir.x)*(n-.5)*.12+dir*(b-.5)*.05)*smoothstep(0.,.2,depth)/world.zw;
   }
   #define WATERON(C) {float d=max(depth,0.);vec3 bed=C.rgb*(1.+.55*pow(1.-abs(fbm(gw*3.4+vec2(T*.10,n))*2.-1.),6.)*smoothstep(.30,.04,d));\
-    vec3 c=bed*exp(-d*vec3(4.8,1.55,1.25))+mul*mix(vec3(.045,.30,.30),vec3(.012,.150,.200),smoothstep(.15,1.1,wt.b*3.-abs(lat)))*(1.-exp(-d*4.4));\
+    vec3 c=bed*exp(-d*vec3(4.8,1.55,1.25))+mul*mix(vec3(.045,.30,.30),vec3(.012,.150,.200),smoothstep(.15,1.1,edge))*(1.-exp(-d*4.4));\
     c=mix(c,sky,(.05+.30*smoothstep(.40,.78,n))*smoothstep(.02,.25,d)*(1.-.4*mv));\
     c+=mix(sky,mul,.35)*str*.20*smoothstep(.02,.16,d)+gliC*gli*(.62*mv+.08)*(1.-fast);\
     float shore=smoothstep(.085,.02,d)*smoothstep(.0,.015,d)*(1.-3.9*fast*(1.-fast));\
@@ -80,11 +85,14 @@ void main(){
       c+=vec3(.9)*smoothstep(.70,.80,ns(vec2(xx*9.,la*40.))*ns(vec2(xx*4.+T,la*11.))*1.35)*fast*mv*mix(mul,vec3(1.),.3)*.5;}\
     float fr=wt.a*smoothstep(.04,.30,wt.r);\
     c=mix(c,mix(vec3(.70,.88,.92),vec3(.97,1.,1.),smoothstep(.35,.70,ns(vec2(fl.x*7.-T*13.,lat*13.+3.))))*mix(mul,vec3(1.),.35),clamp(fr*1.7,0.,1.)*smoothstep(.34,.60,ns(vec2(fl.x*4.-T*9.,lat*9.))*.55+ns(vec2(fl.x*9.-T*16.,lat*22.))*.45+fr*.22));\
+    {float dn=texture(wet,(gw+jig+fl.zw*.26)/land).r;float cr=wt.a*(1.-smoothstep(.15,.6,dn));c=mix(c,mix(vec3(.74,.90,.95),vec3(1.),smoothstep(.3,.6,ns(vec2(lat*9.,fl.x*5.-T*6.))))*mix(mul,vec3(1.),.5),cr*.9);}\
     C.rgb=mix(C.rgb,c*C.a,isW);}
   // ---- 春
   vec2 uv=v+bend;if(isW<=0.&&zz>.12&&D.r<.35){float k=clamp(zz*.5,0.,1.);uv.x+=sin(T*1.3+s.x*1.7+s.y*.9)*(.003+.016*k*k)/world.z;}
   vec4 S=texture(spr,uv);if(ring.w>0.)S=mix(S,texture(dawnT,uv),ring.w);
   S.rgb*=1.-.35*smoothstep(.10,-.05,zz-level)*(1.-isW)*step(abs(fl.y),1.4)*land01*wt.r; // 濡れた岸は少し暗い
+  { vec4 up=texture(wet,(gw+jig-fl.zw*.30)/land); // 迫ってくる波の先が、川底に影を落とす
+    S.rgb*=1.-.55*smoothstep(.2,.7,up.r)*up.a*near*(1.-isW)*(1.-smoothstep(.2,.6,wt.r))*step(abs(lat),wt.b*3.+.35); }
   { float dm=st.b*smoothstep(-.12,-.34,zz)*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
     S.rgb*=1.-.34*dm; vec3 pc=S.rgb*.55+mul*vec3(.02,.13,.15)+sky*.30*(.6+.4*ns(gw*6.+T*.3)); S.rgb=mix(S.rgb,pc*S.a,pd*.85); }
   vec4 dryS=S;if(isW>0.)WATERON(S)
@@ -167,7 +175,7 @@ function flowMap(w) {
     const c = w.cells[bk], ca = Math.cos(c.a), sa = Math.sin(c.a), dx = x - c.x, dy = y - c.y, o = (j * W + i) * 4; id[j * W + i] = bk;
     a[o] = base[river.get(bk)] + c.s + dx * ca + dy * sa; a[o + 1] = (dy * ca - dx * sa) / (c.r.width / 2); a[o + 2] = ca; a[o + 3] = sa;
   }
-  const st = new Uint8Array(W * H * 4); id.forEach((k, i) => { st[i * 4] = w.cells[k].r.width / 2 * 85; st[i * 4 + 1] = w.cells[k].r.fast ? 255 : 0; st[i * 4 + 3] = 255; });
+  const st = new Uint8Array(W * H * 4); id.forEach((k, i) => { st[i * 4] = w.cells[k].r.width / 2 * 85; st[i * 4 + 1] = w.cells[k].r.fast ? 255 : 0; const x = (i % W + .5) / n, y = (Math.floor(i / W) + .5) / n; st[i * 4 + 3] = w.cells.some((c) => c.r !== w.cells[k].r && Math.hypot(c.x - x, c.y - y) < 1) ? 0 : 255; });
   return { a, id, W, H, st, px: new Uint8Array(W * H * 4) };
 }
 const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return [Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t), t]; };
@@ -231,7 +239,7 @@ export async function createScene(canvas, levels) {
     const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1, tint } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const [cx, cy] = toScreen(x, y, z + k.cz), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, cy + h / 2 - h * sy, ww * sx, h * sy], a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw, ...(tint && { mul: cm.mul.map((v, j) => v * tint[j]) }) }); quad(); };
     const shade = (x, y, rx, ry, al) => { const [a, b] = toScreen(x, y, 0); use('sp', { ...cm, box: [a - rx * S, b - ry * S, rx * 2 * S, ry * 2 * S], at: [x, y, 0], alpha: al, shadow: 1, mixw: -1, sheet: [0, 1, 1, 1], sink: 2, a: frost, b: frost }); quad(); };
     // 流れこむ水の先頭に、しぶき
-    C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen) return; for (let j = 0; j < 3; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .3, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .3, WATER + .05 + 1.5 * u * (1 - u), .05 * (1 - u) + .015, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
+    C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen) return; for (let j = 0; j < 6; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .3, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .3, WATER + .05 + (1.3 + (j % 3) * .7) * u * (1 - u), .055 * (1 - u) + .012, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
     // 水車から門まで灯る石
     for (const q of glow) { const h = w.wheels[lv.gates[q.g].wheel].spin, on = h * (.65 + .35 * Math.sin(t * 6 - q.u * 14)); if (on > .02) { dot(q.p[0], q.p[1], .06, .22, [on * .55, on * .36, on * .10, 0]); dot(q.p[0], q.p[1], .07, .075, [on, on * .85, on * .45, on], [.3, 0], .8); } }
     // 乗りもの・仕掛け・旅人を、奥から順に

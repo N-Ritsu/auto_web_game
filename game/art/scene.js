@@ -50,7 +50,7 @@ void main(){
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
   vec4 fl=texture(flow,gw/land),wt=vec4(0),st=vec4(0);vec2 jig=vec2(0);float hw=1.,lat=9.,fast=0.,edge=-9.,level=-9.,depth=-9.,near=0.,isW=0.;
-  bool wtr=land01>0.&&zz<.14&&D.r<.35&&abs(fl.y)<1.6&&gw.y>-.05&&gw.y<land.y+.02;
+  bool wtr=land01>0.&&zz<.30&&D.r<.35&&abs(fl.y)<1.6&&gw.y>-.05&&gw.y<land.y+.02;
   if(wtr){ // ここから、川のそばの画素だけ
   jig=(vec2(ns(g*2.6),ns(g*2.6+9.))-.5)*.55+(vec2(ns(g*9.+T*3.),ns(g*9.-T*3.))-.5)*.14;
   jig*=texture(stat,gw/land).a; // 合流点では、となりの川を拾わない
@@ -113,6 +113,12 @@ void main(){
   else if(riv>0.){ // 水が来ていない所には氷がなく、雪をかぶった川底が見える
     vec3 dry=mix(vec3(dot(dryS.rgb,vec3(.33))),vec3(.80,.87,.95)*mul,.48+.42*smoothstep(.42,.62,fbm(g*4.)));
     W.rgb=mix(W.rgb,dry*W.a,riv*(1.-smoothstep(.2,.6,wt.r)));
+  }
+  float rvd=wtr?max(riv,smoothstep(1.02,.90,abs(fl.y))*smoothstep(.02,-.05,zz)*land01):0.;
+  if(m.x>0.&&rvd>0.){ // 凍る川と急流の境は、氷の堰になる（盛り上がった氷の壁）
+    float nz=fbm(gw*4.),q=fast+(nz-.5)*.22,dam=smoothstep(.04,.12,q)*smoothstep(1.,.97,fast+(nz-.5)*.04)*smoothstep(.05,.3,max(st.b,wt.r))*rvd;
+    float cr=fbm(vec2(fl.y*7.,fl.x*2.2)),lt=smoothstep(.85,.15,q); // 上は雪、急流の側は青い氷柱
+    vec3 ic=mix(mix(vec3(.30,.55,.78),vec3(.72,.88,.97),smoothstep(.35,.62,cr)),vec3(.90,.95,1.)*(.86+.28*nz),lt);W.rgb=mix(W.rgb,ic*mix(mul,vec3(1.),.35)*W.a,dam);
   }
   W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);if(m.x>0.)W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;

@@ -11,7 +11,7 @@ function tip(w) {
   if (w.won) return '霧の向こうに、次の島が見えた。R を押すと、もう一度最初から';
   // 高い段に1秒ほど押し当てていたら、上がり方を教える（小島をともした後から）
   const need = S.stand(w, m.x + look[0] * .8, m.y + look[1] * .8) - m.h, dt = Math.min(.1, w.t - clock); clock = w.t; stuck = need > S.R.step && need < 6 && push() ? Math.min(4, stuck + dt) : Math.max(0, stuck - dt);
-  if (step >= 2 && lit < 4 && stuck > 1) return '赤い点の分だけ、段が高い。色の濃い湿った地面に雪を積むか、水に熱を吐いて湯気にすると、上がれる';
+  if ((lit || step >= 2) && lit < 4 && stuck > 1) return '赤い点の分だけ、段が高い。色の濃い湿った地面に雪を積むか、水に熱を吐いて湯気にすると、上がれる';
   if (at >= 0 && w.t - at < 7) return lit === 1 ? '火がともった。体に持てる熱が、少し増えた。残りは3つ' : '火がともった。体に持てる熱が、また増えた';
   if (step === 0 && Math.hypot(m.x - from[0], m.y - from[1]) > 1.2) step = 1; if (step === 0 && w.heat > 3) step = 1;
   if (step === 1 && w.heat > 7) step = 2;

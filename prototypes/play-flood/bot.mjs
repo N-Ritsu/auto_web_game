@@ -7,6 +7,8 @@ export const PLAN = {
     const near = g.foes.filter((f) => f.x > 28), hop = g.foes.find((f) => f.k === 2 && f.x > 12); if (hop) { g.ring.x = hop.x + .5; g.ring.y = hop.y; return; }
     const west = g.foes.filter((f) => !f.e && f.x > 4 && f.x < 22).length, dam = g.foes.some((f) => f.x > 15 && f.x < 30 && !f.e);
     if (near.length) { const f = lead(g); g.ring.x = Math.min(43, f.x + 4); g.ring.y = S.valley(g.ring.x); } else if (dam) { g.ring.x = 22; g.ring.y = S.valley(22); } else if (west > 2) { g.ring.x = 20; g.ring.y = S.valley(20); } else { const n = g.wave < 6 && S.coming(g)[0] === 1; [g.ring.x, g.ring.y] = n && g.rest < 9 ? [31, 5] : [9, 4]; } },
+  せきだけ: (g) => { g.ring.x = 40 + (g.up.keep && g.t % 9 > 6 ? -9 : 0); g.ring.y = S.valley(g.ring.x); },
+  せきと右のくぼ地: (g) => { const p = 24 - g.rest; if (p > 0 && p < 3) { g.ring.x = 31; g.ring.y = 5; } else { g.ring.x = 39; g.ring.y = S.valley(39); } },
   何もしない: (g) => { g.ring.x = 2; g.ring.y = 29; },
   でたらめ: (g) => { if (!g._n || g.t > g._n) { g._n = g.t + 1 + Math.random() * 2; g.ring.x = Math.random() * 47; g.ring.y = Math.random() * 29; } },
   先頭に重ねる: (g) => { const f = lead(g); if (f) { g.ring.x = f.x + 1; g.ring.y = f.y; } },

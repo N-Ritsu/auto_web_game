@@ -5,13 +5,17 @@ export const along = (pl, s) => { for (let i = 1; i < pl.length; i++) { const L 
 export const len = (pl) => pl.slice(1).reduce((a, p, i) => a + D(p, pl[i]), 0);
 export const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
 
+// 折れ線をなめらかな曲線にする（面のデータは少ない点で書ける）
+export const smooth = (pl, n = 8) => { if (pl.length < 3) return pl; const o = []; for (let i = 0; i < pl.length - 1; i++) { const a = pl[Math.max(0, i - 1)], b = pl[i], c = pl[i + 1], d = pl[Math.min(pl.length - 1, i + 2)]; for (let k = 0; k < n; k++) { const t = k / n; o.push([0, 1].map((j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t ** 3))); } } o.push(pl.at(-1)); return o; };
+export const prepare = (l) => l.ready ? l : { ...l, ready: true, river: l.river.map((r) => ({ ...r, pts: smooth(r.pts) })), gaps: (l.gaps || []).map((r) => ({ ...r, pts: smooth(r.pts) })), path: l.path.map((r) => r.pts ? { ...r, pts: smooth(r.pts) } : r) };
 // 面のデータ → 計算用の状態
-export function make(lv) {
+export function make(lv0) {
+  const lv = prepare(lv0);
   const cells = [], rv = lv.river.map((r) => { const L = len(r.pts), n = Math.max(2, Math.round(L / CELL)), ids = []; for (let i = 0; i < n; i++) { const s = (i + .5) * L / n, q = along(r.pts, s), k = cells.length; cells.push({ r, s, x: q[0], y: q[1], a: q[2], up: i ? k - 1 : -1, down: [], wet: 1, q: 1, frozen: false }); ids.push(k); if (i) cells[k - 1].down.push(k); } return { r, L, n, ids }; });
   lv.river.forEach((r, i) => { if (r.from != null) { const up = rv[r.from].ids.at(-1); cells[rv[i].ids[0]].up = up; cells[up].down.push(rv[i].ids[0]); } });
   // 上流から順に並べる
   const order = [], go = (k) => { order.push(k); cells[k].down.forEach(go); }; lv.river.forEach((r, i) => { if (r.from == null) go(rv[i].ids[0]); });
-  const w = { lv, cells, rv, order, t: 0, ring: { x: 6, y: 1, tx: 6, ty: 1, r: lv.ringR || 1.35, on: false }, wither: (lv.bridges || []).map(() => 0), wheels: (lv.wheels || []).map((h) => ({ ...h, spin: 0, a: 0 })), gates: (lv.gates || []).map((h) => ({ ...h, open: 0 })), rafts: (lv.rafts || []).map((f) => ({ ...f, s: f.s0 })), falls: 0, done: false,
+  const w = { lv, cells, rv, order, t: 0, ring: { x: 6, y: 1, tx: 6, ty: 1, r: lv.ringR || 1.35, on: false }, wither: (lv.bridges || []).map(() => 0), wheels: (lv.wheels || []).map((h) => ({ ...h, spin: 0, a: 0 })), gates: (lv.gates || []).map((h) => ({ ...h, open: 0 })), rafts: (lv.rafts || []).map((f) => ({ ...f, s: f.s0 })), falls: 0, done: false, snow: (lv.snow || []).map(() => false),
     walkers: (lv.walkers || [0]).map((s) => ({ leg: 0, s, safe: [0, s], state: 'walk', wait: 0 })) };
   for (let i = 0; i < 400; i++) water(w, .05); return w;
 }
@@ -48,6 +52,7 @@ export function step(w, dt) {
     const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
     const a = along(leg.pts, o.s + .2); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at));
     if (footing(w, a) && !shut) { o.s += SPEED * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
+    (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && D(p, q) < .4 && inRing(w, q[0], q[1])) w.snow[i] = true; });
     if (o.s >= len(leg.pts) - .02) { if (o.leg === lv.path.length - 1) o.state = 'home'; else { o.leg++; o.s = 0; } }
   }
   if (w.walkers.every((o) => o.state === 'home')) w.done = true;

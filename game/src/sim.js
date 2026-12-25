@@ -56,8 +56,10 @@ export function step(w, dt) {
   for (const f of w.rafts) { const c = cellAt(w, f.river, f.s); f.still = c.frozen || inRing(w, c.x, c.y) || c.wet < .5 || c.q < .05; if (!f.still) f.s += dt * f.v * (.5 + .5 * c.q); if (f.s > w.rv[f.river].L - .3) { for (const o of w.walkers) if (o.on === f) { wash(w, o, along(w.rv[f.river].r.pts, f.s)); } f.s = f.loop ?? 0; } }
   for (const o of w.walkers) {
     if (o.state === 'home') continue; if (o.state === 'swim') { if ((o.wait -= dt) <= 0) { [o.leg, o.s] = o.safe; o.state = 'walk'; o.on = null; } continue; }
+    // 岸といかだの間は、ぴょんと跳ぶ。z は地面からの高さ（絵のため）
+    if (o.state === 'hop') { o.u += dt / .38; const u = Math.min(1, o.u), to = o.on ? along(w.rv[o.on.river].r.pts, o.on.s) : o.to; o.p = [o.from[0] + (to[0] - o.from[0]) * u, o.from[1] + (to[1] - o.from[1]) * u, Math.atan2(to[1] - o.from[1], to[0] - o.from[0])]; o.z = Math.sin(u * Math.PI) * .7; if (u >= 1) { o.z = 0; o.state = o.on ? 'ride' : 'walk'; } continue; }
     const leg = lv.path[o.leg];
-    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - leg.board) < .3) o.on = f; else continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < .75 ) { o.leg++; o.s = 0; o.on = null; o.state = 'walk'; } continue; }
+    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - leg.board) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < .75 ) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = lv.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
     const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
     const a = along(leg.pts, o.s + .2); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at)) || (lv.bushes || []).some((b, i) => w.bush[i] < .6 && D(a, b) < .45 && D(p, b) > D(a, b));
     if (footing(w, a) && !shut) { o.s += SPEED * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;

@@ -236,8 +236,8 @@ class Garden:
             if len(RR)>16 or not any(g.fast): break
             x=rr.uniform(0,g.W);y=rr.uniform(0,g.H)
             if not g.isfast(x,y) or g.rd(x,y)>-.22 or g.path(x,y)<.62 or any(math.dist((x,y),q)<.62 for q in RR): continue
-            RR.append((x,y));r=rr.uniform(.13,.27);rock((x,-y,-.36),(r*1.1,r,r*1.35),g.M['stone'][rr.randrange(3)],seed=rr.random()*90,sub=4,amp=.42)
-            if rr.random()<.6: rock((x+r*1.1,-y-r*.7,-.42),(r*.55,r*.5,r*.7),g.M['stone'][rr.randrange(3)],seed=rr.random()*90,sub=3,amp=.4)
+            RR.append((x,y));r=rr.uniform(.13,.27);rock((x,-y,-.24),(r*1.15,r*1.05,r*1.4),g.M['stone'][rr.randrange(3)],seed=rr.random()*90,sub=4,amp=.42)
+            if rr.random()<.6: rock((x+r*1.1,-y-r*.7,-.30),(r*.55,r*.5,r*.7),g.M['stone'][rr.randrange(3)],seed=rr.random()*90,sub=3,amp=.4)
         # 道の飛び石
         rr=random.Random(g.lv['seed']+11)
         for p in g.lv.get('path',[]):

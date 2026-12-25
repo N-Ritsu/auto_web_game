@@ -204,12 +204,39 @@ def bush_(winter):
             a=k*1.05;pts=[Vector((math.cos(a+t*2.6)*(.30-.05*t),math.sin(a+t*2.6)*(.52-.1*t),.10+.40*math.sin(t*3.1))) for t in [i/14 for i in range(15)]];tube(pts,.020,M['bark'])
             for p in pts[1::2]: d=Vector((p.x,p.y,.25)).normalized();cyl(tuple(p+d*.03),.014,.07,M['bark'],r2=.001,seg=6,bevel=0,rot=d.to_track_quat('Z','Y').to_euler())
     adopt(root,b0);return root,lambda i:None
+def snag(winter):
+    """川の上にかぶさる茂み：両岸から枝が伸び、水面をふさぐ。冬は枯れて真ん中があく"""
+    g=rig(winter);M=g.M;root,b0=group();rnd=random.Random(12);ax=Vector((.75,.66,0)).normalized();tips=[]
+    def br(p,d,L,r,l):
+        q=p+d*L;tube([p,(p+q)/2+Vector((0,0,.05)),q],r,M['bark']);tips.append(q)
+        if l<3:
+            for _ in range(3): br(q,(d*.8+Vector((rnd.uniform(-.7,.7),rnd.uniform(-.7,.7),rnd.uniform(-.25,.30)))).normalized(),L*(.72 if not winter else .55),r*.62,l+1)
+    for s in(-1,1):
+        base=ax*s*1.02
+        for k in range(4): br(base+Vector((rnd.uniform(-.12,.12),rnd.uniform(-.12,.12),0)),(ax*-s+Vector((rnd.uniform(-.35,.35),rnd.uniform(-.35,.35),.55))).normalized(),.33 if not winter else .22,.030,0)
+        for k in range(3): rock(tuple(base+Vector((rnd.uniform(-.2,.2),rnd.uniform(-.2,.2),0))),(.13,.11,.09),M['stone'][k],seed=k+s*5+9,sub=3,amp=.3)
+        if winter: ball(tuple(base+Vector((0,0,.05))),.2,M['snow'],scale=(1.4,1.2,.4),sub=3)
+    if not winter:
+        bl=[(tuple(ax*t+Vector((0,0,.26-.10*(1-abs(t))))),.24+.06*abs(t)) for t in(-.95,-.72,-.48,-.24,0,.24,.48,.72,.95)]+[(tuple(ax*t+Vector((.12*w,-.14*w,.16))),.18) for t in(-.6,-.2,.2,.6) for w in(-1,1)]
+        for c,r in bl: ball(c,r*.82,mat('in',['#2a1c3d','#432c59'],rough=1),sub=3)
+        for k,m in enumerate((leafmat('ba',('#5a2f6b','#9a5a9e'),.25),leafmat('bk',('#3f2a63','#7a4a94'),.25))):
+            V=[];F=[]
+            for i in range(3300):
+                c,r=rnd.choice(bl);n=Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(.2,1))).normalized();leaf(V,F,Vector(c)+n*r*rnd.uniform(.85,1.12),(n+Vector((rnd.uniform(-.6,.6),rnd.uniform(-.6,.6),rnd.uniform(0,.6)))).normalized(),.045,rnd)
+            mesh('l%d'%k,V,F,m)
+        berry=mat('berry',['#d92f2a','#ff6a4a'],rough=.25,emit='#ff3a20',estr=.25)
+        for i in range(70):
+            c,r=rnd.choice(bl);n=Vector((rnd.gauss(0,.8),rnd.gauss(-.35,.8),abs(rnd.gauss(.5,.7)))).normalized();ball(tuple(Vector(c)+n*r*1.08),.034,berry,sub=2)
+    else:
+        for t in tips:
+            if rnd.random()<.16: ball(tuple(t),rnd.uniform(.02,.04),M['snow'],scale=(1.3,1.2,.7),sub=2)
+    adopt(root,b0);return root,lambda i:None
 def turn(fn,n,span):
     def f(w):
         root=fn(w);return root,lambda i:setattr(root,'rotation_euler',(0,0,i*span/n))
     return f
-SIZE={'traveler':(1.1,1.1,.12),'raft':(1.7,1.5,.05),'wheel':(2.6,2.2,.3),'gate':(1.6,2.0,.3),'flag':(.9,1.3,.45),'flower':(.8,.8,.12),'bush':(1.5,1.9,.2)}  # 幅, 高さ, 中心の高さ。scene.js の SPR と同じ
-KIND={'traveler':(turn(traveler,8,2*math.pi),8),'raft':(turn(raft,8,math.pi),8),'wheel':(wheel,12),'gate':(gate,8),'flag':(flag,8),'flower':(flower_,2),'bush':(bush_,1)}
+SIZE={'traveler':(1.1,1.1,.12),'raft':(1.7,1.5,.05),'wheel':(2.6,2.2,.3),'gate':(1.6,2.0,.3),'flag':(.9,1.3,.45),'flower':(.8,.8,.12),'bush':(1.5,1.9,.2),'snag':(3.0,2.8,.1)}  # 幅, 高さ, 中心の高さ。scene.js の SPR と同じ
+KIND={'traveler':(turn(traveler,8,2*math.pi),8),'raft':(turn(raft,8,math.pi),8),'wheel':(wheel,12),'gate':(gate,8),'flag':(flag,8),'flower':(flower_,2),'bush':(bush_,1),'snag':(snag,1)}
 def sheet(name,ppu,spp):
     from PIL import Image
     fn,n=KIND[name];SO=os.path.join(OUT,'..','..','..','game','art','sprites');os.makedirs(SO,exist_ok=True)

@@ -5,26 +5,28 @@ export const at = (x, y) => Math.max(0, Math.min(GH - 1, y | 0)) * GW + Math.max
 export const R = { snow: 2.2, snowCap: 1.7, melt: .035, iceMelt: .05, summer: 5, freeze: 9, cSnow: .5, cIce: .6, cSteam: 1.6, reach: 9, step: .8, grav: 9, r: 2.3 };
 export function make(map) {
   const w = { G: map.G.slice(), S: new Float32Array(N), I: new Float32Array(N), W: new Float32Array(N), fx: new Float32Array(N), fy: new Float32Array(N), t: 0, map, springs: map.springs, ring: { x: 10, y: 20, on: 0, r: R.r },
-    me: { x: map.start[0], y: map.start[1], vx: 0, vy: 0, h: 0, safe: [...map.start], wet: 0 }, V: new Float32Array(N), heat: 0, max: 20, hurt: 0, things: map.things.map((t) => ({ ...t, vx: 0, vy: 0, h: 0 })), lamps: map.lamps.map((l) => ({ x: l[0], y: l[1], need: l[2] || 8, fire: l[3] || 0, camp: !!l[3], got: !!l[3] })), won: false, falls: 0 };
-  for (let i = 0; i < 2400; i++) water(w, 1 / 30); w.t = 0; settle(w); return w;
+    me: { x: map.start[0], y: map.start[1], vx: 0, vy: 0, h: 0, safe: [...map.start], wet: 0 }, V: new Float32Array(N), M: map.M.slice(), heat: 0, max: 20, hurt: 0, things: map.things.map((t) => ({ ...t, vx: 0, vy: 0, h: 0 })), lamps: map.lamps.map((l) => ({ x: l[0], y: l[1], need: l[2] || 8, fire: l[3] || 0, camp: !!l[3], got: !!l[3] })), won: false, falls: 0 };
+  for (let i = 0; i < 2400; i++) water(w, 1 / 30); w.M.set(map.M); w.t = 0; settle(w); return w;
 }
 export const FLOE = -.28, sea = (w, i) => w.G[i] <= SEA, held = (w, i) => sea(w, i) && w.I[i] > .06;
 export const solid = (w, i) => sea(w, i) ? (held(w, i) ? FLOE : SEA) : w.G[i] + w.S[i] + w.I[i];
-const B = new Float32Array(N);
+const B = new Float32Array(N), C = new Float32Array(N);
+function wet(w, dt) { const { M, W, G } = w; C.set(M); for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) { const i = y * GW + x; if (G[i] <= SEA) continue; if (W[i] > .008) { C[i] = Math.min(1, M[i] + dt * 1.2); continue; } let a = 0; for (const j of [i - 1, i + 1, i - GW, i + GW]) if (G[j] > SEA && Math.abs(G[j] - G[i]) < .9) a += Math.max(0, M[j] - M[i]); C[i] = Math.min(1, M[i] + a * dt * .09 - dt * .004 * (M[i] > w.map.M[i] ? 1 : -1)); } M.set(C); }
 function season(w, dt) {
-  const { ring: g, S, I, W, G, V } = w; let use = 0; const mode = g.on, room = w.max - w.heat, list = [];
+  const { ring: g, S, I, W, G, V, M } = w; let use = 0; const mode = g.on, room = w.max - w.heat, list = [];
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
     const i = y * GW + x; if (V[i] > 0) V[i] = Math.max(0, V[i] - .9 * dt); const d = Math.hypot(x + .5 - g.x, y + .5 - g.y) / g.r;
     if (G[i] <= SEA) { S[i] = W[i] = 0; if (mode === 1 && d < 1) { const f = Math.min(.3 - I[i], .9 * dt); if (f > 0) { list.push([i, i, f, 0, 1]); use += f * 1.1; } } else if (mode === 2 && d < 1 && I[i] > 0) { list.push([i, 0, 0, Math.min(I[i], 3 * dt), 0]); use += Math.min(I[i], 3 * dt) * .6; } else I[i] = Math.max(0, I[i] - .035 * dt); continue; }
     if (!mode || d >= 1) { const s = Math.min(S[i], R.melt * dt), c = Math.min(I[i], R.iceMelt * dt); S[i] -= s; I[i] -= c; W[i] += s * .7 + c; continue; }
     // したいことを先に全部足し、熱の余り（または手持ち）に合わせて一律に縮める
-    if (mode === 1) { const f = Math.min(W[i], R.freeze * dt); let j = i, lo = G[i] - .9, sn = 0; if (W[i] < .05) { for (const k of [i + GW, i - GW, i + 1, i - 1]) if (k >= 0 && k < N && G[k] > SEA && G[k] < lo) { lo = G[k]; j = k; } if (S[j] < R.snowCap * (j === i ? Math.max(0, 1.05 - d) : 1)) sn = R.snow * dt * (j === i ? Math.max(0, 1 - d) : .5); } if (f || sn) { list.push([i, j, f, sn]); use += f * R.cIce + sn * R.cSnow; } }
+    if (mode === 1) { const f = Math.min(W[i], R.freeze * dt); let j = i, lo = G[i] - .9, sn = 0; if (W[i] < .05) { for (const k of [i + GW, i - GW, i + 1, i - 1]) if (k >= 0 && k < N && G[k] > SEA && G[k] < lo) { lo = G[k]; j = k; } if (S[j] < R.snowCap * (j === i ? Math.max(0, 1.05 - d) : 1)) sn = Math.min(M[j] * 1.7, R.snow * dt * (j === i ? Math.max(0, 1 - d) : .5)); } if (f || sn) { list.push([i, j, f, sn]); use += f * R.cIce + sn * R.cSnow; } }
     else { const s = Math.min(S[i], R.summer * dt), c = s > 0 ? 0 : Math.min(I[i], R.summer * dt), e = !s && !c && W[i] > .02 ? Math.min(W[i], 1.4 * dt) : 0, air = !s && !c && !e ? .12 * dt : 0; list.push([i, 0, s, c, e]); use += s * R.cSnow + c * R.cIce + e * R.cSteam + air; }
   }
+  wet(w, dt);
   // 湯気はまわりへ広がる
   for (let y = 1; y < GH - 1; y++) for (let x = 1; x < GW - 1; x++) { const i = y * GW + x, m = Math.max(V[i], V[i - 1], V[i + 1], V[i - GW], V[i + GW]); if (m > .1) B[i] = V[i] + ((V[i - 1] + V[i + 1] + V[i - GW] + V[i + GW]) / 4 - V[i]) * Math.min(1, dt * 3); else B[i] = 0; } V.set(B);
   if (!mode || !use) return; const k = Math.min(1, (mode === 1 ? room : w.heat) / use); if (k <= 0) return; w.heat = Math.max(0, Math.min(w.max, w.heat + (mode === 1 ? use : -use) * k));
-  for (const q of list) if (mode === 1) { if (!q[4]) W[q[0]] -= q[2] * k; I[q[0]] += q[2] * k; S[q[1]] += q[3] * k; } else { S[q[0]] -= q[2] * k; I[q[0]] -= q[3] * k; if (G[q[0]] > SEA) W[q[0]] += (q[2] * .7 + q[3] - q[4]) * k; V[q[0]] = Math.min(3.8, V[q[0]] + q[4] * k * 15); }
+  for (const q of list) if (mode === 1) { if (!q[4]) W[q[0]] -= q[2] * k; I[q[0]] += q[2] * k; S[q[1]] += q[3] * k; M[q[1]] = Math.max(0, M[q[1]] - q[3] * k / 1.7); } else { S[q[0]] -= q[2] * k; I[q[0]] -= q[3] * k; if (G[q[0]] > SEA) W[q[0]] += (q[2] * .7 + q[3] - q[4]) * k; V[q[0]] = Math.min(3.8, V[q[0]] + q[4] * k * 24); }
 }
 export function water(w, dt) {
   const { W, fx, fy, G } = w; for (const s of w.springs) W[at(s[0], s[1])] += s[2] * dt;
@@ -45,7 +47,7 @@ const settle = (w) => { w.me.h = stand(w, w.me.x, w.me.y); for (const t of w.thi
 const base = (w, t) => { const i = at(t.x, t.y); return solid(w, i) + (t.heavy ? 0 : Math.min(3.5, w.V[i] > .25 ? w.V[i] : 0)) + (w.W[i] > .3 && t.float ? w.W[i] - .25 : 0); };
 export function step(w, dt, dir) {
   w.t += dt; if (w.hurt > 0) { w.hurt -= dt; dir = [0, 0]; }
-  { const g = w.ring, dx = g.x - w.me.x, dy = g.y - w.me.y, d = Math.hypot(dx, dy); if (d > R.reach) { g.x = w.me.x + dx / d * R.reach; g.y = w.me.y + dy / d * R.reach; } } { const l = w.ring.on === 2 && w.lamps.find((l) => l.fire < l.need && Math.hypot(l.x - w.ring.x, l.y - w.ring.y) < w.ring.r && Math.hypot(l.x - w.me.x, l.y - w.me.y) < 3.4 && Math.abs(w.G[at(l.x, l.y)] - w.me.h) < 2.2 && w.W[at(l.x, l.y)] < .79); if (l) w.ring.on = 0; season(w, dt); if (l) w.ring.on = 2; } water(w, dt / 2); water(w, dt / 2); const m = w.me, i = at(m.x, m.y), ice = w.I[i] > .05 && w.S[i] < .15, deep = w.W[i] > .55;
+  { const g = w.ring, dx = g.x - w.me.x, dy = g.y - w.me.y, d = Math.hypot(dx, dy); if (d > R.reach) { g.x = w.me.x + dx / d * R.reach; g.y = w.me.y + dy / d * R.reach; } } { const l = w.ring.on === 2 && w.lamps.find((l) => l.fire < l.need && Math.hypot(l.x - w.ring.x, l.y - w.ring.y) < w.ring.r && Math.hypot(l.x - w.me.x, l.y - w.me.y) < 3.4 && Math.abs(w.G[at(l.x, l.y)] - w.me.h) < 2.2 && w.W[at(l.x, l.y)] < 1.12); if (l) w.ring.on = 0; season(w, dt); if (l) w.ring.on = 2; } water(w, dt / 2); water(w, dt / 2); const m = w.me, i = at(m.x, m.y), ice = w.I[i] > .05 && w.S[i] < .15, deep = w.W[i] > .55;
   const sp = deep ? 2.1 : w.S[i] > .3 ? 3.2 : 4.2, L = Math.hypot(...dir) || 1, k = Math.min(1, dt * (ice ? 1.6 : deep ? 3 : 14)); m.vx += (dir[0] / L * sp - m.vx) * k; m.vy += (dir[1] / L * sp - m.vy) * k;
   const [fx, fy] = w.W[i] > .12 ? flow(w, m.x, m.y) : [0, 0], fk = deep ? 1.15 : Math.min(1, w.W[i] * 2.2); move(w, m, (m.vx + fx * fk) * dt, (m.vy + fy * fk) * dt);
   const h = stand(w, m.x, m.y); m.h += Math.max(-9 * dt, Math.min(6 * dt, h - m.h));
@@ -54,7 +56,7 @@ export function step(w, dt, dir) {
   // 火の台（灯籠・たき火・灯台）は、熱をためる物。吐けばたまり、いっぱいで灯る。吸えば奪えて、消える
   for (const l of w.lamps) { if (Math.hypot(l.x - w.ring.x, l.y - w.ring.y) > w.ring.r) continue; const i = at(l.x, l.y), near = Math.hypot(l.x - m.x, l.y - m.y) < 3.4 && Math.abs(w.G[i] - m.h) < 2.2;
     if (w.ring.on === 1 && l.fire > 0) { const f = Math.min(w.max - w.heat, 10 * dt, l.fire); l.fire -= f; w.heat += f; if (l.got && l.fire < l.need * .5) { l.got = false; if (!l.camp) w.max -= 4; } }
-    if (w.ring.on === 2 && near && w.heat > 0 && w.W[i] < .79 && l.fire < l.need) { const f = Math.min(w.heat, 9 * dt, l.need - l.fire); l.fire += f; w.heat -= f; if (!l.got && l.fire >= l.need - .01) { l.got = true; if (!l.camp) w.max += 4; } } }
+    if (w.ring.on === 2 && near && w.heat > 0 && w.W[i] < 1.12 && l.fire < l.need) { const f = Math.min(w.heat, 9 * dt, l.need - l.fire); l.fire += f; w.heat -= f; if (!l.got && l.fire >= l.need - .01) { l.got = true; if (!l.camp) w.max += 4; } } }
   if (w.lamps.every((l) => l.camp || l.got)) w.won = true;
 }
 function move(w, m, dx, dy) {

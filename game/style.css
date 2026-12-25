@@ -63,6 +63,7 @@ html:not(.wide) #clear::before { left: 50%; margin-left: -84px; top: -34px; }
 .card:hover:not(:disabled) { transform: translateY(-3px) rotate(-1deg); }
 .card.here { box-shadow: 0 0 0 4px var(--rose), 0 4px 10px #3b261560; }
 .card:disabled { filter: grayscale(.9) brightness(1.12) opacity(.42); cursor: default; }
+.card.bud::before { content: ''; position: absolute; right: -4px; bottom: -4px; width: 26px; height: 32px; background: url(art/ui/snowbud.webp) center / contain no-repeat; }
 .card.snow::before { content: ''; position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; background: url(art/ui/snowflower.webp) center / contain no-repeat; }
 
 /* 横長の画面：庭を中央に大きく置き、左の机にメモ、右の机にボタン */
@@ -72,6 +73,8 @@ html:not(.wide) #clear::before { left: 50%; margin-left: -84px; top: -34px; }
 .wide #hud #btn-shelf { left: calc(var(--side) / 2 - var(--b) / 2); }
 .wide #tip { left: 8px; top: calc(var(--gap) + var(--b) + 30px); width: min(300px, calc(var(--side) - 14px)); padding: 20px 18px 22px 20px; transform: rotate(-1.4deg); }
 .wide #btn-hint { left: calc(var(--side) / 2); translate: -50% 0; bottom: 18px; }
+
+html:not(.wide) #aim { font-size: max(15px, calc(var(--u, 30px) * .5)); letter-spacing: .02em; }
 
 /* 縦長の画面：上にボタン、下にメモ */
 html:not(.wide) #hud #btn-sound { right: calc(var(--gap) + var(--b)); top: var(--gap); }
@@ -83,10 +86,22 @@ html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(
 @media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); padding: 22px 44px 24px; } #clear { padding: 16px 26px 18px 32px; } #clear h2 { font-size: 21px; } #clear::before { width: 120px; height: 57px; top: -30px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+/* 机の花びん：摘んだ雪の花が、庭ごとに1本ずつ立つ */
+#vase { --v: clamp(74px, calc(var(--u, 60px) * 1.75), 130px); position: fixed; width: var(--v); height: var(--v); pointer-events: none; background: url(art/ui/vase.webp) center / contain no-repeat; }
+.wide #vase { right: calc(var(--side) / 2 - var(--v) / 2); top: calc(var(--gap) + var(--b) * 3 + var(--v) * .52); }
+html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom)); }
+#vase i { --a: 0deg; --h: 1; position: absolute; left: 50%; bottom: 59%; width: calc(var(--v) * .44); height: calc(var(--v) * .75 * var(--h)); transform: translateX(-50%) rotate(var(--a)); transform-origin: 50% 100%; background: url(art/ui/vflower.webp) center bottom / 100% 100% no-repeat; opacity: 0; }
+#vase i.on { opacity: 1; }
+#vase i.new { animation: stand 1.1s .3s cubic-bezier(.2, 1.7, .4, 1) backwards; }
+@keyframes stand { from { opacity: 0; transform: translateX(-50%) translateY(-60%) rotate(calc(var(--a) + 30deg)); } 45% { opacity: 1; } }
+#vase i:nth-child(1) { --a: -6deg; --h: 1.12; } #vase i:nth-child(2) { --a: 21deg; --h: 1; } #vase i:nth-child(3) { --a: -31deg; --h: .98; }
+#vase i:nth-child(4) { --a: 8deg; --h: 1.28; } #vase i:nth-child(5) { --a: -19deg; --h: 1.24; } #vase i:nth-child(6) { --a: 35deg; --h: 1.12; }
+#vase i:nth-child(7) { --a: -46deg; --h: .86; } #vase i:nth-child(8) { --a: 50deg; --h: .88; } #vase i:nth-child(9) { --a: 0deg; --h: .80; }
+
 /* 夕方と夜は、机の上の物も同じ光の色になる */
 #hud .btn, #tip, #btn-hint { transition: filter .6s, transform .12s; }
-.mood-evening #hud .btn, .mood-evening #tip, .mood-evening #btn-hint { filter: sepia(.22) hue-rotate(-14deg) saturate(1.2) brightness(.97); }
-.mood-night #hud .btn, .mood-night #tip, .mood-night #btn-hint { filter: brightness(.78) saturate(.9) sepia(.12); }
+.mood-evening #vase, .mood-evening #hud .btn, .mood-evening #tip, .mood-evening #btn-hint { filter: sepia(.22) hue-rotate(-14deg) saturate(1.2) brightness(.97); }
+.mood-night #vase, .mood-night #hud .btn, .mood-night #tip, .mood-night #btn-hint { filter: brightness(.78) saturate(.9) sepia(.12); }
 
 /* 庭の小さな絵：着いた庭は春、これからの庭は冬 */
 .card[data-n='1'] { background-image: url(art/levels/thumb01w.webp); } .card.done[data-n='1'] { background-image: url(art/levels/thumb01s.webp); }

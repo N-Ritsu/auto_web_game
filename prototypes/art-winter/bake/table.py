@@ -2,7 +2,7 @@
 from garden import *
 from sprites import mat
 W,Hh=22.0,13.75
-def run(ppu,spp):
+def run(ppu,spp,mood):
     s=reset();s.view_settings.look='AgX - Punchy';random.seed(5);rnd=random.Random(5)
     g=Garden({'w':12,'h':10,'seed':1,'river':[],'trees':[],'rocks':[]},False,.5);M=g.M
     pl=[mat('pl%d'%i,c,rough=.62,scale=1.3,stretch=(1,7,7),bump=.5,bscale=18,wear=.25) for i,c in enumerate([['#7f9a92','#93ada3','#a6bdb1'],['#76928c','#8aa59d','#9fb8ad'],['#88a29a','#9bb4aa','#aec3b7']])]
@@ -86,7 +86,9 @@ def run(ppu,spp):
     for i in range(150): leaf(V,F,Vector((rnd.uniform(-11,11),rnd.uniform(-9,8.5),.02)),Vector((rnd.uniform(-.35,.35),rnd.uniform(-.35,.35),1)).normalized(),.075,rnd,True)
     mesh('pet',V,F,M['cherry'])
     # 窓の光：窓枠と、外の木の影を落とす板
-    world('#c4d6e8',.75);d=Vector((-6,2.5,7)).normalized();light('SUN',tuple(d*20),7.0,'#ffdfae',.022,(0,0,0));light('AREA',(0,-14,12),650,'#ffeedd',12,(0,0,0))
+    if mood=='morning': world('#c4d6e8',.75);d=Vector((-6,2.5,7)).normalized();light('SUN',tuple(d*20),7.0,'#ffdfae',.022,(0,0,0));light('AREA',(0,-14,12),650,'#ffeedd',12,(0,0,0))
+    if mood=='evening': world('#b59ab8',.62);d=Vector((-9,2.6,5.6)).normalized();light('SUN',tuple(d*20),8.5,'#ff9a50',.022,(0,0,0));light('AREA',(0,-14,12),430,'#ffc4a4',12,(0,0,0))
+    if mood=='night': world('#2c4688',.75);d=Vector((-5,4,8)).normalized();light('SUN',tuple(d*20),2.6,'#9dbcff',.022,(0,0,0));light('AREA',(0,-14,12),160,'#5f86d8',12,(0,0,0));light('POINT',(12.5,-7.5,4.5),1500,'#ffae5a',.6);light('POINT',(-12.5,-8.5,4),700,'#ffa04c',.6)
     blk=mat('blk',['#222222','#222222']);u=d.cross(Vector((0,1,0))).normalized();v=d.cross(u)
     R=Matrix((u,v,d)).transposed();c0=d*16
     def pane(cx,cy,w,h): o=box((0,0,0),(w,h,.05),blk,bevel=0);o.matrix_world=Matrix.Translation(c0+R@Vector((cx,cy,0)))@R.to_4x4();o.visible_camera=False;o.visible_diffuse=False;o.visible_glossy=False
@@ -98,5 +100,5 @@ def run(ppu,spp):
         for i in range(60): leaf(V,F,c0+R@Vector((cx+q.gauss(0,.8),cy+q.gauss(0,.8),q.uniform(-2,0))),(d+Vector((q.uniform(-.5,.5),)*3)).normalized(),.30,q)
     o=mesh('shade',V,F,blk);o.visible_camera=False;o.visible_diffuse=False;o.visible_glossy=False
     cam((0,0,0),W,Hh,pitch=PITCH);s=bpy.context.scene;s.render.film_transparent=False;shoot('table',W,Hh,ppu,spp)
-    import shutil;shutil.move(os.path.join(OUT,'table.webp'),os.path.join(OUT,'..','..','..','game','art','table.webp'))
-run(float(sys.argv[1]),int(sys.argv[2]))
+    import shutil;shutil.move(os.path.join(OUT,'table.webp'),os.path.join(OUT,'..','..','..','game','art','table_'+mood+'.webp'))
+run(float(sys.argv[1]),int(sys.argv[2]),sys.argv[3])

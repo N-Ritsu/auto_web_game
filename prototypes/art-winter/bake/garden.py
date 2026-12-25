@@ -25,7 +25,7 @@ class Dist:
         return float(np.sqrt(((p-d*t[:,None])**2).sum(1).min()))
 class Garden:
     def __init__(g,lv,winter,q=1.0):
-        g.lv=lv; g.winter=winter; g.q=q; g.W=lv['w']; g.H=lv['h']
+        g.lv=lv; g.mood=mood_of(lv); g.winter=winter; g.q=q; g.W=lv['w']; g.H=lv['h']
         cm=(lambda p:[Vector(q) for q in p]) if lv.get('ready') else catmull; g.cm=cm
         g.river=[Dist([cm(r['pts'])]) for r in lv['river']]; g.rw=[r['width'] for r in lv['river']]; g.fast=[bool(r.get('fast')) for r in lv['river']]
         g.gap=[Dist([cm(r['pts'])]) for r in lv.get('gaps',[])]; g.gw=[r['width'] for r in lv.get('gaps',[])]
@@ -77,6 +77,7 @@ class Garden:
         return min((d(x,y)-w/2 + .09*noise.noise(Vector((x*1.3,y*1.3,3)))+.04*noise.noise(Vector((x*4,y*4,5))) for d,w in zip(g.river,g.rw)),default=9)
     def isfast(g,x,y):
         if not any(g.fast): return False
+        x,y=x+.20*noise.noise(Vector((x*2.6,y*2.6,40)))+.05*noise.noise(Vector((x*11,y*11,40))),y+.20*noise.noise(Vector((x*2.6,y*2.6,50)))+.05*noise.noise(Vector((x*11,y*11,50)))
         q=[(d(x,y)/w,f) for d,w,f in zip(g.river,g.rw,g.fast)]; return min(q)[1]
     def base(g,x,y,rd=None,pd=None):
         rd=g.rd(x,y) if rd is None else rd; pd=g.path(x,y) if pd is None else pd; gd=g.gd(x,y)
@@ -110,7 +111,7 @@ class Garden:
         M['bark']=S(mat('bark',['#3d2b22','#5e4636','#77604d'],rough=.9,scale=5,stretch=(1,1,.4),bump=1,bscale=16))
         M['wall']=mat('wall',['#e2d3b6','#f7ecd6'],rough=.9,scale=3,bump=.6,bscale=14)
         M['roof']=[S(mat('ra%d'%i,[a,b],rough=.7,bump=.4,wear=.3)) for i,(a,b) in enumerate([('#a4452f','#c9654a'),('#b5533a','#d9795a'),('#933c2b','#b85a43')])]
-        M['win']=mat('win',['#ffc874','#ffe3aa'],scale=3,emit='#ffb558',estr=3.5 if w else .9)
+        M['win']=mat('win',['#ffc874','#ffe3aa'],scale=3,emit='#ffb558',estr={'morning':3.5 if w else .9,'evening':4,'night':7}[g.mood])
         M['stone']=[S(mat('st%d'%i,[a,b],rough=.85,scale=3,bump=.8,bscale=9,wear=.3)) for i,(a,b) in enumerate([('#77736e','#a8a39a'),('#8a8178','#bfb5a6'),('#64666a','#94969a')])]
         M['box']=mat('box',['#5b3a24','#85573a','#a8744f'],rough=.5,scale=2.2,stretch=(1,9,9),bump=.35,wear=.35)
         M['boxs']=mat('boxs',['#5b3a24','#85573a','#a8744f'],rough=.5,scale=2.2,stretch=(9,1,9),bump=.35,wear=.35)
@@ -145,7 +146,7 @@ class Garden:
     def water(g):
         if not g.winter: return
         m=icemat(g) if g.winter else watermat()
-        n=12;V=[];F=[];nx=int(g.W*n);ny=int(g.H*n)
+        n=22;V=[];F=[];nx=int(g.W*n);ny=int(g.H*n)
         V=[(i/n,-j/n,WATER_Z+(.05 if g.winter else 0)) for j in range(ny+1) for i in range(nx+1)]
         for j in range(ny):
             for i in range(nx):
@@ -379,11 +380,25 @@ class Garden:
     def house(g):
         if not g.lv.get('house'): return
         from house import cottage
-        x,y=g.lv['house']; cottage(g,x,-y,g.z(x,y)-.03)
+        x,y=g.lv['house']
+        if g.mood!='morning': light('POINT',(x-.38,-y-1.0,.55),{'evening':8,'night':16}[g.mood],'#ffab4e',.1);light('POINT',(x+.35,-y-1.0,.75),{'evening':5,'night':14}[g.mood],'#ffab4e',.1)
+        cottage(g,x,-y,g.z(x,y)-.03)
+    def lamps(g):
+        """夜の庭の道ばたに立つ、小さな灯り"""
+        if g.mood!='night': return
+        rr=random.Random(g.lv['seed']+23);L=[];iron=mat('iron',['#2b2d33','#4a4f58'],rough=.45,metal=.7);gl=mat('lampg',['#ffdf9a','#fff0c4'],emit='#ffb650',estr=9)
+        for i in range(4000):
+            if len(L)>=6: break
+            x=rr.uniform(.4,g.W-.4);y=rr.uniform(.6,g.H-.4)
+            if not .34<g.path(x,y)<.62 or g.wd(x,y)<.22 or any(math.dist((x,y),q)<2.0 for q in L) or any(math.dist((x,y),q[:2])<.8 for q in g.lv['trees']+g.lv['rocks']+[(*b,0) for b in g.lv.get('bushes',[])+g.lv.get('snow',[])]+[(*q['at'],0) for q in g.lv.get('gates',[])]+[(*g.lv['house'],0)]): continue
+            L.append((x,y));z=g.z(x,y);cyl((x,-y,z+.22),.022,.46,iron,seg=10);cyl((x,-y,z+.45),.07,.03,iron,seg=12);ball((x,-y,z+.53),.068,gl,scale=(1,1,1.1),sub=3);cyl((x,-y,z+.625),.09,.06,iron,r2=.012,seg=12)
+            rock((x+.07,-y-.03,z),(.08,.07,.05),g.M['stone'][0],seed=i,sub=3)
+            if g.winter: ball((x,-y,z+.66),.06,g.M['snow'],scale=(1.2,1.2,.5),sub=2)
+            light('POINT',(x,-y-.10,z+.60),20 if not g.winter else 12,'#ffa845',.07)
     def build(g,data=False):
         g.ground();g.water();g.box()
         if not data: g.plants()
-        g.trees();g.rocks();g.bridges();g.house()
+        g.trees();g.rocks();g.bridges();g.house();g.lamps()
 
 def M_g(g): return g.M['ground']
 def blade(V,F,x,y,z,h,rnd,w=.011):
@@ -465,7 +480,14 @@ def icemat(g):
         x=n.new('ShaderNodeMixRGB');l.new(r.outputs[0],x.inputs[0]);l.new(s,x.inputs[1]);x.inputs[2].default_value=srgb('#ffffff');s=x.outputs[0]
     l.new(s,b.inputs['Base Color']);b.inputs['Coat Weight'].default_value=.6;b.inputs['Coat Roughness'].default_value=.08;return m
 
-def lights(winter):
+def mood_of(lv): return ['morning','evening','night'][min(2,(lv.get('n',1)-1)//3)]
+def lights(winter,mood='morning'):
+    if mood=='evening':
+        c=(6,-5,0);world('#c3a4c0' if not winter else '#b0a6dc',1.05);light('SUN',(c[0]-9,c[1]+2.6,4.6),8.0 if not winter else 5.6,'#ff9d55' if not winter else '#ffab78',.05,c)
+        light('AREA',(6,-19,9),330,'#ffc9a8' if not winter else '#d8c4f0',9,c);return
+    if mood=='night':
+        c=(6,-5,0);world('#3a5cae',1.75 if not winter else .95);light('SUN',(c[0]-5,c[1]+4,8),4.3 if not winter else 2.3,'#a9c6ff',.05,c)
+        light('AREA',(6,-19,9),330 if not winter else 170,'#6f94e0',9,c);return
     c=(6,-5,0)
     if winter: world('#a4c2f0',1.05); light('SUN',(c[0]-6,c[1]+2.5,7),4.4,'#fff1dc',.05,c)
     else: world('#c4dcf4',1.05); light('SUN',(c[0]-6,c[1]+2.5,7),6.0,'#ffe3b4',.05,c)
@@ -489,7 +511,7 @@ if __name__=='__main__':
     f,kind,ppu,q=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]);spp=int(sys.argv[5]) if len(sys.argv)>5 else 64
     lv=json.load(open(f));name=os.path.splitext(os.path.basename(f))[0]
     s=reset();s.cycles.max_bounces=6;s.cycles.transparent_max_bounces=12;s.view_settings.look='AgX - Punchy'
-    winter='winter' in kind;random.seed(1);g=Garden(lv,winter,q);g.build(kind.startswith('data'));lights(winter);w,h=frame_cam(lv)
+    winter='winter' in kind;random.seed(1);g=Garden(lv,winter,q);g.build(kind.startswith('data'));lights(winter,g.mood);w,h=frame_cam(lv)
     if kind.startswith('data'): data_pass();spp=1
     else:
         m=mat('sc',['#fff','#fff'][:1]*2 if 0 else ['#ffffff','#ffffff']);p=mesh('table',[(-20,20,-1.12),(40,20,-1.12),(40,-40,-1.12),(-20,-40,-1.12)],[(0,3,2,1)],m);p.is_shadow_catcher=True

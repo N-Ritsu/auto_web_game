@@ -74,6 +74,12 @@ html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(
 @media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); padding: 22px 44px 24px; } #clear { padding: 52px 24px 22px; } #clear::before { width: 230px; height: 110px; top: -26px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
+/* 夕方と夜は、机の上の物も同じ光の色になる */
+#hud .btn, #tip, #btn-hint { transition: filter .6s, transform .12s; }
+.mood-evening #hud .btn, .mood-evening #tip, .mood-evening #btn-hint { filter: sepia(.22) hue-rotate(-14deg) saturate(1.2) brightness(.97); }
+.mood-night #hud .btn, .mood-night #tip, .mood-night #btn-hint { filter: brightness(.78) saturate(.9) sepia(.12); }
+.mood-night #aim { color: #e9c48f; text-shadow: 0 1px 0 #0008; }
+
 /* 庭の小さな絵：着いた庭は春、これからの庭は冬 */
 .card[data-n='1'] { background-image: url(art/levels/thumb01w.webp); } .card.done[data-n='1'] { background-image: url(art/levels/thumb01s.webp); }
 .card[data-n='2'] { background-image: url(art/levels/thumb02w.webp); } .card.done[data-n='2'] { background-image: url(art/levels/thumb02s.webp); }

@@ -31,7 +31,7 @@ async function load(i) {
 // 次の庭の絵を先に読んでおく
 const ahead = (n) => { if (n < LEVELS.length) for (const k of ['spring', 'winter', 'data_spring']) new Image().src = `art/levels/${String(n + 1).padStart(2, '0')}_${k}.webp`; };
 function words() {
-  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('logo').alt = t.title; if (opening) { const g = $('logo'), f = `art/ui/logo_${save.lang}.webp`; g.onload = () => { g.hidden = !opening; }; g.onerror = () => { g.hidden = true; }; if (!g.src.endsWith(f)) g.src = f; } $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
+  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; if (opening && $('logo')) { $('logo').alt = t.title; const g = $('logo'), f = `art/ui/logo_${save.lang}.webp`; g.onload = () => { g.hidden = !opening; }; g.onerror = () => { g.hidden = true; }; if (!g.src.endsWith(f)) g.src = f; } $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 // 机の花びん。摘んで帰った雪の花が、庭ごとに1本ずつ立つ

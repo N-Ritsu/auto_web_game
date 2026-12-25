@@ -8,7 +8,7 @@ const lv = (o) => { const ps = o.path.filter((p) => p.pts); return { w: 12, h: 1
 const OFF = [1.4, 8.7];
 const at = (w) => { const o = w.walkers[0]; return { x: o.p ? o.p[0] : 0, y: o.p ? o.p[1] : 0, leg: o.leg, on: o.on }; };
 // いかだは、着きたい岸の近くまで来てから止める。早く凍らせると、流れが止まって途中で動かなくなる
-const raftHint = (w, off, p) => { const a = at(w); return a.leg > 1 || (a.on && a.on.s > off - .6) ? p : OFF; };
+const raftHint = (w, off, p) => { const a = at(w); return a.leg > 1 || (a.on && a.on.s > off - .95) ? p : OFF; };
 
 export const LEVELS = [
   // 1 凍らせて渡る。次の川は輪より広いので、輪を運ぶ
@@ -24,7 +24,7 @@ export const LEVELS = [
   lv({ river: [{ pts: [[4.6, -0.6], [5, 1.4], [5.6, 2.8]], width: 1.3 }, { pts: [[5.6, 2.8], [6, 4.2], [5.8, 7.4], [6.2, 10.6]], width: 3, from: 0, fast: true }], bushes: [[7.4, 7.1]], snow: [[5.3, 7.17]], path: [W([1, 7], [3.2, 7.3], [6, 7.1], [8, 7.1], [10.8, 6.6])],
     hint: (w) => at(w).x < 5.9 ? [4.9, 1.2] : [7.6, 7.1] }),
   // 5 いかだ。川にかぶさる茂みを枯らし、輪を離して流れを戻し、着きたい岸で止める
-  lv({ river: [{ pts: [[3.6, -0.6], [4.2, 2.8], [6.4, 5.2], [8, 7], [8.2, 10.6]], width: 1.8 }], rafts: [{ river: 0, dock: 3.4, v: 1.35 }], bushes: [[5.72, 4.55]], snow: [[7, 5.76]], path: [W([1.4, 3.4], [2.85, 3.02]), { raft: 0, off: 9 }, W([9.05, 6.95], [10.8, 6.6])],
+  lv({ river: [{ pts: [[3.6, -0.6], [4.2, 2.8], [6.4, 5.2], [8, 7], [8.2, 10.6]], width: 1.8 }], rafts: [{ river: 0, dock: 3.4, v: 1.55 }], bushes: [[5.72, 4.55]], snow: [[7, 5.76]], path: [W([1.4, 3.4], [2.85, 3.02]), { raft: 0, off: 9 }, W([9.05, 6.95], [10.8, 6.6])],
     hint: (w) => { const r = w.rafts[0], b = [5.72, 4.55], near = Math.hypot(w.ring.tx - b[0], w.ring.ty - b[1]) < 1; return at(w).on && r.s < 5.7 && (w.bush[0] < .5 || (near && w.bush[0] < .95)) ? b : raftHint(w, 9, [8.2, 7.1]); } }),
   // 6 枯れ川を渡る → 本流を止めて、あふれた水で門を開ける → 輪を茂みへ移す（本流に水が戻る）→ もう一度止めて渡る
   lv({ river: [{ pts: [[7.4, -0.6], [7.2, 1.8]], width: 1.4 }, { pts: [[7.2, 1.8], [8.3, 3], [8.8, 4.4]], width: 1.4, from: 0 }, { pts: [[7.2, 1.8], [4.8, 2.8], [3.4, 5.4], [3.6, 10.6]], width: 1.4, from: 0, over: true }, { pts: [[8.8, 4.4], [9.1, 6.6], [8.9, 10.6]], width: 1.7, from: 1, fast: true }], wheels: [{ river: 2, s: 6.8, need: 1 }], gates: [{ at: [6, 6], wheel: 0 }], bushes: [[7.55, 6.12]], snow: [[9.5, 6.17]], path: [W([.8, 5.6], [3.6, 5.6], [6, 6], [9.1, 6.2], [11.3, 6])],

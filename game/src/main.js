@@ -5,7 +5,7 @@ import { play, wake, setSound } from './audio.js';
 
 const $ = (id) => document.getElementById(id), cv = $('view'), q = new URLSearchParams(location.search);
 const KEY = 'winter-ring-1';
-const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
+const save = { done: {}, snow: {}, clean: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
 let opening = true, told = 0; // 題字は、開いてから最初に輪を動かすまで
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
@@ -37,14 +37,14 @@ function words() {
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 // 机の花びん。摘んで帰った雪の花が、庭ごとに1本ずつ立つ
-function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
+function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('clean', !!save.clean[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
 function finish() {
-  save.done[L] = true; const fresh = w.snow.length && w.snow.every(Boolean) && !save.snow[L]; if (fresh) save.snow[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
-  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
+  save.done[L] = true; const got = w.snow.length > 0 && w.snow.every(Boolean), clean = got && !w.falls, fresh = got && (!save.snow[L] || (clean && !save.clean[L])); if (got) save.snow[L] = true; if (clean) save.clean[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
+  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? (w.falls ? t.snowGot : t.snowClean) : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
 }
 function shelf() {
   const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;
-  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.snow[i] ? ' snow' : save.done[i] ? ' bud' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
+  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.clean[i] ? ' clean' : '') + (save.snow[i] ? ' snow' : save.done[i] ? ' bud' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
 }
 
 // ---- 操作：マウスは輪がそのまま付いてくる。指は、輪が指で隠れないように、触れた所からのずれを保って動かす

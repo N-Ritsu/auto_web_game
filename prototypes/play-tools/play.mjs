@@ -10,7 +10,7 @@ const port = +process.env.PORT || 8200, shot = process.env.SHOT || `/tmp/play-${
 const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +process.env.W || 1280, height: +process.env.H || 720 }, locale: process.env.LANG_ || 'ja-JP' });
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));
 const open = async (u = '') => { await p.goto(base + u); await p.waitForFunction('window.G && G.w'); await p.evaluate('G.manual = true; G.draw()'); }; await open(process.env.Q || '');
-const run = (t) => p.evaluate((t) => { for (let i = 0; i < t * 60 && !G.w.done; i++) G.tick(); G.draw(); if (G.w.done) G.manual = false; }, t);
+const run = (t) => p.evaluate((t) => { for (let i = 0; i < t * 60 && !G.w.done; i++) { G.tick(); if (i % 5 === 0) G.draw(); } G.draw(); if (G.w.done) G.manual = false; }, t);
 http.createServer(async (q, r) => {
   const u = new URL(q.url, 'http://x'), g = (k, d) => +(u.searchParams.get(k) ?? d); try {
     if (u.pathname === '/open') await open('?' + u.searchParams); if (u.pathname === '/move') { await p.mouse.move(g('x', 640), g('y', 360), { steps: 8 }); await run(Math.min(20, g('t', 1))); }

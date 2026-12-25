@@ -13,6 +13,8 @@ const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } c
 let noteT = 0, lastPointer = null, busy = false, acc = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
 const T = () => TEXT[save.lang];
 
+// 日本語を文節の切れ目（|）でだけ折り返す
+function write(id, text) { const e = $(id), ja = save.lang === 'ja'; e.replaceChildren(...text.split('|').flatMap((v, i) => i ? [document.createElement('wbr'), v] : [v])); e.style.wordBreak = ja ? 'keep-all' : ''; e.style.overflowWrap = ja ? 'anywhere' : ''; }
 async function makeScene() {
   if (!q.has('plain')) try { const m = await import('../art/scene.js'); return await m.createScene(cv, LEVELS.map(S.prepare)); } catch (e) { if (q.has('debug')) console.warn('絵なしで表示', e); }
   return (await import('./scene-plain.js')).createScene(cv);
@@ -38,7 +40,7 @@ function words() {
 function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
 function finish() {
   save.done[L] = true; const fresh = w.snow.length && w.snow.every(Boolean) && !save.snow[L]; if (fresh) save.snow[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
-  const all = LEVELS.every((_, i) => save.done[i]); $('clear-title').textContent = last && all ? t.all : t.clear; $('clear-snow').textContent = w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''; $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
+  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
 }
 function shelf() {
   const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;
@@ -65,9 +67,9 @@ const EVENTS = {
   bush: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.lv.bushes.some((b) => Math.hypot(b[0] - o.p[0], b[1] - o.p[1]) < .8)), ride: () => w.walkers.some((o) => o.state === 'ride'), stuck: () => w.rafts.some((r) => r.stuck), passed: () => w.rafts.some((r) => r.s > 6.2),
   over: () => w.cells.some((c) => c.r.over && c.wet > .5), gate: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.gates.some((g) => g.open < .6 && Math.hypot(g.at[0] - o.p[0], g.at[1] - o.p[1]) < .8)), shut: () => w.gates.some((g) => g.open < .4),
 };
-const tell = () => { const v = T().tips[L][told - 1]; $('tip').textContent = v ? v[1] : ''; $('tip').hidden = !v; };
-function watch() { const list = T().tips[L]; for (let i = list.length; i > told; i--) if (EVENTS[list[i - 1][0]]()) { told = i; if ($('tip').dataset.note !== '1') tell(); break; } }
-function note(m) { $('tip').hidden = false; $('tip').dataset.note = '1'; $('tip').textContent = m; clearTimeout(noteT); noteT = setTimeout(() => { $('tip').dataset.note = ''; tell(); }, 5000); }
+const tell = () => { const v = T().tips[L][told - 1]; write('tip', v ? v[1] : ''); $('tip').hidden = !v; };
+function watch() { const list = T().tips[L]; for (let i = list.length; i > told; i--) if (EVENTS[list[i - 1][0]]()) { told = i; if ($('tip').dataset.note !== '1') tell(); break; } if (!told && w.t > 20) { told = 1; tell(); } }
+function note(m) { $('tip').hidden = false; $('tip').dataset.note = '1'; write('tip', m); clearTimeout(noteT); noteT = setTimeout(() => { $('tip').dataset.note = ''; tell(); }, 5000); }
 function listen() {
   const f = w.cells.some((c) => c.frozen); if (f !== seen.cells) { seen.cells = f; (f ? play.freeze : play.thaw)(); }
   const o = w.walkers[0]; w.walkers.forEach((k, i) => { if (k.state !== seen.state[i]) { if (k.state === 'swim') play.splash(); if (k.state === 'ride') play.board(); seen.state[i] = k.state; } });

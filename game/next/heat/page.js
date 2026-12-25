@@ -8,7 +8,7 @@ let cur, from, seen, step, stuck, lit, at;
 function tip(w) {
   const m = w.me, isle = w.lamps[0], n = w.lamps.filter((l) => l.got && !l.camp).length;
   if (n > lit) { lit = n; at = w.t; }
-  if (w.won) return '4つの火がともった。R を押すと、もう一度最初から';
+  if (w.won) return '霧の向こうに、次の島が見えた。R を押すと、もう一度最初から';
   if (at >= 0 && w.t - at < 7) return lit === 1 ? '火がともった。体に持てる熱が、少し増えた。残りは3つ' : '火がともった。体に持てる熱が、また増えた';
   if (step === 0 && Math.hypot(m.x - from[0], m.y - from[1]) > 1.2) step = 1; if (step === 0 && w.heat > 3) step = 1;
   if (step === 1 && w.heat > 10) step = 2;

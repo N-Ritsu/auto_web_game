@@ -11,3 +11,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6b6256;color:#fff4dc;
 #pick button:nth-child(2n){transform:rotate(1.2deg)}#pick button:nth-child(2n+1){transform:rotate(-1deg)}#pick button:hover{transform:translateY(-8px) scale(1.03)}
 #pick b{display:block;font-size:23px;margin-bottom:8px;color:#2f5f86}
 @media(max-width:800px){#pick{grid-auto-flow:row;gap:10px}#pick button{min-height:0;padding:18px 24px;width:min(84vw,340px)}}
+#mode{position:fixed;right:18px;bottom:96px;width:92px;height:92px;border:0;font:inherit;font-size:20px;color:#2f5f86;background:url(../ui/btn_blank.webp) center/contain no-repeat;touch-action:none}
+#mode.hot{color:#b8412f}
+@media(max-aspect-ratio:1/1){#say{bottom:40px}}

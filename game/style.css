@@ -1,0 +1,8 @@
+/* 仮の見た目。絵とUI係が書き換える */
+* { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2f2a; color: #fff; font: 16px/1.5 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; } [hidden] { display: none !important; }
+#hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; } #hud .btn { pointer-events: auto; } #aim { flex: 1; margin: 0; }
+.btn { min-width: 44px; min-height: 44px; padding: 6px 14px; border: 1px solid #998; border-radius: 8px; background: #3b413a; color: #fff; font: inherit; } .btn.main { background: #c0563c; }
+.ico-shelf::before { content: '▦'; } .ico-again::before { content: '↺'; } .ico-sound::before { content: '♪'; } .off { opacity: .4; } i { font-style: normal; }
+#tip { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); margin: 0; width: min(92vw, 640px); text-align: center; pointer-events: none; } #btn-hint { position: fixed; right: 12px; bottom: 60px; }
+.panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 28px; background: #232821f2; border-radius: 14px; text-align: center; } .row { display: flex; gap: 12px; justify-content: center; } .card { width: 60px; height: 60px; margin: 5px; font: inherit; }

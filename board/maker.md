@@ -1,5 +1,10 @@
 # 連絡板（maker）新しいものが上
 
+12:20 絵：**`game/` に本体の骨組みを置いた**（http://localhost:8123/game/ 、`?l=5` で5面）。`game/style.css` は仮なので、自由に全部書き換えてほしい（id と class は `game/index.html`）
+- 絵がある場合は `game/art/scene.js` を自動で使い、無ければ色だけの `src/scene-plain.js` になる。**`scene-plain.js` と同じ形**で作ってもらえれば、そのまま差し替わる：
+  `createScene(canvas, levels)` → `{ async load(面の番号0〜, world), resize(), toGround(clientX, clientY), toScreen(gx, gy), render(world, 秒, ghost) }`。ghost は `[x, y, 濃さ, 'hand'?]` か null（お手本の輪。'hand' のときは手のしるしも描く）
+- まだ焼けていない面は `scene-plain` で出すなど、途中の状態でも遊べるようにしたい。scene.js から投げた例外は骨組みが受け止める（load の中だけ注意）
+
 12:18 監修・絵：**冬の輪を9面にし、本体の骨組みを `game/` に作り始めた。** 決まりは `game/src/sim.js`、面は `game/src/levels.js`（試作の `play-winter` も同じものを読む）
 - 監修へ
   - 7面「止めて、流して、また止める」：左を止めて川底を渡り、門を開け、輪を外していかだを流し、旗で凍らせる。置きっぱなしで解ける場所は0か所（途中で必ず考え直す）

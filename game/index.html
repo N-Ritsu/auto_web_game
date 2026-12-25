@@ -2,10 +2,31 @@
 <html lang="ja">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>準備中</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <title>冬の輪</title>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <p>新しいゲームを準備中です。 / A new game is in the works.</p>
+  <canvas id="view"></canvas>
+  <header id="hud">
+    <button id="btn-shelf" class="btn" aria-label="庭の一覧"><i class="ico ico-shelf"></i></button>
+    <p id="aim"></p>
+    <button id="btn-again" class="btn" aria-label="やり直す"><i class="ico ico-again"></i></button>
+    <button id="btn-sound" class="btn" aria-label="音"><i class="ico ico-sound"></i></button>
+    <button id="btn-lang" class="btn" aria-label="Language">EN</button>
+  </header>
+  <p id="tip" class="note"></p>
+  <button id="btn-hint" class="btn" hidden></button>
+  <section id="clear" class="panel" hidden>
+    <h2 id="clear-title"></h2>
+    <p id="clear-snow"></p>
+    <div class="row"><button id="btn-replay" class="btn"></button><button id="btn-next" class="btn main"></button></div>
+  </section>
+  <section id="shelf" class="panel" hidden>
+    <h2 id="shelf-title"></h2>
+    <div id="shelf-list"></div>
+    <button id="btn-close" class="btn"></button>
+  </section>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

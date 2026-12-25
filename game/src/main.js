@@ -1,0 +1,77 @@
+import * as S from './sim.js';
+import { LEVELS } from './levels.js';
+import { TEXT } from './text.js';
+import { play, wake, setSound } from './audio.js';
+
+const $ = (id) => document.getElementById(id), cv = $('view'), q = new URLSearchParams(location.search);
+const KEY = 'winter-ring-1';
+const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
+try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
+const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
+
+let scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false;
+const T = () => TEXT[save.lang];
+
+async function makeScene() {
+  if (!q.has('plain')) try { const m = await import('../art/scene.js'); return await m.createScene(cv, LEVELS.map(S.prepare)); } catch (e) { if (q.has('debug')) console.warn('絵なしで表示', e); }
+  return (await import('./scene-plain.js')).createScene(cv);
+}
+async function load(i) {
+  L = Math.max(0, Math.min(LEVELS.length - 1, i)); w = S.make(LEVELS[L]); const r0 = w.lv.ring0 || [1.6, 8.5];
+  Object.assign(w.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true }); cleared = idle = hinting = demo = 0; touched = false; seen = { cells: false, state: '', gate: [], snow: 0, step: 0 };
+  save.last = L; store(); $('clear').hidden = $('shelf').hidden = true; $('btn-hint').hidden = true; words(); await scene.load(L, w); scene.resize();
+}
+function words() {
+  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('aim').textContent = t.aim(L + 1, LEVELS.length); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
+  $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
+}
+function finish() {
+  save.done[L] = true; if (w.snow.length && w.snow.every(Boolean)) save.snow[L] = true; store(); play.home(); const t = T(), last = L === LEVELS.length - 1;
+  $('clear-title').textContent = last ? t.all : t.clear; $('clear-snow').textContent = w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''; $('btn-next').hidden = last; $('clear').hidden = false;
+}
+function shelf() {
+  const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;
+  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.snow[i] ? ' snow' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
+}
+
+// ---- 操作：マウスは輪がそのまま付いてくる。指は、輪が指で隠れないように、触れた所からのずれを保って動かす
+let grab = null;
+const lim = (p) => [Math.max(-.2, Math.min(12.2, p[0])), Math.max(-.2, Math.min(10.2, p[1]))];
+const put = (p) => { [w.ring.tx, w.ring.ty] = lim(p); if (!touched) { touched = true; } idle = 0; };
+cv.addEventListener('pointerdown', (e) => { wake(); if (!w) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') { put(p); return; } cv.setPointerCapture(e.pointerId); const d = [w.ring.tx - p[0], w.ring.ty - p[1]]; grab = Math.hypot(...d) < w.ring.r * 1.25 ? d : [0, -1.5]; put([p[0] + grab[0], p[1] + grab[1]]); });
+cv.addEventListener('pointermove', (e) => { if (!w) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') put(p); else if (grab) put([p[0] + grab[0], p[1] + grab[1]]); });
+for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { grab = null; });
+const on = (id, f) => $(id).addEventListener('click', () => { wake(); play.tap(); f(); });
+on('btn-again', () => load(L)); on('btn-replay', () => load(L)); on('btn-next', () => load(L + 1)); on('btn-shelf', shelf); on('btn-close', () => { $('shelf').hidden = true; });
+on('btn-sound', () => { save.sound = !save.sound; store(); words(); }); on('btn-lang', () => { save.lang = save.lang === 'ja' ? 'en' : 'ja'; store(); words(); }); on('btn-hint', () => { hinting = 6; $('btn-hint').hidden = true; });
+addEventListener('resize', () => scene && scene.resize()); addEventListener('keydown', (e) => { if (e.key === 'r') load(L); });
+
+// ---- 状態の変わり目で音を鳴らす
+function listen() {
+  const f = w.cells.some((c) => c.frozen); if (f !== seen.cells) { seen.cells = f; (f ? play.freeze : play.thaw)(); }
+  const o = w.walkers[0]; if (o.state !== seen.state) { if (o.state === 'swim') play.splash(); if (o.state === 'ride') play.board(); seen.state = o.state; }
+  if (o.state === 'walk' && (seen.step += 1 / 60) > .27) { seen.step = 0; play.step(o.f === 'ice'); }
+  w.gates.forEach((g, i) => { const v = g.open > .5; if (v !== !!seen.gate[i]) { seen.gate[i] = v; play.gate(); } });
+  const n = w.snow.filter(Boolean).length; if (n > seen.snow) { seen.snow = n; play.snow(); }
+}
+function tick() {
+  S.step(w, 1 / 60); listen(); idle += 1 / 60;
+  if (w.done && !cleared) { cleared = w.t; }
+}
+// 触る前は、輪の動かし方を見せる。ヒントを押した後は、置く場所を見せる
+function ghost(t) {
+  const h = w.lv.hint && w.lv.hint(w); if (hinting > 0 && h) return [h[0], h[1], .5 + .3 * Math.sin(t * 5)];
+  if (!touched && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
+  return null;
+}
+let last = 0, acc = 0, stuck = 0;
+function frame(t) {
+  requestAnimationFrame(frame); const d = Math.min(.1, (t - last) / 1000); last = t; if (!w || manual) return;
+  demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
+  if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && w.lv.hint && !hinting) $('btn-hint').hidden = false; }
+  else if (cleared && w.done) { w.t += d; if (w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
+  scene.render(w, t / 1000, ghost(t / 1000));
+}
+scene = await makeScene(); scene.resize(); await load(q.has('l') ? +q.get('l') - 1 : Math.min(save.last || 0, LEVELS.length - 1)); requestAnimationFrame(frame);
+// 自動で確かめるための入口
+window.G = { get w() { return w; }, S, LEVELS, load, get scene() { return scene; }, set manual(v) { manual = v; }, tick, draw: () => scene.render(w, w.t, null) };

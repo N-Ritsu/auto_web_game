@@ -72,7 +72,7 @@ function frame(t) {
   requestAnimationFrame(frame); const d = Math.min(.1, (t - last) / 1000); last = t; if (!w || manual) return;
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
   if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
-  else if (cleared && w.done) { w.t += d; if (w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
+  else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); if (cleared && w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
   scene.render(w, t / 1000, ghost(t / 1000));
 }
 scene = await makeScene(); scene.resize(); await load(q.has('l') ? +q.get('l') - 1 : Math.min(save.last || 0, LEVELS.length - 1)); requestAnimationFrame(frame);

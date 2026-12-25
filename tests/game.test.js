@@ -20,7 +20,7 @@ const FLOWER = {
   3: (w) => X(w) < 4.7 ? [4.9, 1.2] : X(w) < 5.75 && !w.snow[0] ? [5.3, 7] : X(w) < 5.95 ? [4.9, 1.2] : [7.6, 7.1],
   5: (w) => X(w) < 9.2 ? LEVELS[5].hint(w) : [9.5, 6.2],
   6: (w) => X(w) < 8.1 ? LEVELS[6].hint(w) : [8.5, 7.4],
-  7: (w) => X(w) < 3.5 ? OFF : X(w) < 4.75 ? [6.3, 1.1] : [5.1, 4.3],
+  7: (w) => X(w) < 3.4 ? OFF : X(w) < 4.75 ? [6.3, 1.1] : [5.1, 4.3],
   8: (w) => X(w) < 4.4 ? [1.9, .4] : [5.1, 7.9],
 };
 for (const [i, f] of Object.entries(FLOWER)) test(`${+i + 1}つ目の庭：雪の花を摘んで帰れる`, () => { const w = run(+i, f); assert.ok(w.done); assert.ok(w.snow.every(Boolean)); assert.equal(w.falls, 0); });

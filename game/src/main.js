@@ -40,7 +40,7 @@ function words() {
 function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('clean', !!save.clean[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
 function finish() {
   save.done[L] = true; const got = w.snow.length > 0 && w.snow.every(Boolean), clean = got && !w.falls, fresh = got && (!save.snow[L] || (clean && !save.clean[L])); if (got) save.snow[L] = true; if (clean) save.clean[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
-  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? (w.falls ? t.snowGot : t.snowClean) : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
+  const all = LEVELS.every((_, i) => save.done[i]); write('clear-title', last && all ? t.all : t.clear); write('clear-snow', w.snow.length ? (w.snow.every(Boolean) ? (w.falls || L === 0 ? t.snowGot : t.snowClean) : t.snowMiss) : ''); $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
 }
 function shelf() {
   const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;

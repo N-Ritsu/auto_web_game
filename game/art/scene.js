@@ -96,8 +96,9 @@ void main(){
   S.rgb*=1.-.35*smoothstep(.10,-.05,zz-level)*(1.-isW)*step(abs(fl.y),1.4)*land01*wt.r; // 濡れた岸は少し暗い
   { vec4 up=texture(wet,(gw+jig-fl.zw*.30)/land); // 迫ってくる波の先が、川底に影を落とす
     S.rgb*=1.-.55*smoothstep(.2,.7,up.r)*up.a*near*(1.-isW)*(1.-smoothstep(.2,.6,wt.r))*step(abs(lat),wt.b*3.+.35); }
-  { float dm=st.b*smoothstep(-.12,-.34,zz)*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
+  { float dm=st.b*smoothstep(-.12,-.34,zz)*smoothstep(hw+.22,hw+.02,abs(lat))*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
     S.rgb*=1.-.34*dm; vec3 pc=S.rgb*.55+mul*vec3(.02,.13,.15)+sky*.30*(.6+.4*ns(gw*6.+T*.3)); S.rgb=mix(S.rgb,pc*S.a,pd*.85); }
+  { float ab=1.-.62*smoothstep(-.60,-.92,zz)*land01;S.rgb*=ab; } // 谷の底は暗く
   vec4 dryS=S;if(isW>0.)WATERON(S)
   float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW);S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,ch*.62*smoothstep(.30,.75,fbm(g*6.)+ch*.35)); // 輪が通ったあとの、溶けかけの霜
   // ---- 冬
@@ -128,7 +129,7 @@ void main(){
 }`;
 const FS_SPR = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;
-uniform sampler2D a,b,data;uniform vec4 world,box,sheet;uniform vec3 at;uniform float shadow,alpha,sink,scale,mixw;uniform vec2 org;uniform vec3 mul;
+uniform sampler2D a,b,data;uniform vec4 world,box,sheet;uniform vec3 at;uniform float shadow,alpha,sink,scale,mixw;uniform vec2 org;uniform vec3 mul,tint;
 ${NOISE}${RING}
 void main(){
   vec2 s=(box.xy+v*box.zw-org)/scale, uv=(s-world.xy)/world.zw;
@@ -139,6 +140,7 @@ void main(){
   vec2 tq=vec2((clamp(v.x,.004,.996)+sheet.x)/sheet.y,v.y);
   vec4 c=mix(texture(a,tq),texture(b,tq),w);
   c*=smoothstep(sink,sink-.05,v.y);
+  c.rgb*=mix(vec3(1.),tint,smoothstep(.35,.62,(c.r-c.b)/max(c.r,.01))*step(c.g,c.r)*smoothstep(.12,.25,c.r));
   float lum=dot(c.rgb,vec3(.33));c.rgb*=mix(mix(mul,vec3(1.),.35*w),vec3(1.),smoothstep(.80,.97,lum)*step(.02,c.r-c.b)); // 灯りの色は暗くしない
   o=c*(1.-hide)*alpha;
 }`;
@@ -239,7 +241,7 @@ export async function createScene(canvas, levels) {
     if (bg) { use('bg', { box: [0, 0, ...res], res, bg: bg.t, bgs: bg.s, al: 1 }); quad(); if (dk > 0 && bgs.morning) { use('bg', { box: [0, 0, ...res], res, bg: bgs.morning.t, bgs: bgs.morning.s, al: dk }); quad(); } }
     const br = lv.bridges || []; use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, dawnT: lt.dawn || lt.spr, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();
     const dot = (x, y, z, r, col, kind = [.0, 0], sq = 1) => { const [a, b] = toScreen(x, y, z), q = r * S; use('pt', { res, box: [a - q, b - q * sq, q * 2, q * 2 * sq], col, kind }); quad(); };
-    const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1, tint } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const [cx, cy] = toScreen(x, y, z + k.cz), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, cy + h / 2 - h * sy, ww * sx, h * sy], a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw, ...(tint && { mul: cm.mul.map((v, j) => v * tint[j]) }) }); quad(); };
+    const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1, tint } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const [cx, cy] = toScreen(x, y, z + k.cz), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, cy + h / 2 - h * sy, ww * sx, h * sy], a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw, tint: tint || [1, 1, 1] }); quad(); };
     const shade = (x, y, rx, ry, al) => { const [a, b] = toScreen(x, y, 0); use('sp', { ...cm, box: [a - rx * S, b - ry * S, rx * 2 * S, ry * 2 * S], at: [x, y, 0], alpha: al, shadow: 1, mixw: -1, sheet: [0, 1, 1, 1], sink: 2, a: frost, b: frost }); quad(); };
     // 流れこむ水の先頭に、しぶき
     C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen) return; for (let j = 0; j < 6; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .55, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .55, WATER + .05 + (1.3 + (j % 3) * .7) * u * (1 - u), .055 * (1 - u) + .012, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
@@ -260,7 +262,7 @@ export async function createScene(canvas, levels) {
       const walk = o.state === 'walk', ph = t * (o.run ? 13 : 8.4), hop = walk ? Math.abs(Math.sin(ph)) * .15 : 0, sq = walk ? 1 + .07 * Math.sin(ph * 2 - .8) : 1 + .025 * Math.sin(t * 2.6), al = Math.max(0, 1 - Math.max(0, m.gone - .5) * 2.5), swim = o.state === 'swim';
       const dn = Math.atan2(Math.sin(Math.PI / 2 - m.a), Math.cos(Math.PI / 2 - m.a)), face = m.a + dn * (o.state === 'wait' ? .75 : Math.abs(dn) < 1.9 ? .42 : 0), // 顔が見えるように、少し手前を向かせる
         fr = (Math.PI / 2 - face) / (Math.PI / 4), at = o.p;
-      list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) shade(at[0] + .10 + hop * .5, at[1] + .02 + (m.z < 0 ? -m.z * .75 : -m.z * .75), .46 * (1 - hop), .30 * (1 - hop), 1.35 * al); put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.5 * (2 - sq), sy: 1.5 * sq, sink: swim ? .62 : 2, tint: i % 2 ? [.98, 1.38, 1.75] : null });
+      list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) shade(at[0] + .10 + hop * .5, at[1] + .02 + (m.z < 0 ? -m.z * .75 : -m.z * .75), .46 * (1 - hop), .30 * (1 - hop), 1.35 * al); put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.5 * (2 - sq), sy: 1.5 * sq, sink: swim ? .62 : 2, tint: i % 2 ? [1.02, 1.45, 1.5] : null });
         if (o.carry && !swim) put('flower', at[0] + .02, at[1] + .01, m.z + hop + .74 * sq, 1, { alpha: al, sx: .62, sy: .62, mixw: 1 });
         if (mood.name !== 'morning' && !swim) { const g = (night ? 1 - dk : .4) * al * (.9 + .1 * Math.sin(t * 9)); dot(at[0], at[1], .15, 1.15, [.34 * g, .20 * g, .07 * g, 0], [0, 0], .85); }
         if (swim) for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; dot(at[0], at[1] + .05, WATER, .2 + u * .5, [1 - u, 1 - u, 1 - u, .5 * (1 - u)], [0, .12], YS); }

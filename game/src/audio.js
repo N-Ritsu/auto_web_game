@@ -8,6 +8,7 @@ export const play = {
   freeze: () => { for (let i = 0; i < 5; i++) noise(.03 + Math.random() * .03, 3500 + Math.random() * 3000, 9, .5, 6000, i * .035 + Math.random() * .02); tone(2100, .35, .025); },
   thaw: () => noise(.35, 500, 1.2, .22, 1100),
   step: (ice) => ice ? noise(.05, 2600, 2, .1, 1800) : noise(.06, 420, 1.5, .16, 260),
+  rush: (near) => { noise(1.1, 380, .7, near ? .5 : .16, 900, 0, 1); if (near) noise(.9, 1500, .8, .2, 2600, .1, 1); },
   splash: () => { noise(.5, 900, .8, .6, 300); noise(.25, 2400, 1, .3, 900, .03); },
   gate: () => { tone(150, .16, .16, 0, 'triangle'); tone(110, .2, .14, .1, 'triangle'); noise(.12, 300, 2, .3, 200, .1); },
   board: () => { noise(.1, 240, 3, .5, 160); tone(130, .15, .1, 0, 'triangle'); },

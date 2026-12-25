@@ -53,6 +53,8 @@ function listen() {
   const o = w.walkers[0]; if (o.state !== seen.state) { if (o.state === 'swim') play.splash(); if (o.state === 'ride') play.board(); seen.state = o.state; }
   if (o.state === 'walk' && (seen.step += 1 / 60) > .27) { seen.step = 0; play.step(o.f === 'ice'); }
   w.gates.forEach((g, i) => { const v = g.open > .5; if (v !== !!seen.gate[i]) { seen.gate[i] = v; play.gate(); } });
+  // 止めていた水が動き出すと、水音がする。旅人が川底にいるときは大きく
+  const back = w.cells.some((c) => !c.frozen && c.wet > .1 && c.wet < .9 && c.up >= 0 && !w.cells[c.up].frozen && w.cells[c.up].wet > .5); if (back && !seen.back) play.rush(o.f === 'dry'); seen.back = back;
   const n = w.snow.filter(Boolean).length; if (n > seen.snow) play.snow(); if (n < seen.snow) note(T().drop); seen.snow = n;
 }
 function tick() {
@@ -62,7 +64,7 @@ function tick() {
 // 触る前は、輪の動かし方を見せる。ヒントを押した後は、置く場所を見せる
 function ghost(t) {
   const h = w.lv.hint(w); if (hinting > 0 && h) return [h[0], h[1], .5 + .3 * Math.sin(t * 5)];
-  if (!touched && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
+  if (!touched && !w.done && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
   return null;
 }
 let last = 0, acc = 0;

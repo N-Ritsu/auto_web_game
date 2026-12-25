@@ -25,7 +25,7 @@ async function load(i) {
   const v = S.make(LEVELS[n]), r0 = v.lv.ring0 || [1.6, 8.5]; if (!change && !first && lastPointer) r0.splice(0, 2, ...lim(scene.toGround(...lastPointer)));
   Object.assign(v.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true });
   if (first || change) { busy = true; await scene.load(n, v); if (me !== loading) return; }
-  L = n; w = v; busy = false; cleared = idle = hinting = demo = stuck = acc = 0; touched = false; seen = { cells: false, state: '', gate: [], snow: 0, step: 0 };
+  L = n; w = v; busy = false; cleared = idle = hinting = demo = stuck = acc = 0; touched = false; seen = { cells: false, state: [], gate: [], snow: 0, step: 0 };
   save.last = L; store(); words(); scene.resize(); cv.style.opacity = 1; ahead(L + 1);
 }
 // 次の庭の絵を先に読んでおく
@@ -34,13 +34,15 @@ function words() {
   const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('logo').alt = t.title; if (opening) { const g = $('logo'), f = `art/ui/logo_${save.lang}.webp`; g.onload = () => { g.hidden = !opening; }; g.onerror = () => { g.hidden = true; }; if (!g.src.endsWith(f)) g.src = f; } $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
+// 机の花びん。摘んで帰った雪の花が、庭ごとに1本ずつ立つ
+function vase(fresh = -1) { const v = $('vase'); if (!v.children.length) LEVELS.forEach((_, i) => { const e = document.createElement('i'); e.dataset.n = i + 1; v.append(e); }); [...v.children].forEach((e, i) => { e.classList.toggle('on', !!save.snow[i]); e.classList.toggle('new', i === fresh); }); v.dataset.count = LEVELS.filter((_, i) => save.snow[i]).length; }
 function finish() {
-  save.done[L] = true; if (w.snow.length && w.snow.every(Boolean)) save.snow[L] = true; store(); play.home(); const t = T(), last = L === LEVELS.length - 1;
+  save.done[L] = true; const fresh = w.snow.length && w.snow.every(Boolean) && !save.snow[L]; if (fresh) save.snow[L] = true; store(); if (fresh) vase(L); play.home(); const t = T(), last = L === LEVELS.length - 1;
   const all = LEVELS.every((_, i) => save.done[i]); $('clear-title').textContent = last && all ? t.all : t.clear; $('clear-snow').textContent = w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''; $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
 }
 function shelf() {
   const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;
-  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.snow[i] ? ' snow' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
+  LEVELS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'card' + (save.done[i] ? ' done' : '') + (save.snow[i] ? ' snow' : save.done[i] ? ' bud' : '') + (i === L ? ' here' : ''); b.dataset.n = i + 1; b.textContent = i + 1; b.disabled = i > open; b.onclick = () => { play.tap(); load(i); }; box.append(b); }); $('shelf').hidden = false;
 }
 
 // ---- 操作：マウスは輪がそのまま付いてくる。指は、輪が指で隠れないように、触れた所からのずれを保って動かす
@@ -59,7 +61,7 @@ addEventListener('resize', () => scene && scene.resize()); addEventListener('key
 function note(m) { $('tip').textContent = m; clearTimeout(noteT); noteT = setTimeout(words, 4500); }
 function listen() {
   const f = w.cells.some((c) => c.frozen); if (f !== seen.cells) { seen.cells = f; (f ? play.freeze : play.thaw)(); }
-  const o = w.walkers[0]; if (o.state !== seen.state) { if (o.state === 'swim') play.splash(); if (o.state === 'ride') play.board(); seen.state = o.state; }
+  const o = w.walkers[0]; w.walkers.forEach((k, i) => { if (k.state !== seen.state[i]) { if (k.state === 'swim') play.splash(); if (k.state === 'ride') play.board(); seen.state[i] = k.state; } });
   if (o.state === 'walk' && (seen.step += 1 / 60) > .27) { seen.step = 0; play.step(o.f === 'ice'); }
   w.gates.forEach((g, i) => { const v = g.open > .5; if (v !== !!seen.gate[i]) { seen.gate[i] = v; play.gate(); } });
   // 止めていた水が動き出すと、水音がする。旅人が川底にいるときは大きく
@@ -82,10 +84,10 @@ function frame(t) {
   // 描くのが追いつかない端末では、絵の細かさを少しずつ下げる
   if (!document.hidden) { slow = slow * .97 + d * .03; if (slow > .026 && t - tuned > 2500 && (scene.quality ?? 1) > .5) { scene.quality = (scene.quality ?? 1) - .17; tuned = t; slow = .016; scene.resize(); } }
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
-  if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
+  if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers.some((o) => o.state === 'walk') ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
   else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); if (cleared && w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
   scene.render(w, t / 1000, ghost(t / 1000));
 }
-scene = await makeScene(); scene.resize(); await load(q.has('l') ? +q.get('l') - 1 : Math.min(save.last || 0, LEVELS.length - 1)); requestAnimationFrame(frame);
+vase(); scene = await makeScene(); scene.resize(); await load(q.has('l') ? +q.get('l') - 1 : Math.min(save.last || 0, LEVELS.length - 1)); requestAnimationFrame(frame);
 // 自動で確かめるための入口
 window.G = { get w() { return w; }, S, LEVELS, load, get scene() { return scene; }, set manual(v) { manual = v; }, tick, draw: () => scene.render(w, w.t, null) };

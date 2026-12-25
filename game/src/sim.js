@@ -50,7 +50,7 @@ export function footing(w, p) {
 const SPEED = 1.35;
 export function step(w, dt) {
   const { ring: g, lv } = w; w.t += dt; const k = Math.min(1, dt * 18); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; water(w, dt);
-  (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .1; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
+  (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .3; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
   // 茂み：春は道をふさぎ、輪が重なると枯れて通れる
   (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.25); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : b[2] || 3)); });
   for (const h of w.wheels) { const c = cellAt(w, h.river, h.s); const v = !c.frozen && c.wet > .5 && c.q >= h.need - .05 ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
@@ -69,10 +69,10 @@ export function step(w, dt) {
     if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - f.dock) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && f.s > leg.off - 1 && f.s < leg.off + 1.5) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = lv.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
     const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
     const a = along(leg.pts, o.s + .2); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at)) || (lv.bushes || []).some((b, i) => w.bush[i] < .6 && D(a, b) < .45 && D(p, b) > D(a, b));
-    o.run = clear(w, o); if (footing(w, a) && !shut) { o.s += SPEED * (o.run ? 1.9 : 1) * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
+    const queue = w.walkers.some((q) => q !== o && q.state !== 'home' && q.state !== 'swim' && q.leg === o.leg && q.s > o.s && q.s - o.s < .7); o.run = clear(w, o); if (footing(w, a) && !shut && !queue) { o.s += SPEED * (o.run ? 1.9 : 1) * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
     if (o.s >= len(leg.pts) - .02) { if (o.leg === lv.path.length - 1) o.state = 'home'; else { o.leg++; o.s = 0; } }
   }
-  for (const o of w.walkers) if (o.p && o.state !== 'swim') (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && D(o.p, q) < .42 && inRing(w, q[0], q[1])) w.snow[i] = true; });
+  for (const o of w.walkers) if (o.p && o.state !== 'swim') (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && D(o.p, q) < .42 && inRing(w, q[0], q[1])) { w.snow[i] = true; o.carry = true; } });
   if (w.walkers.every((o) => o.state === 'home')) w.done = true;
 }
 // 家が見えたら走る：この先に、川も谷も門も茂みも、まだ摘んでいない花もないとき
@@ -81,4 +81,4 @@ function clear(w, o) {
   for (let s = o.s; s < L; s += .15) { const p = along(pl, s); if (footing(w, p) !== 'land' || w.gates.some((q) => D(p, q.at) < .3) || (lv.bushes || []).some((b) => D(p, b) < .4) || (lv.snow || []).some((q, i) => !w.snow[i] && D(p, q) < .4)) return false; }
   return true;
 }
-const wash = (w, o, p) => { o.state = 'swim'; o.wait = 1.1; o.p = p; w.falls++; if (o.on) o.on.s = o.on.dock; o.lost = w.snow.some(Boolean); w.snow.fill(false); };
+const wash = (w, o, p) => { o.state = 'swim'; o.wait = 1.1; o.p = p; w.falls++; if (o.on) o.on.s = o.on.dock; if (o.carry) { w.snow.fill(false); o.carry = false; } };

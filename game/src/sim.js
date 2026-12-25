@@ -26,7 +26,11 @@ function water(w, dt) {
   for (let i = w.order.length - 1; i >= 0; i--) { const c = C[w.order[i]]; c.pass = !c.frozen && (!c.down.length || c.down.some((d) => C[d].pass)); }
   for (const i of w.order) {
     const c = C[i], u = c.up < 0 ? null : C[c.up]; let wet, q;
-    if (!u) { wet = 1; q = c.pass ? 1 : 0; } else { wet = u.frozen ? 0 : u.wet > .55 ? 1 : 0; const br = u.down.filter((d) => C[d].pass).length; q = c.pass && u.q > .02 ? u.q / Math.max(1, u.down.length > 1 ? br : 1) : 0; }
+    if (!u) { wet = 1; q = c.pass ? 1 : 0; } else { const sib = u.down, fork = sib.length > 1;
+      // over：ふだんは枯れている川。本流がすべて止まったときだけ、あふれた水が流れ込む
+      const main = fork ? sib.filter((d) => !C[d].r.over && C[d].pass) : sib, use = !fork ? sib : main.length ? main : sib.filter((d) => C[d].r.over && C[d].pass), head = fork && c.r !== u.r;
+      const dry = head && c.r.over && main.length > 0;
+      wet = u.frozen || dry ? 0 : u.wet > .55 ? 1 : 0; q = c.pass && u.q > .02 && (!fork || use.includes(i)) ? u.q / (fork ? use.length : 1) : 0; }
     if (!c.frozen) { const d = wet - c.wet; c.wet += Math.sign(d) * Math.min(Math.abs(d), k); } c.q += (q - c.q) * k;
   }
 }

@@ -1,5 +1,5 @@
 // 面の調べ：①輪を置きっぱなしで解ける場所の割合 ②旅人に付き添うだけで解けるか ③途中で置き直す遊び方を探して、解けるか
-import * as S from './sim.js'; import { LEVELS } from './levels.js';
+import * as S from '../../game/src/sim.js'; import { LEVELS } from '../../game/src/levels.js';
 const copy = (w) => ({ ...w, ring: { ...w.ring }, cells: w.cells.map((c) => ({ ...c })), wheels: w.wheels.map((c) => ({ ...c })), gates: w.gates.map((c) => ({ ...c })), rafts: w.rafts.map((c) => ({ ...c })), walkers: w.walkers.map((c) => ({ ...c })), wither: [...w.wither], snow: [...w.snow] });
 // rafts と walker.on のつながりを保つ
 const clone = (w) => { const c = copy(w); c.walkers.forEach((o) => { if (o.on) o.on = c.rafts[w.rafts.indexOf(o.on)]; }); return c; };

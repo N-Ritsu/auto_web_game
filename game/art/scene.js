@@ -16,8 +16,8 @@ const MOODS = [
 ];
 
 const NOISE = `
-float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+uniform sampler2D noiseT; // 計算で乱数を作ると弱い端末で重いので、256×256 の乱数の絵を引く
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return textureLod(noiseT,(i+f+.5)/256.,0.).r;}
 float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
 `;
 
@@ -27,7 +27,7 @@ uniform vec4 ring; uniform sampler2D frostT; uniform float grow;
 vec3 season(vec2 g){
   vec2 d=g-ring.xy; float L=length(d), e=L-ring.z, reach=.62*grow, a=atan(d.y,d.x)/6.2831853+.5;
   float f=texture(frostT,vec2(a*2.,clamp(e/reach,0.,1.))).r*step(0.,e)*step(e,reach);
-  return vec3(smoothstep(.03,-.03,e+(fbm(d*5.+ring.xy)-.5)*.08),f,e)*vec3(vec2(1.-ring.w),1.);
+  return vec3(abs(e)>.12?step(e,0.):smoothstep(.03,-.03,e+(fbm(d*5.+ring.xy)-.5)*.08),f,e)*vec3(vec2(1.-ring.w),1.);
 }`;
 const VS = `#version 300 es
 in vec2 p;uniform vec4 box;uniform vec2 res;out vec2 v;void main(){v=p;vec2 q=box.xy+p*box.zw;gl_Position=vec4(q.x/res.x*2.-1.,1.-q.y/res.y*2.,0,1);}`;
@@ -49,19 +49,23 @@ void main(){
   // ---- 水の様子（春と冬で共通）
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
-  vec4 fl=texture(flow,gw/land);vec2 jig=(vec2(ns(g*2.6),ns(g*2.6+9.))-.5)*.55+(vec2(ns(g*9.+T*3.),ns(g*9.-T*3.))-.5)*.14;
+  vec4 fl=texture(flow,gw/land),wt=vec4(0),st=vec4(0);vec2 jig=vec2(0);float hw=1.,lat=9.,fast=0.,edge=-9.,level=-9.,depth=-9.,near=0.,isW=0.;
+  bool wtr=land01>0.&&zz<.14&&D.r<.35&&abs(fl.y)<1.6&&gw.y>-.05&&gw.y<land.y+.02;
+  if(wtr){ // ここから、川のそばの画素だけ
+  jig=(vec2(ns(g*2.6),ns(g*2.6+9.))-.5)*.55+(vec2(ns(g*9.+T*3.),ns(g*9.-T*3.))-.5)*.14;
   jig*=texture(stat,gw/land).a; // 合流点では、となりの川を拾わない
-  vec4 wt=texture(wet,(gw+jig)/land),w0=texture(wet,gw/land);wt.b=w0.b;vec4 st=vec4(texture(stat,gw/land).rg,texture(stat,(gw+jig*.5)/land).ba);float hw=st.r*3., lat=fl.y*hw;vec2 oA=gw+fl.zw*.5,oB=gw-fl.zw*.5;vec4 sA=texture(stat,oA/land),sB=texture(stat,oB/land);
-  float fast=smoothstep(.12,.88,(st.g*2.+sA.g+sB.g+texture(stat,(gw+fl.zw*.9)/land).g+texture(stat,(gw-fl.zw*.9)/land).g)/6.+(ns(g*4.)-.5)*.3);
+  wt=texture(wet,(gw+jig)/land);vec4 w0=texture(wet,gw/land);wt.b=w0.b;st=vec4(texture(stat,gw/land).rg,texture(stat,(gw+jig*.5)/land).ba);hw=st.r*3.;lat=fl.y*hw;vec2 oA=gw+fl.zw*.5,oB=gw-fl.zw*.5;vec4 sA=texture(stat,oA/land),sB=texture(stat,oB/land);
+  fast=smoothstep(.12,.88,(st.g*2.+sA.g+sB.g+texture(stat,(gw+fl.zw*.9)/land).g+texture(stat,(gw-fl.zw*.9)/land).g)/6.+(ns(g*4.)-.5)*.3);
   // 川の幅が変わる所で、水面が切れないようにつなぐ
-  float edge=wt.b*3.-abs(lat),eA=texture(wet,oA/land).b*3.-abs(texture(flow,oA/land).y*sA.r*3.),eB=texture(wet,oB/land).b*3.-abs(texture(flow,oB/land).y*sB.r*3.);
+  edge=wt.b*3.-abs(lat);float eA=texture(wet,oA/land).b*3.-abs(texture(flow,oA/land).y*sA.r*3.),eB=texture(wet,oB/land).b*3.-abs(texture(flow,oB/land).y*sB.r*3.);
   if(abs(sA.r-sB.r)>.02||sA.g!=sB.g)edge=max(edge,max(eA,eB)-.05);
-  float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=min(level-zz,(edge+.07+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
+  level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04;depth=min(level-zz,(edge+.07+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
  
-  float near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y), isW=smoothstep(.0,.035,depth)*near;
+  near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);isW=smoothstep(.0,.035,depth)*near;
   if(wt.a>.04&&isW>0.){ // 先頭の縁は、泡のすき間から川底がのぞく
     float dn=texture(wet,(gw+jig+fl.zw*.34)/land).r,cr=wt.a*(1.-smoothstep(.05,.85,dn));
     isW*=1.-cr*smoothstep(.60,.36,ns(vec2(lat*13.,fl.x*9.-T*7.))*.6+ns(vec2(lat*29.+3.,fl.x*21.-T*9.))*.4+dn*.45);}
+  }
   float n=.5,b=.5,gli=0.,str=0.,mv=max(smoothstep(.05,.45,wt.g),wt.a);vec2 bend=vec2(0);
   if(isW>0.){
     float sp=mix(.75,2.5,fast), x=fl.x-T*sp;
@@ -95,22 +99,22 @@ void main(){
   vec2 uv=v+bend;if(isW<=0.&&zz>.12&&D.r<.35){float k=clamp(zz*.5,0.,1.);uv.x+=sin(T*1.3+s.x*1.7+s.y*.9)*(.003+.016*k*k)/world.z;}
   vec4 S=texture(spr,uv);if(ring.w>0.)S=mix(S,texture(dawnT,uv),ring.w);
   S.rgb*=1.-.35*smoothstep(.10,-.05,zz-level)*(1.-isW)*step(abs(fl.y),1.4)*land01*wt.r; // 濡れた岸は少し暗い
-  { vec4 up=texture(wet,(gw+jig-fl.zw*.30)/land); // 迫ってくる波の先が、川底に影を落とす
+  if(wtr&&isW<1.){ vec4 up=texture(wet,(gw+jig-fl.zw*.30)/land); // 迫ってくる波の先が、川底に影を落とす
     S.rgb*=1.-.55*smoothstep(.2,.7,up.r)*up.a*near*(1.-isW)*(1.-smoothstep(.2,.6,wt.r))*step(abs(lat),wt.b*3.+.35); }
-  { float dm=st.b*smoothstep(-.12,-.34,zz)*smoothstep(hw+.22,hw+.02,abs(lat))*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
+  if(wtr&&isW<1.&&st.b>.02){ float dm=st.b*smoothstep(-.12,-.34,zz)*smoothstep(hw+.22,hw+.02,abs(lat))*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
     S.rgb*=1.-.34*dm; vec3 pc=S.rgb*.55+mul*vec3(.02,.13,.15)+sky*.30*(.6+.4*ns(gw*6.+T*.3)); S.rgb=mix(S.rgb,pc*S.a,pd*.85); }
   { float ab=1.-.62*smoothstep(-.60,-.92,zz)*land01*step(.02,D.g)*step(0.,g.y);S.rgb*=ab; } // 谷の底は暗く
-  vec4 dryS=S;if(isW>0.)WATERON(S)
-  float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW);S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,mix(.35,.62,ch)*smoothstep(0.,.16,ch-.10-.75*fbm(g*4.5))); // 輪が通ったあとの、溶けかけの霜
+  vec4 dryS=S;if(isW>0.&&m.x<1.)WATERON(S)
+  float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW);if(ch>.02)S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,mix(.35,.62,ch)*smoothstep(0.,.16,ch-.10-.75*fbm(g*4.5))); // 輪が通ったあとの、溶けかけの霜
   // ---- 冬
   vec4 W=texture(win,v+bend*fast);
   float riv=smoothstep(.02,-.06,zz-WL)*step(abs(fl.y),1.35)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);
-  if(fast>.5){if(isW>0.)WATERON(W)} // 急流は、輪の中でも凍らずに流れる
+  if(m.x<=0.){}else if(fast>.5){if(isW>0.)WATERON(W)} // 急流は、輪の中でも凍らずに流れる
   else if(riv>0.){ // 水が来ていない所には氷がなく、雪をかぶった川底が見える
     vec3 dry=mix(vec3(dot(dryS.rgb,vec3(.33))),vec3(.80,.87,.95)*mul,.48+.42*smoothstep(.42,.62,fbm(g*4.)));
     W.rgb=mix(W.rgb,dry*W.a,riv*(1.-smoothstep(.2,.6,wt.r)));
   }
-  W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
+  W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);if(m.x>0.)W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;
   vec4 c=mix(S,W,m.x);
   c.rgb=min(c.rgb*mix(gain,vec3(gain.r>1.02&&gain.r<1.15?1.24:.98),m.x),c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
@@ -121,7 +125,7 @@ void main(){
   float rim=exp(-abs(m.z)*11.)*.30+exp(-max(-m.z,0.)*5.)*step(m.z,0.)*.07;
   c.rgb+=(1.-ring.w)*rimC*rim*c.a*mix(.12,1.,land01)*.6;
   c.rgb*=1.-.26*smoothstep(.40,.0,m.z)*step(0.,m.z)*(1.-m.y)*land01;
-  { float prof=sqrt(max(0.,1.-bd*bd)), lit=clamp(-cos(ang+.75)*bd*.55+prof*.75,0.,1.), body=smoothstep(1.,.80,abs(bd));
+  if(abs(bd)<1.){ float prof=sqrt(max(0.,1.-bd*bd)), lit=clamp(-cos(ang+.75)*bd*.55+prof*.75,0.,1.), body=smoothstep(1.,.80,abs(bd));
     vec3 h=mix(vec3(.30,.50,.70),vec3(.86,.96,1.),lit)*mix(rimC,vec3(1.),.55); h+=pow(clamp(1.-abs(bd+.30),0.,1.),5.)*(.35+.65*pow(.5+.5*cos(ang*2.+1.4),3.)); h=mix(h,vec3(.97,1.,1.),.75*smoothstep(.52,.70,fbm(vec2(ang*9.,bd*1.2)+7.)));
     c.rgb=mix(c.rgb,h*mix(mul,vec3(1.),.6),body*(1.-ring.w)*step(.5,c.a+land01)); c.a=max(c.a,body*(1.-ring.w)*land01); }
   vec2 ed=min(v,1.-v)*world.zw;float box=step(-.36,s.x)*step(s.x,land.x+.36)*step(-.45,s.y)*step(s.y,land.y*.8+.92);
@@ -195,7 +199,7 @@ export async function createScene(canvas, levels) {
   const par = (mip, wrap = gl.CLAMP_TO_EDGE) => { gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
   const tex = (src, { pre = true, mip = true, wrap } = {}) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, pre); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); if (mip) gl.generateMipmap(gl.TEXTURE_2D); par(mip, wrap); return t; };
   const upload = (t, W, H, px, float) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, float ? gl.RGBA16F : gl.RGBA, W, H, 0, gl.RGBA, float ? gl.FLOAT : gl.UNSIGNED_BYTE, px); par(false); };
-  const kinds = Object.keys(SPR), sp = {}, all = await Promise.all(kinds.flatMap((k) => [image0(ART + 'sprites/' + k + '_spring.webp'), image0(ART + 'sprites/' + k + '_winter.webp')]));
+  const noiseT = (() => { const px = new Uint8Array(256 * 256 * 4); let r = 12345; for (let i = 0; i < px.length; i++) { r = (r * 1103515245 + 12345) % 2147483648; px[i] = r >> 16; } const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); par(false, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })(), kinds = Object.keys(SPR), sp = {}, all = await Promise.all(kinds.flatMap((k) => [image0(ART + 'sprites/' + k + '_spring.webp'), image0(ART + 'sprites/' + k + '_winter.webp')]));
   kinds.forEach((k, i) => { if (all[i * 2]) sp[k] = [tex(all[i * 2], { mip: true }), tex(all[i * 2 + 1] || all[i * 2])]; });
   const bgs = {}, frost = tex(frostStrip(), { wrap: gl.REPEAT }), wetT = gl.createTexture(), chT = gl.createTexture(), CW = 72, CH = 60, chill = new Float32Array(CW * CH), chPx = new Uint8Array(CW * CH * 4);
   async function table(m) { if (!bgs[m]) { const im = await image0(ART + 'table_' + m + '.webp') || await image0(ART + 'table_morning.webp'); bgs[m] = im && { t: tex(im), s: [im.width, im.height] }; } return bgs[m]; }
@@ -237,7 +241,7 @@ export async function createScene(canvas, levels) {
     for (let j = 0, i = 0; j < CH; j++) for (let k = 0; k < CW; k++, i++) { const d = Math.hypot((k + .5) / CW * 12 - R.x, (j + .5) / CH * 10 - R.y) - R.r; chill[i] = Math.max(d < 0 ? Math.min(1, .35 - d * 1.1) : 0, chill[i] - dt * .75); chPx[i * 4] = chill[i] * 255; chPx[i * 4 + 3] = 255; } upload(chT, CW, CH, chPx);
     // 最後の庭に着くと、夜が明ける
     if (lt.dawn && w.done) dawn = Math.min(1, dawn + dt / 5); const dk = dawn * dawn * (3 - 2 * dawn), M0 = MOODS[0], _ = document.documentElement.classList.toggle('dawn', dk > .3), mm = (k) => mood[k].map((v, j) => v + (M0[k][j] - v) * dk);
-    const res = [view.w, view.h], cm = { res, ring: [R.x, R.y, R.r, dk], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy], mul: mm('mul'), gain: mm('gain'), sky: mm('sky'), gliC: mm('gli'), rimC: mm('rim') }, night = mood.name === 'night';
+    const res = [view.w, view.h], cm = { res, noiseT, ring: [R.x, R.y, R.r, dk], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy], mul: mm('mul'), gain: mm('gain'), sky: mm('sky'), gliC: mm('gli'), rimC: mm('rim') }, night = mood.name === 'night';
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.62, .60, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (bg) { use('bg', { box: [0, 0, ...res], res, bg: bg.t, bgs: bg.s, al: 1 }); quad(); if (dk > 0 && bgs.morning) { use('bg', { box: [0, 0, ...res], res, bg: bgs.morning.t, bgs: bgs.morning.s, al: dk }); quad(); } }
     const br = lv.bridges || []; use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, dawnT: lt.dawn || lt.spr, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();

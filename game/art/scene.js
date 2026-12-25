@@ -100,7 +100,7 @@ void main(){
   W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;
   vec4 c=mix(S,W,m.x);
-  c.rgb=min(c.rgb*gain,c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
+  c.rgb=min(c.rgb*mix(gain,vec3(.98),m.x),c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
   // ---- 輪の縁
   float ongr=land01*step(0.,g.y)*(1.-.6*step(.35,D.r));
   c.rgb=mix(c.rgb,vec3(.92,.98,1.)*mix(mul,vec3(1.),.45)*c.a,m.y*.92*ongr);
@@ -219,7 +219,7 @@ export async function createScene(canvas, levels) {
     const S = view.scale, R = w.ring, dt = last === null ? .016 : Math.min(.05, Math.max(0, t - last)); last = t;
     const mv = Math.hypot(R.tx - R.x, R.ty - R.y); grow += ((mv > .08 ? .5 : 1) - grow) * Math.min(1, dt * (mv > .08 ? 8 : 1.8));
     // 水の量・流れを地面の絵に写す
-    const { id, px, W, H } = flow, C = w.cells; C.forEach((c, i) => { const u = (rise[i] ||= { w: c.wet, k: 0 }), d = c.wet - u.w; u.k += ((d > .002 ? 1 : 0) - u.k) * Math.min(1, dt * (d > .002 ? 30 : 4)); u.w = c.wet; u.d = Math.max(c.wet, (u.d ?? 1) - dt / 6); }); { const st = flow.st; for (let i = 0; i < id.length; i++) st[i * 4 + 2] = Math.min(1, rise[id[i]].d * 1.25) * 255; upload(lt.stat, flow.W, flow.H, st); } for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = shown(c) * 85; px[o + 3] = rise[id[i]].k * 255; } upload(wetT, W, H, px);
+    const { id, px, W, H } = flow, C = w.cells; C.forEach((c, i) => { const u = (rise[i] ||= { w: c.wet, k: 0 }), d = c.wet - u.w; u.k += ((d > .002 ? 1 : 0) - u.k) * Math.min(1, dt * (d > .002 ? 30 : 4)); u.w = c.wet; u.d = Math.max(c.wet, (u.d ?? c.wet) - dt / 6); }); { const st = flow.st; for (let i = 0; i < id.length; i++) st[i * 4 + 2] = Math.min(1, rise[id[i]].d * 1.25) * 255; upload(lt.stat, flow.W, flow.H, st); } for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = shown(c) * 85; px[o + 3] = rise[id[i]].k * 255; } upload(wetT, W, H, px);
     for (let j = 0, i = 0; j < CH; j++) for (let k = 0; k < CW; k++, i++) { const d = Math.hypot((k + .5) / CW * 12 - R.x, (j + .5) / CH * 10 - R.y) - R.r; chill[i] = d < 0 ? 1 : Math.max(0, chill[i] - dt * .9); chPx[i * 4] = chill[i] * 255; chPx[i * 4 + 3] = 255; } upload(chT, CW, CH, chPx);
     // 最後の庭に着くと、夜が明ける
     if (lt.dawn && w.done) dawn = Math.min(1, dawn + dt / 5); const dk = dawn * dawn * (3 - 2 * dawn), M0 = MOODS[0], mm = (k) => mood[k].map((v, j) => v + (M0[k][j] - v) * dk);

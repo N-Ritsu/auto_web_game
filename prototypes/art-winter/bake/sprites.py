@@ -190,16 +190,19 @@ def bush_(winter):
         for k in range(6): a=k*1.05;ball((math.cos(a)*.22,math.sin(a)*.36,.0),.12,M['snow'],scale=(1.3,1.1,.35),sub=3)
     else:
         bl=[(0,0,.26,.30),(.05,.36,.22,.26),(-.03,-.36,.22,.27),(.20,.16,.20,.23),(-.20,.14,.20,.24),(.19,-.17,.19,.23),(-.19,-.18,.20,.24),(0,.60,.14,.17),(0,-.60,.14,.17)]
-        for (x,y,z,r) in bl: ball((x,y,z),r*.86,mat('in',['#2c5226','#3f6d30'],rough=1),sub=3)
-        for k,m in enumerate((M['leaf'],leafmat('bk',('#3c7a34','#7fb24a'),.35))):
+        for (x,y,z,r) in bl: ball((x,y,z),r*.86,mat('in',['#2a1c3d','#432c59'],rough=1),sub=3)
+        for k,m in enumerate((leafmat('ba',('#5a2f6b','#9a5a9e'),.25),leafmat('bk',('#3f2a63','#7a4a94'),.25))):
             V=[];F=[]
             for i in range(2400):
                 x,y,z,r=rnd.choice(bl);n=Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(.25,1))).normalized();leaf(V,F,Vector((x,y,z))+n*r*rnd.uniform(.85,1.08),(n+Vector((rnd.uniform(-.6,.6),rnd.uniform(-.6,.6),rnd.uniform(0,.6)))).normalized(),.043,rnd)
             mesh('l%d'%k,V,F,m)
         V=[];F=[];C=[];CF=[]
-        for i in range(34):
-            x,y,z,r=rnd.choice(bl);n=Vector((rnd.gauss(0,.8),rnd.gauss(-.3,.8),abs(rnd.gauss(.4,.7)))).normalized();flower(V,F,C,CF,tuple(Vector((x,y,z))+n*r*1.08),.052,rnd,.7)
-        mesh('f',V,F,M['pet']['y']);mesh('c',C,CF,M['pet']['r'])
+        berry=mat('berry',['#d92f2a','#ff6a4a'],rough=.25,emit='#ff3a20',estr=.25)
+        for i in range(60):
+            x,y,z,r=rnd.choice(bl);n=Vector((rnd.gauss(0,.8),rnd.gauss(-.35,.8),abs(rnd.gauss(.5,.7)))).normalized();ball(tuple(Vector((x,y,z))+n*r*1.08),.034,berry,sub=2)
+        for k in range(6): # とげのあるつる
+            a=k*1.05;pts=[Vector((math.cos(a+t*2.6)*(.30-.05*t),math.sin(a+t*2.6)*(.52-.1*t),.10+.40*math.sin(t*3.1))) for t in [i/14 for i in range(15)]];tube(pts,.020,M['bark'])
+            for p in pts[1::2]: d=Vector((p.x,p.y,.25)).normalized();cyl(tuple(p+d*.03),.014,.07,M['bark'],r2=.001,seg=6,bevel=0,rot=d.to_track_quat('Z','Y').to_euler())
     adopt(root,b0);return root,lambda i:None
 def turn(fn,n,span):
     def f(w):

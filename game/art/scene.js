@@ -50,7 +50,7 @@ void main(){
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
   vec4 fl=texture(flow,gw/land);vec2 jig=(vec2(ns(g*2.6),ns(g*2.6+9.))-.5)*.55+(vec2(ns(g*9.+T*3.),ns(g*9.-T*3.))-.5)*.14;
-  vec4 wt=texture(wet,(gw+jig)/land);vec2 st=texture(stat,gw/land).rg;float fast=smoothstep(.35,.65,st.g), hw=st.r*3., lat=fl.y*hw;
+  vec4 wt=texture(wet,(gw+jig)/land);vec4 st=texture(stat,(gw+jig*.5)/land);float fast=smoothstep(.35,.65,st.g), hw=st.r*3., lat=fl.y*hw;
   float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=min(level-zz,(wt.b*3.+.07-abs(lat)+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
  
   float near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y), isW=smoothstep(.0,.035,depth)*near;
@@ -66,9 +66,9 @@ void main(){
     bend=isW*(vec2(-dir.y,dir.x)*(n-.5)*.12+dir*(b-.5)*.05)*smoothstep(0.,.2,depth)/world.zw;
   }
   #define WATERON(C) {float d=max(depth,0.);vec3 bed=C.rgb*(1.+.55*pow(1.-abs(fbm(gw*3.4+vec2(T*.10,n))*2.-1.),6.)*smoothstep(.30,.04,d));\
-    vec3 c=bed*exp(-d*vec3(4.8,1.55,1.25))+mul*vec3(.030,.235,.255)*(1.-exp(-d*4.4));\
+    vec3 c=bed*exp(-d*vec3(4.8,1.55,1.25))+mul*mix(vec3(.045,.30,.30),vec3(.012,.150,.200),smoothstep(.15,1.1,wt.b*3.-abs(lat)))*(1.-exp(-d*4.4));\
     c=mix(c,sky,(.05+.30*smoothstep(.40,.78,n))*smoothstep(.02,.25,d)*(1.-.4*mv));\
-    c+=mix(sky,mul,.35)*str*.26*smoothstep(.02,.16,d)+gliC*gli*(.62*mv+.08)*(1.-fast);\
+    c+=mix(sky,mul,.35)*str*.20*smoothstep(.02,.16,d)+gliC*gli*(.62*mv+.08)*(1.-fast);\
     float shore=smoothstep(.085,.02,d)*smoothstep(.0,.015,d)*(1.-3.9*fast*(1.-fast));\
     c=mix(c,vec3(.90,.97,.95)*mix(mul,vec3(1.),.25),shore*(.16+.55*smoothstep(.45,.62,b+.10*sin(fl.x*5.-T*2.4)))*.70);\
     if(fast>.01){float xx=fl.x-T*2.7,wob=.22*sin(fl.x*2.1-T*3.)+.12*sin(fl.x*5.3-T*5.);\
@@ -83,8 +83,10 @@ void main(){
   vec2 uv=v+bend;if(isW<=0.&&zz>.12&&D.r<.35){float k=clamp(zz*.5,0.,1.);uv.x+=sin(T*1.3+s.x*1.7+s.y*.9)*(.003+.016*k*k)/world.z;}
   vec4 S=texture(spr,uv);if(ring.w>0.)S=mix(S,texture(dawnT,uv),ring.w);
   S.rgb*=1.-.35*smoothstep(.10,-.05,zz-level)*(1.-isW)*step(abs(fl.y),1.4)*land01*wt.r; // 濡れた岸は少し暗い
+  { float dm=st.b*smoothstep(-.12,-.34,zz)*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
+    S.rgb*=1.-.34*dm; vec3 pc=S.rgb*.55+mul*vec3(.02,.13,.15)+sky*.30*(.6+.4*ns(gw*6.+T*.3)); S.rgb=mix(S.rgb,pc*S.a,pd*.85); }
   vec4 dryS=S;if(isW>0.)WATERON(S)
-  float ch=texture(chill,g/land).r*land01*(1.-isW);S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,ch*.62*smoothstep(.30,.75,fbm(g*6.)+ch*.35)); // 輪が通ったあとの、溶けかけの霜
+  float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW);S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,ch*.62*smoothstep(.30,.75,fbm(g*6.)+ch*.35)); // 輪が通ったあとの、溶けかけの霜
   // ---- 冬
   vec4 W=texture(win,v+bend*fast);
   float riv=smoothstep(.02,-.06,zz-WL)*step(abs(fl.y),1.35)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);
@@ -98,11 +100,15 @@ void main(){
   vec4 c=mix(S,W,m.x);
   c.rgb=min(c.rgb*gain,c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
   // ---- 輪の縁
-  float ongr=land01*(1.-.6*step(.35,D.r));
+  float ongr=land01*step(0.,g.y)*(1.-.6*step(.35,D.r));
   c.rgb=mix(c.rgb,vec3(.92,.98,1.)*mix(mul,vec3(1.),.45)*c.a,m.y*.92*ongr);
-  float rim=exp(-abs(m.z)*48.)*.95+exp(-abs(m.z)*9.)*.20+exp(-max(-m.z,0.)*5.)*step(m.z,0.)*.08;
-  c.rgb+=(1.-ring.w)*rimC*rim*c.a*mix(.22,1.,land01)*.6;
+  float ang=atan(g.y-ring.y,g.x-ring.x),bd=m.z/.062,on=(1.-ring.w)*mix(.0,1.,ongr>.01?1.:0.);
+  float rim=exp(-abs(m.z)*11.)*.30+exp(-max(-m.z,0.)*5.)*step(m.z,0.)*.07;
+  c.rgb+=(1.-ring.w)*rimC*rim*c.a*mix(.12,1.,land01)*.6;
   c.rgb*=1.-.26*smoothstep(.40,.0,m.z)*step(0.,m.z)*(1.-m.y)*land01;
+  { float prof=sqrt(max(0.,1.-bd*bd)), lit=clamp(-cos(ang+.75)*bd*.55+prof*.75,0.,1.), body=smoothstep(1.,.80,abs(bd));
+    vec3 h=mix(vec3(.30,.50,.70),vec3(.86,.96,1.),lit)*mix(rimC,vec3(1.),.55); h+=pow(clamp(1.-abs(bd+.30),0.,1.),5.)*(.35+.65*pow(.5+.5*cos(ang*2.+1.4),3.)); h=mix(h,vec3(.97,1.,1.),.75*smoothstep(.52,.70,fbm(vec2(ang*9.,bd*1.2)+7.)));
+    c.rgb=mix(c.rgb,h*mix(mul,vec3(1.),.6),body*(1.-ring.w)*step(.5,c.a+land01)); c.a=max(c.a,body*(1.-ring.w)*land01); }
   vec2 ed=min(v,1.-v)*world.zw;float box=step(-.36,s.x)*step(s.x,land.x+.36)*step(-.45,s.y)*step(s.y,land.y*.8+.92);
   if(box<.5&&max(c.r,max(c.g,c.b))<.02)c*=smoothstep(0.,.62,min(ed.x,ed.y)); // 影は絵の端で消す
   o=c;
@@ -211,7 +217,7 @@ export async function createScene(canvas, levels) {
     const S = view.scale, R = w.ring, dt = last === null ? .016 : Math.min(.05, Math.max(0, t - last)); last = t;
     const mv = Math.hypot(R.tx - R.x, R.ty - R.y); grow += ((mv > .08 ? .5 : 1) - grow) * Math.min(1, dt * (mv > .08 ? 8 : 1.8));
     // 水の量・流れを地面の絵に写す
-    const { id, px, W, H } = flow, C = w.cells; C.forEach((c, i) => { const u = (rise[i] ||= { w: c.wet, k: 0 }), d = c.wet - u.w; u.k += ((d > .002 ? 1 : 0) - u.k) * Math.min(1, dt * (d > .002 ? 30 : 4)); u.w = c.wet; }); for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = shown(c) * 85; px[o + 3] = rise[id[i]].k * 255; } upload(wetT, W, H, px);
+    const { id, px, W, H } = flow, C = w.cells; C.forEach((c, i) => { const u = (rise[i] ||= { w: c.wet, k: 0 }), d = c.wet - u.w; u.k += ((d > .002 ? 1 : 0) - u.k) * Math.min(1, dt * (d > .002 ? 30 : 4)); u.w = c.wet; u.d = Math.max(c.wet, (u.d ?? 1) - dt / 6); }); { const st = flow.st; for (let i = 0; i < id.length; i++) st[i * 4 + 2] = Math.min(1, rise[id[i]].d * 1.25) * 255; upload(lt.stat, flow.W, flow.H, st); } for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = shown(c) * 85; px[o + 3] = rise[id[i]].k * 255; } upload(wetT, W, H, px);
     for (let j = 0, i = 0; j < CH; j++) for (let k = 0; k < CW; k++, i++) { const d = Math.hypot((k + .5) / CW * 12 - R.x, (j + .5) / CH * 10 - R.y) - R.r; chill[i] = d < 0 ? 1 : Math.max(0, chill[i] - dt * .9); chPx[i * 4] = chill[i] * 255; chPx[i * 4 + 3] = 255; } upload(chT, CW, CH, chPx);
     // 最後の庭に着くと、夜が明ける
     if (lt.dawn && w.done) dawn = Math.min(1, dawn + dt / 5); const dk = dawn * dawn * (3 - 2 * dawn), M0 = MOODS[0], mm = (k) => mood[k].map((v, j) => v + (M0[k][j] - v) * dk);
@@ -234,15 +240,15 @@ export async function createScene(canvas, levels) {
     lv.path.forEach((leg, i) => { if (leg.raft == null) return; const r = lv.river[w.rafts[leg.raft].river].pts, o = along(r, leg.off), n = lv.path[i + 1].pts[0], on = w.walkers.some((k) => k.on);
       list.push({ y: -1, f: () => { const u = .5 + .5 * Math.sin(t * 3); dot(o[0], o[1], WATER, .72 + .04 * u, [.95 * (.45 + .4 * u), .9 * (.45 + .4 * u), .6 * (.45 + .4 * u), 0], [2 + t * 3, .07], YS); } }); list.push({ y: n[1] - .55, f: () => put('flag', n[0] + .1, n[1] - .55, .05, t * (on ? 9 : 6)) }); });
     w.rafts.forEach((f) => { const q = along(lv.river[f.river].pts, f.s), e = lv.river[f.river], L = w.rv[f.river].L, al = Math.min(1, (L - .3 - f.s) * 1.6, 1); list.push({ y: q[1] - .3, f: () => put('raft', q[0], q[1], WATER + (f.still ? 0 : .015 * Math.sin(t * 2.4)), -q[2] / Math.PI * 8, { alpha: Math.max(0, al) }) }); });
-    (lv.snow || []).forEach((q, i) => { if (w.snow[i]) return; const on = Math.hypot(q[0] - R.x, q[1] - R.y) < R.r; look[i] = (look[i] || 0) + ((on ? 1 : 0) - (look[i] || 0)) * Math.min(1, dt * 7); const k = look[i]; list.push({ y: q[1], f: () => { if (k > .05) dot(q[0], q[1], .2, .55, [.18 * k, .32 * k, .5 * k, 0]); put('flower', q[0], q[1], .02, on ? 1 : 0, { sx: .8 + .2 * k + .05 * k * Math.sin(t * 3), sy: .8 + .2 * k, mixw: on ? 1 : 0 }); } }); });
+    (lv.snow || []).forEach((q, i) => { if (w.snow[i]) return; const on = Math.hypot(q[0] - R.x, q[1] - R.y) < R.r; look[i] = (look[i] || 0) + ((on ? 1 : 0) - (look[i] || 0)) * Math.min(1, dt * 7); const k = look[i]; list.push({ y: q[1], f: () => { const g = .30 + .12 * Math.sin(t * 2.6) + .7 * k; dot(q[0], q[1], .2, .62, [.13 * g, .32 * g, .62 * g, 0]); shade(q[0] + .05, q[1] + .02, .26, .17, .8); put('flower', q[0], q[1], .02, on ? 1 : 0, { sx: 1.25 + .2 * k + .05 * k * Math.sin(t * 3), sy: 1.25 + .2 * k, mixw: 1 }); for (let j = 0; j < 3; j++) { const u = (t * .45 + j / 3) % 1, a = j * 2.1 + Math.floor(t * .45 + j / 3) * 1.3, e = Math.sin(u * Math.PI); dot(q[0] + Math.cos(a) * .2, q[1], .15 + u * .6, .028 * e + .006, [.7 * e, .9 * e, e, e], [.1, 0]); } } }); });
     w.walkers.forEach((o, i) => { if (!o.p) return; const m = look['w' + i] ||= { z: 0, a: o.dir || 0, h: 0, gone: 0 };
       let z = o.f === 'ice' ? WATER + .02 : o.f === 'dry' ? BED + .04 : 0; if (o.f === 'bridge') { const b = br.map((q) => [q, segD(o.p, q.a, q.b)]).sort((a, c) => a[1][0] - c[1][0])[0]; z = .04 + .34 * Math.sin(b[1][1] * Math.PI); } if (o.state === 'ride') z = WATER + .15; if (o.state === 'swim') z = WATER - .10; if (o.state === 'hop') z = (o.z || 0) - .02;
       m.z += (z - m.z) * Math.min(1, dt * 14); const d = o.state === 'ride' ? Math.PI / 2 : o.dir ?? 0; m.a += Math.atan2(Math.sin(d - m.a), Math.cos(d - m.a)) * Math.min(1, dt * 9); if (o.state === 'home') m.gone += dt;
       const walk = o.state === 'walk', ph = t * (o.run ? 13 : 8.4), hop = walk ? Math.abs(Math.sin(ph)) * .15 : 0, sq = walk ? 1 + .07 * Math.sin(ph * 2 - .8) : 1 + .025 * Math.sin(t * 2.6), al = Math.max(0, 1 - Math.max(0, m.gone - .5) * 2.5), swim = o.state === 'swim';
       const dn = Math.atan2(Math.sin(Math.PI / 2 - m.a), Math.cos(Math.PI / 2 - m.a)), face = m.a + dn * (o.state === 'wait' ? .75 : Math.abs(dn) < 1.9 ? .42 : 0), // 顔が見えるように、少し手前を向かせる
         fr = (Math.PI / 2 - face) / (Math.PI / 4), at = o.p;
-      list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) shade(at[0] + .10 + hop * .5, at[1] + .02 + (m.z < 0 ? -m.z * .75 : -m.z * .75), .33 * (1 - hop), .22 * (1 - hop), .9 * al); put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.18 * (2 - sq), sy: 1.18 * sq, sink: swim ? .62 : 2 });
-        if (w.snow.some(Boolean) && !swim) put('flower', at[0] + .02, at[1] + .01, m.z + hop + .56 * sq, 1, { alpha: al, sx: .62, sy: .62, mixw: 1 });
+      list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) shade(at[0] + .10 + hop * .5, at[1] + .02 + (m.z < 0 ? -m.z * .75 : -m.z * .75), .46 * (1 - hop), .30 * (1 - hop), 1.35 * al); put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.5 * (2 - sq), sy: 1.5 * sq, sink: swim ? .62 : 2 });
+        if (w.snow.some(Boolean) && !swim) put('flower', at[0] + .02, at[1] + .01, m.z + hop + .74 * sq, 1, { alpha: al, sx: .62, sy: .62, mixw: 1 });
         if (mood.name !== 'morning' && !swim) { const g = (night ? 1 - dk : .4) * al * (.9 + .1 * Math.sin(t * 9)); dot(at[0], at[1], .15, 1.15, [.34 * g, .20 * g, .07 * g, 0], [0, 0], .85); }
         if (swim) for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; dot(at[0], at[1] + .05, WATER, .2 + u * .5, [1 - u, 1 - u, 1 - u, .5 * (1 - u)], [0, .12], YS); }
         if (o.state === 'home' && m.gone < 1.6) for (let k = 0; k < 9; k++) { const u = m.gone / 1.6, a = k * .698; dot(at[0] + Math.cos(a) * u * .9, at[1] - .1, .3 + Math.sin(a) * u * .8 + u * .5, .06 * (1 - u) + .01, [1 - u, .8 * (1 - u), .35 * (1 - u), 0]); } } }); });

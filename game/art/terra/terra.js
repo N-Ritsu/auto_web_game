@@ -43,7 +43,7 @@ void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=texture(P0,q);if(sea>.5&&P.
  vec4 n1=texture(tile,g*.19),n2=texture(tile,g*.83+.3);
  float sl=1.-N0.y,rk=smoothstep(.20,.36,sl+(n1.b-.5)*.16+(n2.b-.5)*.10);
  vec3 gr=vec3(0),gr2=vec3(0);if(rk<1.){gr=textureLod(grass,g/3.,LD).rgb;gr*=gr;gr2=textureLod(grass,g/6.1+.37,LD-1.).rgb;gr2*=gr2;}gr=mix(gr,gr2,.5);gr=mix(gr,vec3(.075,.115,.022),.45)*1.75;float big=texture(tile,g*.045).b;gr*=mix(vec3(1.22,1.06,.80),vec3(.72,.92,.86),smoothstep(.36,.66,big));float dry=1.-clamp(b.z,0.,1.);gr=mix(gr,mix(gr,vec3(dot(gr,vec3(.4,.6,.1))),.35)*vec3(2.15,1.42,.62),smoothstep(.12,.85,dry+(n2.b-.5)*.35)*step(b.z,1.));float cold=smoothstep(.25,-.75,b.z);
- vec3 ea=vec3(0);if(b.w>.05&&rk<1.){ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;ea*=mix(1.22,.78,clamp(b.z,0.,1.));}
+ vec3 ea=vec3(0);if(b.w>.05&&rk<1.){ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;if(sea>.5){float sd=smoothstep(.40,.56,texture(tile,g*.075+.15).b+.10*n2.b);vec4 rp=texture(tile,vec2(g.x*.30,g.y*1.3));ea=mix(ea,vec3(.33,.245,.155)*(.80+.42*rp.b),sd*.92);}ea*=mix(1.22,.78,clamp(b.z,0.,1.));}
  vec3 w3=pow(abs(N0),vec3(3.));w3/=w3.x+w3.y+w3.z;vec3 ro=vec3(0);if(rk>0.){vec3 r1=vec3(0),r2=r1,r3=r1;if(w3.y>.03)r1=textureLod(rock,g/3.2,LD).rgb;if(w3.x>.03)r2=textureLod(rock,vec2(g.y,P.y*1.25)/3.2,LD).rgb;if(w3.z>.03)r3=textureLod(rock,vec2(g.x,P.y*1.25)/3.2,LD).rgb;ro=r1*r1*w3.y+r2*r2*w3.x+r3*r3*w3.z;}float band=texture(tile,vec2((g.x+g.y)*.022,P.y*.55)).b;ro*=.55+.80*smoothstep(.3,.7,band);ro*=vec3(1.04,.97,.88);ro*=mix(vec3(1.),vec3(.80,.95,.62),smoothstep(.5,.75,n1.b)*.6);
  float wet=smoothstep(.0,.05,a.b+a.a),near=smoothstep(.02,.0,abs(a.b-.0))*0.;
  float bank=clamp(b.w,0.,1.);

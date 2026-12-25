@@ -1,5 +1,5 @@
 import * as S from './sim.js';
-import { LEVELS, HINTS } from './levels.js';
+import { LEVELS } from './levels.js';
 import { TEXT } from './text.js';
 import { play, wake, setSound } from './audio.js';
 
@@ -60,7 +60,7 @@ function tick() {
 }
 // 触る前は、輪の動かし方を見せる。ヒントを押した後は、置く場所を見せる
 function ghost(t) {
-  const h = HINTS[L] && HINTS[L](w); if (hinting > 0 && h) return [h[0], h[1], .5 + .3 * Math.sin(t * 5)];
+  const h = w.lv.hint(w); if (hinting > 0 && h) return [h[0], h[1], .5 + .3 * Math.sin(t * 5)];
   if (!touched && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
   return null;
 }

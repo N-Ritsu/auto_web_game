@@ -25,7 +25,7 @@ const inRing = (w, x, y, m = 0) => w.ring.on && Math.hypot(x - w.ring.x, y - w.r
 const FLOW = 7;
 function water(w, dt) {
   const { cells: C } = w; const k = Math.min(1, dt * FLOW), kq = Math.min(1, dt * 9);
-  for (const c of C) { const nx = -Math.sin(c.a) * c.r.width * .42, ny = Math.cos(c.a) * c.r.width * .42; c.frozen = !c.r.fast && inRing(w, c.x, c.y) && inRing(w, c.x + nx, c.y + ny) && inRing(w, c.x - nx, c.y - ny); }
+  for (const c of C) { const nx = -Math.sin(c.a) * c.r.width * .38, ny = Math.cos(c.a) * c.r.width * .38; c.frozen = !c.r.fast && inRing(w, c.x, c.y) && inRing(w, c.x + nx, c.y + ny) && inRing(w, c.x - nx, c.y - ny); }
   for (let i = w.order.length - 1; i >= 0; i--) { const c = C[w.order[i]]; c.pass = !c.frozen && (!c.down.length || c.down.some((d) => C[d].pass)); }
   for (const i of w.order) {
     const c = C[i], u = c.up < 0 ? null : C[c.up]; let wet, q;
@@ -59,13 +59,19 @@ export function step(w, dt) {
     // 岸といかだの間は、ぴょんと跳ぶ。z は地面からの高さ（絵のため）
     if (o.state === 'hop') { o.u += dt / .38; const u = Math.min(1, o.u), to = o.on ? along(w.rv[o.on.river].r.pts, o.on.s) : o.to; o.p = [o.from[0] + (to[0] - o.from[0]) * u, o.from[1] + (to[1] - o.from[1]) * u, Math.atan2(to[1] - o.from[1], to[0] - o.from[0])]; o.z = Math.sin(u * Math.PI) * .7; if (u >= 1) { o.z = 0; o.state = o.on ? 'ride' : 'walk'; } continue; }
     const leg = lv.path[o.leg];
-    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - leg.board) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < .75 ) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = lv.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
+    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - leg.board) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < 1 ) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = lv.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
     const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
     const a = along(leg.pts, o.s + .2); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at)) || (lv.bushes || []).some((b, i) => w.bush[i] < .6 && D(a, b) < .45 && D(p, b) > D(a, b));
-    if (footing(w, a) && !shut) { o.s += SPEED * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
-    (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && D(p, q) < .4 && inRing(w, q[0], q[1])) w.snow[i] = true; });
+    o.run = clear(w, o); if (footing(w, a) && !shut) { o.s += SPEED * (o.run ? 1.9 : 1) * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
     if (o.s >= len(leg.pts) - .02) { if (o.leg === lv.path.length - 1) o.state = 'home'; else { o.leg++; o.s = 0; } }
   }
+  for (const o of w.walkers) if (o.p && o.state !== 'swim') (lv.snow || []).forEach((q, i) => { if (!w.snow[i] && D(o.p, q) < .42 && inRing(w, q[0], q[1])) w.snow[i] = true; });
   if (w.walkers.every((o) => o.state === 'home')) w.done = true;
+}
+// 家が見えたら走る：この先に、川も谷も門も茂みも、まだ摘んでいない花もないとき
+function clear(w, o) {
+  const { lv } = w; if (o.leg !== lv.path.length - 1) return false; const pl = lv.path[o.leg].pts, L = len(pl);
+  for (let s = o.s; s < L; s += .15) { const p = along(pl, s); if (footing(w, p) !== 'land' || w.gates.some((q) => D(p, q.at) < .3) || (lv.bushes || []).some((b) => D(p, b) < .4) || (lv.snow || []).some((q, i) => !w.snow[i] && D(p, q) < .4)) return false; }
+  return true;
 }
 const wash = (w, o, p) => { o.state = 'swim'; o.wait = 1.1; o.p = p; w.falls++; };

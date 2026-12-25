@@ -10,9 +10,9 @@ const SPR = { traveler: { w: 1.1, h: 1.1, cz: .12, n: 8 }, raft: { w: 1.7, h: 1.
 
 // 庭が進むと、朝 → 夕方 → 夜になる。mul：動く物と水の色、sky：水に映る空、gli：きらめき
 const MOODS = [
-  { name: 'morning', mul: [1, 1, 1], sky: [.50, .76, .84], gli: [1, .97, .86], rim: [.70, .90, 1] },
-  { name: 'evening', mul: [1.06, .82, .74], sky: [1, .62, .42], gli: [1, .78, .46], rim: [.86, .86, 1] },
-  { name: 'night', mul: [.64, .76, 1.08], sky: [.24, .38, .78], gli: [.80, .90, 1], rim: [.62, .82, 1] },
+  { name: 'morning', gain: [1, 1, 1], mul: [1, 1, 1], sky: [.50, .76, .84], gli: [1, .97, .86], rim: [.70, .90, 1] },
+  { name: 'evening', gain: [1.24, 1.26, 1.22], mul: [1.06, .82, .74], sky: [1, .62, .42], gli: [1, .78, .46], rim: [.86, .86, 1] },
+  { name: 'night', gain: [1.08, 1.08, 1.08], mul: [.64, .76, 1.08], sky: [.24, .38, .78], gli: [.80, .90, 1], rim: [.62, .82, 1] },
 ];
 
 const NOISE = `
@@ -36,7 +36,7 @@ precision highp float;in vec2 v;out vec4 o;uniform vec2 res,bgs;uniform sampler2
 void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);o=vec4(texture(bg,(p-res*.5)/(k*bgs)+.5).rgb,1)*al;}`;
 const FS_SCENE = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;
-uniform sampler2D spr,win,dawnT,data,flow,wet,stat,chill;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;uniform vec3 mul,sky,gliC,rimC;
+uniform sampler2D spr,win,dawnT,data,flow,wet,stat,chill;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;uniform vec3 mul,sky,gliC,rimC,gain;
 ${NOISE}${RING}
 void main(){
   vec2 s=world.xy+v*world.zw, g=vec2(s.x,s.y/.8);
@@ -96,6 +96,7 @@ void main(){
   W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;
   vec4 c=mix(S,W,m.x);
+  c.rgb=min(c.rgb*gain,c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
   // ---- 輪の縁
   float ongr=land01*(1.-.6*step(.35,D.r));
   c.rgb=mix(c.rgb,vec3(.92,.98,1.)*mix(mul,vec3(1.),.45)*c.a,m.y*.92*ongr);
@@ -214,7 +215,7 @@ export async function createScene(canvas, levels) {
     for (let j = 0, i = 0; j < CH; j++) for (let k = 0; k < CW; k++, i++) { const d = Math.hypot((k + .5) / CW * 12 - R.x, (j + .5) / CH * 10 - R.y) - R.r; chill[i] = d < 0 ? 1 : Math.max(0, chill[i] - dt * .9); chPx[i * 4] = chill[i] * 255; chPx[i * 4 + 3] = 255; } upload(chT, CW, CH, chPx);
     // 最後の庭に着くと、夜が明ける
     if (lt.dawn && w.done) dawn = Math.min(1, dawn + dt / 5); const dk = dawn * dawn * (3 - 2 * dawn), M0 = MOODS[0], mm = (k) => mood[k].map((v, j) => v + (M0[k][j] - v) * dk);
-    const res = [view.w, view.h], cm = { res, ring: [R.x, R.y, R.r, dk], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy], mul: mm('mul'), sky: mm('sky'), gliC: mm('gli'), rimC: mm('rim') }, night = mood.name === 'night';
+    const res = [view.w, view.h], cm = { res, ring: [R.x, R.y, R.r, dk], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy], mul: mm('mul'), gain: mm('gain'), sky: mm('sky'), gliC: mm('gli'), rimC: mm('rim') }, night = mood.name === 'night';
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.62, .60, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (bg) { use('bg', { box: [0, 0, ...res], res, bg: bg.t, bgs: bg.s, al: 1 }); quad(); if (dk > 0 && bgs.morning) { use('bg', { box: [0, 0, ...res], res, bg: bgs.morning.t, bgs: bgs.morning.s, al: dk }); quad(); } }
     const br = lv.bridges || []; use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, dawnT: lt.dawn || lt.spr, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();

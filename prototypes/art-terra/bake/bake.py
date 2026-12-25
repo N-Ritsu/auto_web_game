@@ -95,7 +95,16 @@ def sprites():
         from house import cottage
         g.M['brass']=mat('brass',['#8a6a35','#c79f5a'],rough=.35,metal=.9)
         cottage(g,x,-y,0)
-    K={'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    def crate(g,x,y):
+        M=g.M;br=mat('cb',['#6b4526','#8f6238'],rough=.7,scale=4,bump=.5,wear=.3)
+        box((x,-y,.40),(.72,.72,.72),M['wood'],bevel=.02)
+        for a in(-1,1):
+            for b in(-1,1): box((x+a*.36,-y+b*.36,.40),(.13,.13,.82),br,bevel=.02);box((x,-y+a*.36,.40+b*.36),(.80,.13,.12),br,bevel=.02);box((x+a*.36,-y,.40+b*.36),(.13,.80,.12),br,bevel=.02)
+        box((x,-y-.375,.40),(.10,.05,.92),br,bevel=.01,rot=(0,.78,0))
+    def stone_(g,x,y):
+        m=mat('sm',['#5d6068','#858993','#a6a8ab'],rough=.8,scale=2,bump=.9,bscale=8,wear=.4);o=box((x,-y,.86),(.98,.92,1.72),m,bevel=.10,wob=.05);ca=mat('ca',['#2f5f78','#4f90a8'],emit='#63c8e8',estr=1.2)
+        for r in(.12,.22): tube([(x+math.cos(a)*r,-y-.485,1.12+math.sin(a)*r) for a in [i*.2618 for i in range(24)]],.018,ca,True)
+    K={'crate':(1.5,1.9,lambda g:crate(g,6,5)),'stone':(1.7,2.9,lambda g:stone_(g,6,5)),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
         if k=='walker':

@@ -8,24 +8,24 @@ uniform mat4 VP;uniform vec2 size,ext;uniform sampler2D A,B;uniform vec2 grid;`;
 const COMMON = `
 vec4 cub(sampler2D t,vec2 uv,vec2 n){vec2 p=uv*n-.5,f=fract(p);p-=f;vec2 f2=f*f,f3=f2*f,w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3,s0=w0+w1,s1=w2+w3,o0=(p-.5+w1/s0)/n,o1=(p+1.5+w3/s1)/n;
 return (texture(t,vec2(o0.x,o0.y))*s0.x+texture(t,vec2(o1.x,o0.y))*s1.x)*s0.y+(texture(t,vec2(o0.x,o1.y))*s0.x+texture(t,vec2(o1.x,o1.y))*s1.x)*s1.y;}
-uniform sampler2D tile;
+uniform sampler2D tile;uniform float sea;
 float hill(vec2 p){float a=0.,k=1.;for(int i=0;i<4;i++){a+=k*(textureLod(tile,p*.028,0.).b-.5);p=mat2(1.6,1.2,-1.2,1.6)*p+3.7;k*=.5;}return a;}
 // 升目の外は、遠くの山なみへ続く
-float outer(vec2 g){vec2 o=max(max(-g,g-size),0.);float back=max(-g.y,0.),side=o.x,front=max(g.y-size.y,0.);float d=length(vec2(side,back));
+float outer(vec2 g){if(sea>.5)return 0.;vec2 o=max(max(-g,g-size),0.);float back=max(-g.y,0.),side=o.x,front=max(g.y-size.y,0.);float d=length(vec2(side,back));
  return smoothstep(0.,9.,d)*(4.6+9.*hill(g*.55))*(.35+.65*smoothstep(0.,10.,back+side*.7))+back*.16-front*.35+smoothstep(0.,3.,side)*.6;}
 `;
 const VS_G = V + COMMON + `in vec2 p;uniform float water;out vec3 P;out vec2 uv;
 void main(){vec2 g=mix(-ext,size+ext,p);uv=g/size;vec4 a=cub(A,clamp(uv,.004,.996),grid);float inn=step(0.,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
- float away=smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away);a.gba*=1.-away;float z=a.r+a.g+outer(g);if(water>.5)z=a.r+a.g+a.b+a.a-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06+outer(g);P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
+ float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away);a.gba*=1.-away;float z=a.r+a.g+outer(g);if(water>.5)z=a.r+a.g+a.b+a.a-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06+outer(g);P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
 const LIGHT = `
-uniform vec2 res;uniform vec3 eye,sun,sunC,skyC,fogC;uniform float T;uniform vec4 ring;uniform vec4 fire[12];
-float hgt(vec2 g){vec2 q=clamp(g/size,.004,.996);vec4 a=textureLod(A,q,0.);float away=smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));return mix(a.r+a.g,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away)+outer(g);}
+uniform vec2 res;uniform vec3 eye,sun,sunC,skyC,fogC;uniform float T;uniform vec4 ring;uniform vec3 ringC;uniform vec4 fire[12];
+float hgt(vec2 g){vec2 q=clamp(g/size,.004,.996);vec4 a=textureLod(A,q,0.);float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));return mix(a.r+a.g,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away)+outer(g);}
 float shade(vec3 P){float s=1.;for(int i=1;i<=18;i++){float d=.10*float(i)*(1.+.12*float(i));vec3 q=P+sun*d;float k=(q.y-hgt(q.xz))/d;s=min(s,.5+k*7.);}return smoothstep(0.,1.,s);}
 vec3 glow(vec3 P,vec3 N){vec3 c=vec3(0);for(int i=0;i<12;i++){if(fire[i].w<=0.)continue;vec3 d=fire[i].xyz-P;float r=length(d);c+=vec3(1.,.30,.05)*fire[i].w*.62*max(0.,dot(N,d/r)*.6+.4)/(1.+r*r*1.6);}return c;}
 vec3 fin(vec3 c,vec3 P){float d=length(P-eye);float far=smoothstep(27.,50.,d),mist=smoothstep(1.6,-.6,P.y-.25*textureLod(tile,P.xz*.03+vec2(T*.004,0.),0.).b*4.)*smoothstep(21.,38.,d);vec3 v=normalize(P-eye);
  vec3 fc=mix(fogC,sunC*.42,pow(max(dot(v,sun),0.),3.)*.8);c=mix(c,fc,clamp(far*.94+mist*.10,0.,.96));c*=1.05;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));vec2 q=gl_FragCoord.xy/res;c+=sunC*vec3(.060,.045,.030)*smoothstep(.95,.0,length((q-vec2(.02,1.02))*vec2(1.,.9)));c*=1.-.38*smoothstep(.42,.98,length((q-.5)*vec2(1.05,1.15))*1.2);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.04);return c;}`;
 const FS_G = V + COMMON + LIGHT + `in vec3 P;in vec2 uv;uniform sampler2D grass,rock,earth;out vec4 o;
-void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=cub(A,q,grid),b=cub(B,q,grid);float away=smoothstep(0.,2.4,length(max(max(-g,g-size),0.))),keep=1.-away;a.gba*=keep;b.w*=keep;b.z=mix(b.z,.75,away);
+void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=cub(A,q,grid),b=cub(B,q,grid);float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.))),keep=1.-away;a.gba*=keep;b.w*=keep;b.z=mix(b.z,.75,away);
  float e=.07;vec2 qe=vec2(e)/size;
  #define HH(d) (cub(A,clamp(uv+d*qe,.004,.996),grid))
  vec4 l=HH(vec2(-1,0)),r=HH(vec2(1,0)),u=HH(vec2(0,-1)),d=HH(vec2(0,1));float ox=outer(g+vec2(e,0))-outer(g-vec2(e,0)),oy=outer(g+vec2(0,e))-outer(g-vec2(0,e));
@@ -48,10 +48,10 @@ void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=cub(A,q,grid),b=cub(B,q,gri
  vec3 lit=sunC*nl*sh+skyC*(.55+.45*N.y)*ao+sunC*.10*max(0.,dot(N,normalize(vec3(-sun.x,.2,-sun.z))))+glow(P,N);
  c*=lit;c+=sn*sunC*.55*pow(max(0.,dot(N,normalize(sun+normalize(eye-P)))),24.)*sh*smoothstep(.62,.9,texture(tile,g*3.1).a);
  c+=(1.-rk)*(1.-sn)*gr*sunC*.35*pow(max(0.,dot(normalize(P-eye),sun)),2.)*sh; // 逆光で草が透ける
- if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,vec3(1.6,2.1,2.8),exp(-abs(m)*16.)*.8+smoothstep(0.,-.8,m)*.05);}
+ if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC*2.6,exp(-abs(m)*16.)*.8*ring.w+smoothstep(0.,-.8,m)*.05);}
  o=vec4(fin(c,P),1.);}`;
 const FS_W = V + COMMON + LIGHT + `in vec3 P;in vec2 uv;out vec4 o;uniform sampler2D crackT;
-void main(){if(min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 g=P.xz;vec4 a=cub(A,uv,grid),b=cub(B,uv,grid);float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a;if(D<.010)discard;
+void main(){if(sea<.5&&min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 g=P.xz,q0=clamp(uv,.004,.996);vec4 a=cub(A,q0,grid),b=cub(B,q0,grid);float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a;if(D<.010)discard;
  vec2 v=b.xy;float sp=length(v);vec2 dv=v*.55;float ph=fract(T*.55),ph2=fract(T*.55+.5),mx=abs(ph*2.-1.);
  #define FL(s,o1) mix(texture(tile,(g-dv*ph*1.8)*s+o1),texture(tile,(g-dv*ph2*1.8)*s+o1+.37),mx)
  vec4 n1=FL(.16,.0),n2=FL(.42,.21),n3=FL(1.05,.6);
@@ -59,22 +59,23 @@ void main(){if(min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))<0.)discard;vec2 g=P.xz;v
  #define SS(d) dot(cub(A,clamp(uv+d*qe,.004,.996),grid),vec4(1.))
  vec2 gr=vec2(SS(vec2(1,0))-SS(vec2(-1,0)),SS(vec2(0,1))-SS(vec2(0,-1)))/(2.*e);
  float rough=smoothstep(.55,2.6,sp),drop=smoothstep(.16,.75,length(gr));
+ float open=sea*smoothstep(.55,.95,w);if(open>0.){vec4 s1=texture(tile,g*.055+vec2(T*.010,T*.006)),s2=texture(tile,g*.13-vec2(T*.014,-T*.010));gr+=open*((s1.rg-.5)*.55+(s2.rg-.5)*.40);}
  vec2 rip=(n1.rg-.5)*.45+(n2.rg-.5)*.40+(n3.rg-.5)*.18;vec3 N=normalize(vec3(-gr.x,1.,-gr.y)+vec3(-rip.x,0.,-rip.y)*mix(.35,1.3,rough));
  vec3 E=normalize(eye-P);float fr=.03+.97*pow(1.-max(dot(N,E),0.),5.);vec3 R=reflect(-E,N);
  vec3 sky=mix(fogC*.85,skyC*1.1,smoothstep(.0,.8,R.y))+sunC*.35*pow(max(dot(R,sun),0.),6.);
  float sh=shade(P+vec3(0,.05,0));
- float al=1.-exp(-w*4.2);vec3 deep=mix(vec3(.020,.115,.115),vec3(.006,.045,.070),smoothstep(.2,1.4,w));vec3 body=deep*(sunC*.55*sh+skyC*1.5);
+ float al=1.-exp(-w*4.2);vec3 deep=mix(vec3(.020,.115,.115),vec3(.006,.045,.070),smoothstep(.2,1.4,w));deep=mix(deep,mix(vec3(.012,.13,.15),vec3(.004,.040,.075),smoothstep(.6,1.,w)),open);vec3 body=deep*(sunC*.55*sh+skyC*1.5);
  vec3 c=body*al;float A1=al;
  c=mix(c,sky,fr);A1=max(A1,fr);float spc=pow(max(dot(N,normalize(sun+E)),0.),260.)*7.*sh;c+=sunC*spc;A1=max(A1,min(1.,spc));
  float foam=smoothstep(.50,.86,(n2.a*.45+n3.a*.25+n1.b*.30)+rough*.30+drop*.40-.20)*max(rough,drop);
- float shore=smoothstep(.10,.02,w)*smoothstep(.01,.03,w)*smoothstep(.35,.7,n2.a+.15*sin(T*2.+w*60.));foam=max(foam,shore*.55);
+ float surf=sea*smoothstep(.75,.25,w)*smoothstep(.03,.12,w)*smoothstep(.45,.75,.5+.5*sin(w*16.-T*1.3+n1.b*5.))*smoothstep(.35,.65,n2.a+.2);foam=max(foam,surf*.8);float shore=smoothstep(.10,.02,w)*smoothstep(.01,.03,w)*smoothstep(.35,.7,n2.a+.15*sin(T*2.+w*60.));foam=max(foam,shore*.55);
  float fs=clamp(.55+dot(n2.rg-.5,-sun.xz)*1.6+(n3.b-.5)*.9,0.,1.);vec3 fc=mix(vec3(.32,.42,.50),vec3(.92,.95,.97),fs)*(sunC*.62*max(.25,dot(N,sun))*sh+skyC*.9+glow(P,N));
  c=mix(c,fc,foam);A1=max(A1,foam);
  if(ic>0.){float ck=texture(crackT,g/5.).r;float dp=smoothstep(.05,.7,D+(n1.b-.5)*.3);vec4 t1=texture(tile,g*.21);vec3 ib=mix(vec3(.42,.58,.70),vec3(.07,.20,.32),dp)*(.75+.5*t1.b);ib=mix(ib,vec3(.80,.88,.94),clamp(ck*1.3,0.,1.)*.8);
   vec3 Ni=normalize(vec3(-gr.x,1.,-gr.y)+vec3(t1.r-.5,0.,t1.g-.5)*.10);float f2=.05+.6*pow(1.-max(dot(Ni,E),0.),4.);vec3 R2=reflect(-E,Ni);vec3 cc=ib*(sunC*max(dot(Ni,sun),0.)*sh+skyC*1.1+glow(P,Ni));cc=mix(cc,mix(fogC,skyC,.5)*1.1,f2);cc+=sunC*pow(max(dot(Ni,normalize(sun+E)),0.),90.)*1.8*sh;
   float ws=smoothstep(.55,.80,texture(tile,g*.33+.5).b+.15*texture(tile,g*1.1).b);cc=mix(cc,vec3(.80,.87,.95)*(sunC*max(dot(Ni,sun),0.)*sh+skyC),ws*.75);c=mix(c,cc,ic);A1=mix(A1,1.,ic*.96);}
  float edge=smoothstep(.010,.035,D);c=fin(c/max(A1,.001),P);
- if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,vec3(.80,.94,1.),exp(-abs(m)*16.)*.8);}
+ if(ring.z>0.){float m=length(g-ring.xy)-ring.z;c=mix(c,ringC,exp(-abs(m)*16.)*.8*ring.w);}
  o=vec4(c,1.)*A1*edge;}`;
 const VS_S = `#version 300 es
 in vec2 p;uniform mat4 VP;uniform vec3 at,rx,ry;uniform float foot;out vec2 v;out vec3 P;void main(){v=vec2(p.x,1.-p.y);P=at+rx*(p.x-.5)+ry*(p.y-foot);gl_Position=VP*vec4(P,1.);}`;
@@ -113,7 +114,7 @@ export const LIGHTS = {
   dusk: { sun: [-.86, .22, -.40], sunC: [2.9, 1.25, .62], skyC: [.20, .24, .46], fogC: [.52, .34, .38] },
 };
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
-const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8] };
+const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.9, .17] };
 
 export async function createTerra(canvas, o) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false }); if (!gl) throw new Error('WebGL2 が使えない'); const linear = gl.getExtension('OES_texture_float_linear');
@@ -125,7 +126,7 @@ export async function createTerra(canvas, o) {
   const tile = tex(waterTile(), { wrap: true, w: 256, h: 256 }), crackT = tex(cracks(), { wrap: true }), [grass, rock, earth] = (await Promise.all(['grass', 'rock', 'earth'].map(load))).map((i) => tex(i, { wrap: true })), sp = {};
   await Promise.all(Object.keys(SPR).map(async (k) => { const [a, b] = await Promise.all([load(k + '_spring'), load(k + '_winter')]); if (a) sp[k] = [tex(a, { pre: true }), tex(b || a, { pre: true })]; }));
   const quadB = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quadB); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-  const ext = [15, 13], MX = 320, MY = 240, vb = gl.createBuffer(), ib = gl.createBuffer(), vs = new Float32Array((MX + 1) * (MY + 1) * 2), ix = new Uint32Array(MX * MY * 6);
+  const ext = o.sea ? [26, 26] : [15, 13], MX = 320, MY = 240, vb = gl.createBuffer(), ib = gl.createBuffer(), vs = new Float32Array((MX + 1) * (MY + 1) * 2), ix = new Uint32Array(MX * MY * 6);
   { // 升目の中は細かく、外の山は粗く
     const warp = (t, s, e) => { const c = .14; const a = e / (s + 2 * e); return t < c ? t / c * a : t > 1 - c ? 1 - (1 - t) / c * a : a + (t - c) / (1 - 2 * c) * (1 - 2 * a); };
     for (let j = 0, k = 0; j <= MY; j++) for (let i = 0; i <= MX; i++) { vs[k++] = warp(i / MX, o.w, ext[0]); vs[k++] = warp(j / MY, o.h, ext[1]); } for (let j = 0, k = 0; j < MY; j++) for (let i = 0; i < MX; i++) { const a = j * (MX + 1) + i; ix.set([a, a + 1, a + MX + 1, a + 1, a + MX + 2, a + MX + 1], k); k += 6; }
@@ -133,18 +134,18 @@ export async function createTerra(canvas, o) {
   gl.enableVertexAttribArray(0); const bind = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); };
   const { nx, ny } = o, TA = gl.createTexture(), TB = gl.createTexture(), pa = new Float32Array(nx * ny * 4), pb = new Float32Array(nx * ny * 4), wetness = new Float32Array(nx * ny); let F = null;
   const up = (t, px) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, nx, ny, 0, gl.RGBA, gl.FLOAT, px); for (const q of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, q, gl.LINEAR); for (const q of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, q, gl.CLAMP_TO_EDGE); };
-  const cam = { x: o.w / 2, y: o.h * .52, z: .6, dist: 30, pitch: 40, fov: 27, light: 'dawn' }; let VP, eye, right, upv, fwd;
+  const cam = { x: o.w / 2, y: o.h * .52, z: .6, dist: 30, pitch: 40, fov: 27, light: 'dawn', ...o.cam }; let VP, eye, right, upv, fwd;
   function view() { const a = canvas.width / canvas.height, p = cam.pitch * Math.PI / 180, k = Math.max(1, 1.55 / a); eye = [cam.x, cam.z + Math.sin(p) * cam.dist * k, cam.y + Math.cos(p) * cam.dist * k]; fwd = norm([0, -Math.sin(p), -Math.cos(p)]); right = [1, 0, 0]; upv = cross(right, fwd);
     const f = 1 / Math.tan(cam.fov * Math.PI / 360), n = 1, z = 140, pr = new Float32Array([f / a, 0, 0, 0, 0, f, 0, 0, 0, 0, (z + n) / (n - z), -1, 0, 0, 2 * z * n / (n - z), 0]);
     const vw = new Float32Array([right[0], upv[0], -fwd[0], 0, right[1], upv[1], -fwd[1], 0, right[2], upv[2], -fwd[2], 0, -dot3(right, eye), -dot3(upv, eye), dot3(fwd, eye), 1]); VP = mul(pr, vw); }
   const at = (a, x, y) => { const u = Math.max(0, Math.min(nx - 1.001, x / o.w * nx - .5)), v = Math.max(0, Math.min(ny - 1.001, y / o.h * ny - .5)), i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j, k = j * nx + i; return (a[k] * (1 - f) + a[k + 1] * f) * (1 - g) + (a[k + nx] * (1 - f) + a[k + nx + 1] * f) * g; };
   const top = (x, y) => F ? at(F.H, x, y) + at(F.S, x, y) : 0;
-  function set(f) { F = f; for (let i = 0; i < nx * ny; i++) { wetness[i] = Math.max(f.W[i] > .02 ? 1 : 0, wetness[i] - .004); pa[i * 4] = f.H[i]; pa[i * 4 + 1] = f.S[i]; pa[i * 4 + 2] = f.W[i]; pa[i * 4 + 3] = f.I[i]; pb[i * 4] = f.VX ? f.VX[i] : 0; pb[i * 4 + 1] = f.VY ? f.VY[i] : 0; pb[i * 4 + 2] = f.G ? f.G[i] : 1; pb[i * 4 + 3] = wetness[i]; } up(TA, pa); up(TB, pb); }
+  function set(f) { F = f; for (let i = 0; i < nx * ny; i++) { wetness[i] = Math.max(f.W[i] > .02 ? 1 : 0, wetness[i] - .004, o.sea ? Math.max(0, Math.min(1, 1.3 - (f.H[i] - (o.shore ?? 0)) * 4)) : 0); pa[i * 4] = f.H[i]; pa[i * 4 + 1] = f.S[i]; pa[i * 4 + 2] = f.W[i]; pa[i * 4 + 3] = f.I[i]; pb[i * 4] = f.VX ? f.VX[i] : 0; pb[i * 4 + 1] = f.VY ? f.VY[i] : 0; pb[i * 4 + 2] = f.G ? f.G[i] : 1; pb[i * 4 + 3] = wetness[i]; } up(TA, pa); up(TB, pb); }
   const inSun = (x, y, z, s) => { for (let i = 1; i < 14; i++) { const d = .25 * i; if (top(x + s[0] * d, y + s[2] * d) > z + .35 + s[1] * d) return .15; } return 1; };
   function render(t, { props = [], fires = [], ring, dots = [] } = {}) {
     const dpr = Math.min(devicePixelRatio || 1, 2) * (api.quality || 1), W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } view();
     const L = LIGHTS[cam.light], sun = norm(L.sun), fl = new Float32Array(48); fires.slice().sort((a, b) => b.s - a.s).slice(0, 12).forEach((f, i) => fl.set([f.x, (f.z ?? top(f.x, f.y)) + .4 * f.s, f.y, f.s * (1.7 + .35 * Math.sin(t * 11 + i * 2.1))], i * 4));
-    const cm = { VP, res: [W, H], size: [o.w, o.h], ext, grid: [nx, ny], A: TA, B: TB, tile, crackT, grass, rock, earth, eye, sun, sunC: L.sunC, skyC: L.skyC, fogC: L.fogC, T: t % 600, fire: fl, ring: ring ? [ring.x, ring.y, ring.r, 1] : [0, 0, 0, 0] };
+    const cm = { VP, res: [W, H], size: [o.w, o.h], ext, grid: [nx, ny], A: TA, B: TB, tile, crackT, grass, rock, earth, eye, sun, sunC: L.sunC, skyC: L.skyC, fogC: L.fogC, T: t % 600, fire: fl, ring: ring ? [ring.x, ring.y, ring.r, ring.a ?? 1] : [0, 0, 0, 0], ringC: ring?.hot ? [1, .62, .25] : [.80, .94, 1], sea: o.sea ? 1 : 0 };
     gl.viewport(0, 0, W, H); gl.clearColor(L.fogC[0] * .8, L.fogC[1] * .8, L.fogC[2] * .8, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthMask(true);
     bind(vb); use('ground', { ...cm, water: 0 }); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_INT, 0);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);

@@ -9,25 +9,33 @@ const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
-let noteT = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
+let noteT = 0, lastPointer = null, busy = false, acc = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
 const T = () => TEXT[save.lang];
 
 async function makeScene() {
   if (!q.has('plain')) try { const m = await import('../art/scene.js'); return await m.createScene(cv, LEVELS.map(S.prepare)); } catch (e) { if (q.has('debug')) console.warn('絵なしで表示', e); }
   return (await import('./scene-plain.js')).createScene(cv);
 }
+let loading = 0;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 async function load(i) {
-  L = Math.max(0, Math.min(LEVELS.length - 1, i)); w = S.make(LEVELS[L]); const r0 = w.lv.ring0 || [1.6, 8.5];
-  Object.assign(w.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true }); cleared = idle = hinting = demo = stuck = 0; touched = false; seen = { cells: false, state: '', gate: [], snow: 0, step: 0 };
-  save.last = L; store(); $('clear').hidden = $('shelf').hidden = true; $('btn-hint').hidden = true; words(); await scene.load(L, w); scene.resize();
+  const me = ++loading, first = !w, n = Math.max(0, Math.min(LEVELS.length - 1, i)), change = !first && n !== L; $('clear').hidden = $('shelf').hidden = true; $('btn-hint').hidden = true;
+  if (change && !manual) { cv.style.transition = 'opacity .22s'; cv.style.opacity = 0; await wait(220); if (me !== loading) return; }
+  const v = S.make(LEVELS[n]), r0 = v.lv.ring0 || [1.6, 8.5]; if (!change && !first && lastPointer) r0.splice(0, 2, ...lim(scene.toGround(...lastPointer)));
+  Object.assign(v.ring, { x: r0[0], y: r0[1], tx: r0[0], ty: r0[1], on: true });
+  if (first || change) { busy = true; await scene.load(n, v); if (me !== loading) return; }
+  L = n; w = v; busy = false; cleared = idle = hinting = demo = stuck = acc = 0; touched = false; seen = { cells: false, state: '', gate: [], snow: 0, step: 0 };
+  save.last = L; store(); words(); scene.resize(); cv.style.opacity = 1; ahead(L + 1);
 }
+// 次の庭の絵を先に読んでおく
+const ahead = (n) => { if (n < LEVELS.length) for (const k of ['spring', 'winter', 'data_spring']) new Image().src = `art/levels/${String(n + 1).padStart(2, '0')}_${k}.webp`; };
 function words() {
   const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 function finish() {
   save.done[L] = true; if (w.snow.length && w.snow.every(Boolean)) save.snow[L] = true; store(); play.home(); const t = T(), last = L === LEVELS.length - 1;
-  $('clear-title').textContent = last ? t.all : t.clear; $('clear-snow').textContent = w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''; $('btn-next').hidden = last; $('clear').hidden = false;
+  const all = LEVELS.every((_, i) => save.done[i]); $('clear-title').textContent = last && all ? t.all : t.clear; $('clear-snow').textContent = w.snow.length ? (w.snow.every(Boolean) ? t.snowGot : t.snowMiss) : ''; $('btn-next').textContent = last ? t.shelf : t.next; $('clear').hidden = false;
 }
 function shelf() {
   const box = $('shelf-list'); box.replaceChildren(); const open = Math.max(-1, ...Object.keys(save.done).map(Number)) + 1;
@@ -36,13 +44,13 @@ function shelf() {
 
 // ---- 操作：マウスは輪がそのまま付いてくる。指は、輪が指で隠れないように、触れた所からのずれを保って動かす
 let grab = null;
-const lim = (p) => [Math.max(-.2, Math.min(12.2, p[0])), Math.max(-.2, Math.min(10.2, p[1]))];
+function lim(p) { return [Math.max(-.2, Math.min(12.2, p[0])), Math.max(-.2, Math.min(10.2, p[1]))]; }
 const put = (p) => { [w.ring.tx, w.ring.ty] = lim(p); if (!touched) { touched = true; } idle = 0; };
-cv.addEventListener('pointerdown', (e) => { wake(); if (!w) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') { put(p); return; } cv.setPointerCapture(e.pointerId); const d = [w.ring.tx - p[0], w.ring.ty - p[1]]; grab = Math.hypot(...d) < w.ring.r * 1.25 ? d : [0, -1.5]; put([p[0] + grab[0], p[1] + grab[1]]); });
-cv.addEventListener('pointermove', (e) => { if (!w) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') put(p); else if (grab) put([p[0] + grab[0], p[1] + grab[1]]); });
+cv.addEventListener('pointerdown', (e) => { wake(); if (!w || busy) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') { put(p); return; } cv.setPointerCapture(e.pointerId); const d = [w.ring.tx - p[0], w.ring.ty - p[1]]; grab = Math.hypot(...d) < w.ring.r * 1.25 ? d : [0, -1.5]; put([p[0] + grab[0], p[1] + grab[1]]); });
+cv.addEventListener('pointermove', (e) => { lastPointer = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; if (!w || busy) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') put(p); else if (grab) put([p[0] + grab[0], p[1] + grab[1]]); });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { grab = null; });
 const on = (id, f) => $(id).addEventListener('click', () => { wake(); play.tap(); f(); });
-on('btn-again', () => load(L)); on('btn-replay', () => load(L)); on('btn-next', () => load(L + 1)); on('btn-shelf', shelf); on('btn-close', () => { $('shelf').hidden = true; });
+on('btn-again', () => load(L)); on('btn-replay', () => load(L)); on('btn-next', () => { if (L < LEVELS.length - 1) load(L + 1); else { $('clear').hidden = true; shelf(); } }); on('btn-shelf', shelf); on('btn-close', () => { $('shelf').hidden = true; });
 on('btn-sound', () => { save.sound = !save.sound; store(); words(); }); on('btn-lang', () => { save.lang = save.lang === 'ja' ? 'en' : 'ja'; store(); words(); }); on('btn-hint', () => { hinting = 6; $('btn-hint').hidden = true; });
 addEventListener('resize', () => scene && scene.resize()); addEventListener('keydown', (e) => { if (e.key === 'r') load(L); });
 
@@ -67,9 +75,9 @@ function ghost(t) {
   if (!touched && !w.done && w.lv.demo) { const u = (demo % 3.2) / 3.2, k = Math.min(1, u / .55), e = k * k * (3 - 2 * k), a = w.ring, b = w.lv.demo; return [a.x + (b[0] - a.x) * e, a.y + (b[1] - a.y) * e, u < .85 ? .75 : .75 * (1 - (u - .85) / .15), 'hand']; }
   return null;
 }
-let last = 0, acc = 0;
+let last = 0;
 function frame(t) {
-  requestAnimationFrame(frame); const d = Math.min(.1, (t - last) / 1000); last = t; if (!w || manual) return;
+  requestAnimationFrame(frame); const d = Math.min(.1, (t - last) / 1000); last = t; if (!w || manual || busy) return;
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
   if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers[0].state === 'walk' ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
   else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); if (cleared && w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }

@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>試作：滑って氷を切る</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#1b2733;color:#e9e4d8;font:15px sans-serif;touch-action:none}canvas{position:fixed;inset:0}#m{position:fixed;top:12px;left:16px;z-index:2;pointer-events:none}</style></head><body><canvas id="c"></canvas><div id="m"></div>
+<script type="module">
+// 止まれないスケート。滑った線で輪を閉じると、囲んだ氷が落ち、下の魚がまとめて獲れる。自分の足場も減る
+const cv=document.getElementById('c'),g=cv.getContext('2d'),W0=960,H0=600,CS=6,GW=W0/CS,GH=H0/CS;let W,H,sc,ox,oy;
+function size(){const d=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';g.setTransform(d,0,0,d,0,0);sc=Math.min(W/W0,(H-50)/H0);ox=(W-W0*sc)/2;oy=(H-H0*sc)/2+20}addEventListener('resize',size);size();
+let ice,s,trail,fish,score,time,over,pops,tgt={x:700,y:200},best=0;
+const inPond=(x,y)=>((x-W0/2)/(W0/2-10))**2+((y-H0/2)/(H0/2-10))**2<1;
+function reset(){ice=new Float32Array(GW*GH);s={x:480,y:400,a:0,v:150};trail=[];fish=[];for(let i=0;i<14;i++)addFish();score=0;time=60;over=false;pops=[]}
+function addFish(){let x,y;do{x=Math.random()*W0;y=Math.random()*H0}while(!inPond(x,y));fish.push({x,y,a:Math.random()*7,v:22+Math.random()*18})}
+const cross=(a,b,c,d)=>{const r=(b.x-a.x)*(d.y-c.y)-(b.y-a.y)*(d.x-c.x);if(!r)return 0;const t=((c.x-a.x)*(d.y-c.y)-(c.y-a.y)*(d.x-c.x))/r,u=((c.x-a.x)*(b.y-a.y)-(c.y-a.y)*(b.x-a.x))/r;return t>0&&t<1&&u>0&&u<1};
+const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i].y>y)!=(P[j].y>y)&&x<(P[j].x-P[i].x)*(y-P[i].y)/(P[j].y-P[i].y)+P[i].x)c=!c;return c};
+function step(dt){if(over)return;time-=dt;let d=Math.atan2(tgt.y-s.y,tgt.x-s.x)-s.a;d=Math.atan2(Math.sin(d),Math.cos(d));s.a+=Math.max(-2.7*dt,Math.min(2.7*dt,d*5*dt));s.x+=Math.cos(s.a)*s.v*dt;s.y+=Math.sin(s.a)*s.v*dt;
+ const l=trail.at(-1);if(!l||Math.hypot(l.x-s.x,l.y-s.y)>5){const p={x:s.x,y:s.y};if(l)for(let i=trail.length-3;i>0;i--)if(cross(trail[i-1],trail[i],l,p)){cut(trail.slice(i));trail=[];break}trail.push(p);if(trail.length>210)trail.shift()}
+ for(let i=0;i<ice.length;i++)if(ice[i]>0)ice[i]=Math.max(0,ice[i]-dt);
+ for(const f of fish){f.a+=(Math.random()-.5)*2*dt;const nx=f.x+Math.cos(f.a)*f.v*dt,ny=f.y+Math.sin(f.a)*f.v*dt;if(inPond(nx,ny)){f.x=nx;f.y=ny}else f.a+=2}
+ for(const p of pops)p.t+=dt;if(!inPond(s.x,s.y)||ice[(s.y/CS|0)*GW+(s.x/CS|0)]>0||time<=0){over=true;best=Math.max(best,score)}}
+function cut(P){let n=0;for(let y=0;y<GH;y++)for(let x=0;x<GW;x++)if(inP(P,(x+.5)*CS,(y+.5)*CS))ice[y*GW+x]=11;fish=fish.filter(f=>{if(inP(P,f.x,f.y)){n++;return false}return true});for(let i=0;i<n;i++)addFish();score+=n*n;pops.push({P,n,t:0})}
+function draw(){g.fillStyle='#1b2733';g.fillRect(0,0,W,H);g.save();g.translate(ox,oy);g.scale(sc,sc);g.fillStyle='#cfe3ea';g.beginPath();g.ellipse(W0/2,H0/2,W0/2-10,H0/2-10,0,0,7);g.fill();
+ g.fillStyle='#7ba3b5';for(const f of fish){g.save();g.translate(f.x,f.y);g.rotate(f.a);g.beginPath();g.ellipse(0,0,13,5,0,0,7);g.moveTo(-10,0);g.lineTo(-20,-6);g.lineTo(-20,6);g.fill();g.restore()}
+ for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const v=ice[y*GW+x];if(v>0){g.fillStyle=v<2?'#5d8ba0':'#1d4a63';g.fillRect(x*CS,y*CS,CS+.5,CS+.5)}}
+ g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();trail.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.lineTo(s.x,s.y);g.stroke();
+ for(const p of pops)if(p.t<1.2){g.fillStyle='#ffb84a';g.font='bold 34px sans-serif';g.textAlign='center';const c=p.P[p.P.length>>1];g.fillText(p.n?`${p.n}匹 +${p.n*p.n}`:'0匹',c.x,c.y-p.t*30)}
+ g.save();g.translate(s.x,s.y);g.rotate(s.a);g.fillStyle='#d8442f';g.beginPath();g.ellipse(0,0,12,8,0,0,7);g.fill();g.restore();g.restore();
+ document.getElementById('m').textContent=over?`終わり：${score}点（最高 ${best}）　画面を押すともう一度`:`残り ${Math.ceil(time)}秒　${score}点　指のほうへ滑る。輪を閉じて、魚をまとめて囲む`}
+const mv=e=>{tgt={x:(e.clientX-ox)/sc,y:(e.clientY-oy)/sc}};cv.onpointermove=mv;cv.onpointerdown=e=>{if(over)reset();mv(e)};
+let last=performance.now(),auto=true;function loop(t){const d=Math.min(.05,(t-last)/1000);last=t;if(auto)step(d);draw();requestAnimationFrame(loop)}reset();requestAnimationFrame(loop);
+window.G={get s(){return{x:s.x,y:s.y,a:s.a,score,time,over,fish}},set auto(v){auto=v},set tgt(v){tgt=v},step,reset,draw,ice,get ice2(){return ice}};
+</script></body></html>

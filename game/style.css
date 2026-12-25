@@ -33,7 +33,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* 木札のボタン */
 #btn-hint, .panel .btn { min-height: 50px; min-width: 132px; padding: 4px 26px 8px; font-size: 17px; line-height: 1.2; white-space: nowrap; color: #43291a; text-shadow: 0 1px 0 #ffe3bd80; background: url(art/ui/plank.webp) center / 108% 138% no-repeat; transition: transform .12s ease-out, filter .12s; }
-.panel .btn.main { color: #fff6e8; text-shadow: 0 1px 2px #5a1c10; background-image: url(art/ui/plank_red.webp); }
+.panel .btn.main { color: #fff8ea; text-shadow: 0 1px 2px #4a130a, 0 0 4px #4a130a90; background-image: url(art/ui/plank_red.webp); }
 #btn-hint:hover, .panel .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
 #btn-hint:active, .panel .btn:active { transform: translateY(2px) scale(.97); filter: brightness(.95); }
 #btn-hint { position: fixed; animation: peek .5s cubic-bezier(.2, 1.6, .4, 1); }
@@ -64,7 +64,7 @@ html:not(.wide) #clear::before { left: 50%; margin-left: -84px; top: -34px; }
 .card:hover:not(:disabled) { transform: translateY(-4px) rotate(0deg) scale(1.03); }
 .card.here { box-shadow: 0 0 0 3px var(--rose), 0 5px 11px #3b261560; }
 .card:disabled { filter: sepia(.55) saturate(.55) brightness(1.06) opacity(.50); cursor: default; }
-.card.bud::before { content: ''; position: absolute; right: -4px; bottom: -4px; width: 26px; height: 32px; background: url(art/ui/snowbud.webp) center / contain no-repeat; }
+.card.bud::before { content: ''; position: absolute; right: -4px; bottom: -4px; width: 30px; height: 40px; background: url(art/ui/snowbud.webp) center / contain no-repeat; }
 .card.snow::before { content: ''; position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; background: url(art/ui/snowflower.webp) center / contain no-repeat; }
 
 /* 横長の画面：庭を中央に大きく置き、左の机にメモ、右の机にボタン */
@@ -90,7 +90,7 @@ html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(
 /* 机の花びん：摘んだ雪の花が、庭ごとに1本ずつ立つ */
 #vase { --v: clamp(74px, calc(var(--u, 60px) * 1.75), 130px); position: fixed; width: var(--v); height: var(--v); pointer-events: none; background: url(art/ui/vase.webp) center / contain no-repeat; }
 .wide #vase { right: calc(var(--side) / 2 - var(--v) / 2); top: calc(var(--gap) + var(--b) * 3 + var(--v) * .52); }
-html:not(.wide) #vase { left: 16px; bottom: max(12px, env(safe-area-inset-bottom)); }
+html:not(.wide) #vase { --v: clamp(96px, 30vw, 150px); left: 7%; bottom: max(20px, env(safe-area-inset-bottom)); }
 #vase i { --a: 0deg; --h: 1; position: absolute; left: 50%; bottom: 59%; width: calc(var(--v) * .44); height: calc(var(--v) * .75 * var(--h)); transform: translateX(-50%) rotate(var(--a)); transform-origin: 50% 100%; background: url(art/ui/vflower.webp) center bottom / 100% 100% no-repeat; opacity: 0; }
 #vase i.on { opacity: 1; }
 #vase i.new { animation: stand 1.1s .3s cubic-bezier(.2, 1.7, .4, 1) backwards; }

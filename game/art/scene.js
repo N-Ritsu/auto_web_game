@@ -99,7 +99,7 @@ void main(){
     c=mix(c,mix(c,vec3(.34,.62,.68)*mix(mul,vec3(1.),.2),.55),ff*mv);\
     c+=gliC*min(spec*1.5,1.1)*smoothstep(.02,.12,d);\
     float shore=smoothstep(.09,.02,d)*smoothstep(.0,.02,d)*smoothstep(.35,.62,caus+.12*sin(fl.x*4.-T*2.))*(.30+.35*mv);\
-    vec3 fc=mix(vec3(.50,.71,.79),vec3(.96,.99,1.),smoothstep(.10,.80,flit))*mix(1.,.84,step(1.1,gain.r))*mix(mul,vec3(1.),.28);\
+    vec3 fc=mix(vec3(.36,.60,.70),mix(vec3(.97,.99,1.),gliC,.30),smoothstep(.12,.88,flit+(caus-.5)*.18))*mix(vec3(1.),mul,.30+.35*step(gain.r,1.1))*mix(1.,.80,step(1.1,gain.r));\
     c=mix(c,fc,clamp(max(foam*.95,shore),0.,1.));\
     C.rgb=mix(C.rgb,c*C.a,isW);}
   // ---- 春
@@ -111,7 +111,7 @@ void main(){
   if(wtr&&isW<1.&&st.b>.02){ float dm=st.b*smoothstep(-.12,-.34,zz)*smoothstep(hw+.22,hw+.02,abs(lat))*near*(1.-isW), pd=smoothstep(.62,.68,fbm(gw*2.1+3.)+dm*.12-.10)*smoothstep(.25,.7,dm)*smoothstep(-.34,-.46,zz); // 引いたばかりの川底は濡れて暗く、くぼみに水が残る
     S.rgb*=1.-.34*dm; vec3 pc=S.rgb*.55+mul*vec3(.02,.13,.15)+sky*.30*(.6+.4*ns(gw*6.+T*.3)); S.rgb=mix(S.rgb,pc*S.a,pd*.85); }
   { float ab=1.-.62*smoothstep(-.60,-.92,zz)*land01*step(.02,D.g)*step(0.,g.y);S.rgb*=ab; } // 谷の底は暗く
-  if(film>.01)S.rgb=mix(S.rgb,S.rgb*.55+mul*vec3(.03,.13,.15)+sky*.22*smoothstep(.45,.7,texture(tile,vec2(fl.x*.35-T*1.1,lat*1.3)).a)*S.a,film*.85*(1.-isW));vec4 dryS=S;if(isW>0.&&m.x<1.)WATERON(S)
+  if(film>.01)S.rgb=mix(S.rgb,S.rgb*.55+mul*vec3(.03,.13,.15)+sky*.20*smoothstep(.50,.75,texture(tile,vec2(fl.x*.12-T*.5,lat*.55)).b)*S.a,film*.85*(1.-isW));vec4 dryS=S;if(isW>0.&&m.x<1.)WATERON(S)
   float ch=texture(chill,g/land).r*land01*smoothstep(0.,.08,g.y)*(1.-isW)*smoothstep(.13,.05,zz)*step(-.10,zz);if(ch>.02)S.rgb=mix(S.rgb,vec3(.84,.92,.96)*mix(mul,vec3(1.),.3)*S.a,.46*smoothstep(0.,.30,ch-.12-.70*fbm(g*6.5))*(.55+.45*smoothstep(.35,.6,ns(g*31.)))); // 輪が通ったあとの、溶けかけの霜
   // ---- 冬
   vec4 W=texture(win,v+bend*fast);

@@ -1,7 +1,7 @@
 /* 机の上の箱庭。ボタン・紙・木札は game/art/ui/ の焼いた絵。--u は庭の1マスの大きさ、--front は箱の手前の板の高さ（scene.js が入れる） */
 @font-face { font-family: Klee; src: url(art/fonts/klee-latin.woff2) format('woff2'); unicode-range: U+20-17F, U+2013-2026; font-display: swap; }
 @font-face { font-family: Klee; src: url(art/fonts/klee-japanese.woff2) format('woff2'); unicode-range: U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF; font-display: swap; }
-:root { --ink: #4b3323; --ink-soft: #7d6148; --rose: #b8412f; --b: 62px; --gap: 14px; --side: calc((100vw - 13.1 * var(--u, 60px)) / 2); }
+:root { --ink: #4b3323; --ink-soft: #7d6148; --rose: #b8412f; --b: 76px; --gap: 8px; --side: calc((100vw - 13.1 * var(--u, 60px)) / 2); }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb4aa; color: var(--ink); font: 600 17px/1.6 Klee, 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif; user-select: none; -webkit-user-select: none; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
@@ -11,7 +11,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 
 /* 丸い木のボタン */
 #hud { position: fixed; inset: 0; pointer-events: none; }
-#hud .btn { position: absolute; width: var(--b); height: var(--b); pointer-events: auto; background: url(art/ui/btn_blank.webp) center / 122% no-repeat; transition: transform .12s ease-out, filter .12s; display: grid; place-items: center; }
+#hud .btn { position: absolute; width: var(--b); height: var(--b); pointer-events: auto; background: url(art/ui/btn_blank.webp) center / contain no-repeat; transition: transform .12s ease-out, filter .12s; display: grid; place-items: center; }
 #hud .btn:hover { transform: translateY(-2px) rotate(-2deg); filter: brightness(1.05); }
 #hud .btn:active { transform: translateY(2px) scale(.95); filter: brightness(.94); }
 #hud .ico { display: none; }
@@ -47,31 +47,31 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radi
 #clear::before { content: ''; position: absolute; left: 50%; top: -30px; width: 300px; height: 143px; transform: translateX(-50%); background: url(art/ui/sprig.webp) center / contain no-repeat; }
 #clear p { margin: 0 0 16px; color: var(--ink-soft); min-height: 1.6em; }
 .row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
-#shelf { width: min(640px, 96vw); padding: 30px 40px; }
+#shelf { width: min(640px, 96vw); padding: 32px 52px 34px; }
 #shelf-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; margin: 6px 0 16px; }
-.card { position: relative; aspect-ratio: 6 / 4.6; min-width: 0; border-radius: 6px; background: #cfc3aa center / cover; box-shadow: 0 2px 5px #3b261540, inset 0 0 0 1px #5a3c2540; transition: transform .14s ease-out; font-size: 0; }
-.card::after { content: attr(data-n); position: absolute; left: -7px; top: -7px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: url(art/ui/btn_blank.webp) center / 122%; }
+.card { position: relative; aspect-ratio: 6 / 4.2; min-width: 0; border-radius: 6px; background: #cfc3aa center / cover; box-shadow: 0 2px 5px #3b261540, inset 0 0 0 1px #5a3c2540; transition: transform .14s ease-out; font-size: 0; }
+.card::after { content: attr(data-n); position: absolute; left: -12px; top: -12px; width: 40px; height: 40px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: url(art/ui/btn_blank.webp) center / contain; }
 .card:hover:not(:disabled) { transform: translateY(-3px) rotate(-1deg); }
 .card.here { box-shadow: 0 0 0 4px var(--rose), 0 4px 10px #3b261560; }
 .card:disabled { filter: grayscale(.9) brightness(1.12) opacity(.42); cursor: default; }
 .card.snow::before { content: ''; position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; background: url(art/ui/snowflower.webp) center / contain no-repeat; }
 
 /* 横長の画面：庭を中央に大きく置き、左の机にメモ、右の机にボタン */
-.wide #btn-again { right: calc(var(--side) / 2 - var(--b) / 2); }
-.wide #btn-sound { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b) + 12px); }
-.wide #btn-lang { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b) * 2 + 24px); }
-.wide #btn-shelf { left: calc(var(--side) / 2 - var(--b) / 2); }
-.wide #tip { left: 8px; top: calc(var(--gap) + var(--b) + 46px); width: min(300px, calc(var(--side) - 14px)); padding: 20px 18px 22px 20px; transform: rotate(-1.4deg); }
+.wide #hud #btn-again { right: calc(var(--side) / 2 - var(--b) / 2); }
+.wide #hud #btn-sound { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b)); }
+.wide #hud #btn-lang { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b) * 2); }
+.wide #hud #btn-shelf { left: calc(var(--side) / 2 - var(--b) / 2); }
+.wide #tip { left: 8px; top: calc(var(--gap) + var(--b) + 30px); width: min(300px, calc(var(--side) - 14px)); padding: 20px 18px 22px 20px; transform: rotate(-1.4deg); }
 .wide #btn-hint { left: calc(var(--side) / 2); translate: -50% 0; bottom: 18px; }
 
 /* 縦長の画面：上にボタン、下にメモ */
-html:not(.wide) #btn-sound { right: calc(var(--gap) + var(--b) + 6px); top: var(--gap); }
-html:not(.wide) #btn-lang { right: calc(var(--gap) + var(--b) * 2 + 12px); top: var(--gap); }
-html:not(.wide) #tip { left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); }
-html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: 176px; }
+html:not(.wide) #hud #btn-sound { right: calc(var(--gap) + var(--b)); top: var(--gap); }
+html:not(.wide) #hud #btn-lang { right: calc(var(--gap) + var(--b) * 2); top: var(--gap); }
+html:not(.wide) #tip { left: 50%; top: calc(var(--front, 70%) + 54px); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); }
+html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(safe-area-inset-bottom)); }
 
-@media (max-width: 700px), (max-height: 480px) { :root { --b: 50px; --gap: 8px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
-@media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); } #clear { padding: 52px 24px 22px; } #clear::before { width: 230px; height: 110px; top: -26px; } }
+@media (max-width: 700px), (max-height: 480px) { :root { --b: 60px; --gap: 4px; } #shelf { padding: 26px 26px 30px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
+@media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); padding: 22px 44px 24px; } #clear { padding: 52px 24px 22px; } #clear::before { width: 230px; height: 110px; top: -26px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 /* 庭の小さな絵：着いた庭は春、これからの庭は冬 */

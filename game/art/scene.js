@@ -1,6 +1,7 @@
 // 庭の絵を描く。焼いておいた春と冬の2枚の絵を重ね、輪の中だけ冬を見せる。水はここで描く。
 // 呼び方は src/scene-plain.js と同じ：createScene(canvas, levels) → { load, resize, toGround, toScreen, render }
 // 座標は地面の座標（左上が 0,0、右へ x、手前へ y）。画面の縦 = y*.8 - 高さ*.6
+import { shown } from '../src/sim.js';
 const YS = .8, ZS = .6, WATER = -.17, BED = -.5;
 const PAD = { side: .9, top: 2.2, bottom: 1.5 }; // 焼いた絵の余白（1マス = 1）
 const ART = new URL('./', import.meta.url).href;
@@ -28,7 +29,7 @@ precision highp float;in vec2 v;out vec4 o;uniform vec2 res,bgs;uniform sampler2
 void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);o=vec4(texture(bg,(p-res*.5)/(k*bgs)+.5).rgb,1);}`;
 const FS_SCENE = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;
-uniform sampler2D spr,win,data,flow,wet,chill;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;
+uniform sampler2D spr,win,data,flow,wet,stat,chill;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;
 ${NOISE}${RING}
 void main(){
   vec2 s=world.xy+v*world.zw, g=vec2(s.x,s.y/.8);
@@ -42,12 +43,13 @@ void main(){
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
   vec4 fl=texture(flow,gw/land);vec2 jig=(vec2(ns(g*3.),ns(g*3.+9.))-.5)*.34;
-  vec3 wt=texture(wet,(gw+jig)/land).rgb;float fast=smoothstep(.35,.65,texture(wet,gw/land).b);
-  float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=level-zz;
+  vec3 wt=texture(wet,(gw+jig)/land).rgb;vec2 st=texture(stat,gw/land).rg;float fast=smoothstep(.35,.65,st.g), hw=st.r*3., lat=fl.y*hw;
+  float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=min(level-zz,(wt.b*3.+.07-abs(lat)+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
+ 
   float near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y), isW=smoothstep(.0,.035,depth)*near;
   float n=.5,b=.5,gli=0.,str=0.,mv=smoothstep(.05,.45,wt.g);vec2 bend=vec2(0);
   if(isW>0.){
-    float lat=fl.y*texture(wet,gw/land).a*2.55, sp=mix(.75,2.5,fast), x=fl.x-T*sp;
+    float sp=mix(.75,2.5,fast), x=fl.x-T*sp;
     vec2 q0=gw*vec2(1.6,2.2)+vec2(T*.04,-T*.03);
     n=mix(fbm(q0),fbm(vec2(x*1.25,lat*3.1+.35*sin(fl.x*1.1))),mv);
     b=mix(ns(q0*4.),ns(vec2(x*2.3,lat*8.+n*2.)),mv);
@@ -79,7 +81,7 @@ void main(){
     vec3 dry=mix(vec3(dot(dryS.rgb,vec3(.33))),vec3(.80,.87,.95),.48+.42*smoothstep(.42,.62,fbm(g*4.)));
     W.rgb=mix(W.rgb,dry*W.a,riv*(1.-smoothstep(.2,.6,wt.r)));
   }
-  W.rgb=min(W.rgb*vec3(1.10,1.13,1.17),W.a*1.);W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
+  W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;
   vec4 c=mix(S,W,m.x);
   // ---- 輪の縁
@@ -143,7 +145,8 @@ function flowMap(w) {
     const c = w.cells[bk], ca = Math.cos(c.a), sa = Math.sin(c.a), dx = x - c.x, dy = y - c.y, o = (j * W + i) * 4; id[j * W + i] = bk;
     a[o] = base[river.get(bk)] + c.s + dx * ca + dy * sa; a[o + 1] = (dy * ca - dx * sa) / (c.r.width / 2); a[o + 2] = ca; a[o + 3] = sa;
   }
-  return { a, id, W, H, px: new Uint8Array(W * H * 4) };
+  const st = new Uint8Array(W * H * 4); id.forEach((k, i) => { st[i * 4] = w.cells[k].r.width / 2 * 85; st[i * 4 + 1] = w.cells[k].r.fast ? 255 : 0; st[i * 4 + 3] = 255; });
+  return { a, id, W, H, st, px: new Uint8Array(W * H * 4) };
 }
 const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return [Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t), t]; };
 const along = (pl, s) => { for (let i = 1; i < pl.length; i++) { const dx = pl[i][0] - pl[i - 1][0], dy = pl[i][1] - pl[i - 1][1], L = Math.hypot(dx, dy); if (s <= L || i === pl.length - 1) { const t = Math.max(0, Math.min(1, s / L)); return [pl[i - 1][0] + dx * t, pl[i - 1][1] + dy * t, Math.atan2(dy, dx)]; } s -= L; } };
@@ -170,7 +173,7 @@ export async function createScene(canvas, levels) {
     if (plain) { plain.on = false; plain.cv.style.display = 'none'; }
     if (lt) for (const k in lt) gl.deleteTexture(lt[k]);
     lv = w.lv; world = [-PAD.side, -PAD.top, lv.w + PAD.side * 2, lv.h * YS + PAD.top + PAD.bottom]; land = [lv.w, lv.h];
-    lt = { spr: tex(im[0]), win: tex(im[1]), data: tex(im[2], { pre: false, mip: false }), flow: gl.createTexture() }; flow = flowMap(w); upload(lt.flow, flow.W, flow.H, flow.a, true); chill.fill(0); look = {};
+    lt = { spr: tex(im[0]), win: tex(im[1]), data: tex(im[2], { pre: false, mip: false }), flow: gl.createTexture(), stat: gl.createTexture() }; flow = flowMap(w); upload(lt.flow, flow.W, flow.H, flow.a, true); upload(lt.stat, flow.W, flow.H, flow.st); chill.fill(0); look = {};
     glow = (lv.gates || []).flatMap((q, gi) => { const h = lv.wheels[q.wheel], a = along(lv.river[h.river].pts, h.s), L = Math.hypot(q.at[0] - a[0], q.at[1] - a[1]), k = Math.floor(L / .42), o = []; for (let j = 2; j < k; j++) { const p = [a[0] + (q.at[0] - a[0]) * j / k, a[1] + (q.at[1] - a[1]) * j / k]; if ([...lv.river, ...(lv.gaps || [])].every((r) => r.pts.slice(1).every((e, m) => segD(p, r.pts[m], e)[0] > r.width / 2 + .06))) o.push({ p, g: gi, u: j / k }); } return o; });
   }
   function resize() {
@@ -192,12 +195,12 @@ export async function createScene(canvas, levels) {
     const S = view.scale, R = w.ring, dt = last === null ? .016 : Math.min(.05, Math.max(0, t - last)); last = t;
     const mv = Math.hypot(R.tx - R.x, R.ty - R.y); grow += ((mv > .08 ? .5 : 1) - grow) * Math.min(1, dt * (mv > .08 ? 8 : 1.8));
     // 水の量・流れを地面の絵に写す
-    const { id, px, W, H } = flow, C = w.cells; for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = c.r.fast ? 255 : 0; px[o + 3] = c.r.width * 50; } upload(wetT, W, H, px);
+    const { id, px, W, H } = flow, C = w.cells; for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = shown(c) * 85; px[o + 3] = 255; } upload(wetT, W, H, px);
     for (let j = 0, i = 0; j < CH; j++) for (let k = 0; k < CW; k++, i++) { const d = Math.hypot((k + .5) / CW * 12 - R.x, (j + .5) / CH * 10 - R.y) - R.r; chill[i] = d < 0 ? 1 : Math.max(0, chill[i] - dt * .9); chPx[i * 4] = chill[i] * 255; chPx[i * 4 + 3] = 255; } upload(chT, CW, CH, chPx);
     const res = [view.w, view.h], cm = { res, ring: [R.x, R.y, R.r, 0], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy] };
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.62, .60, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (bgT) { use('bg', { box: [0, 0, ...res], res, bg: bgT, bgs: [bgi.width, bgi.height] }); quad(); }
-    const br = lv.bridges || []; use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, flow: lt.flow, wet: wetT, chill: chT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();
+    const br = lv.bridges || []; use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();
     const dot = (x, y, z, r, col, kind = [.0, 0], sq = 1) => { const [a, b] = toScreen(x, y, z), q = r * S; use('pt', { res, box: [a - q, b - q * sq, q * 2, q * 2 * sq], col, kind }); quad(); };
     const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1 } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const [cx, cy] = toScreen(x, y, z + k.cz), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, cy + h / 2 - h * sy, ww * sx, h * sy], a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw }); quad(); };
     const shade = (x, y, rx, ry, al) => { const [a, b] = toScreen(x, y, 0); use('sp', { ...cm, box: [a - rx * S, b - ry * S, rx * 2 * S, ry * 2 * S], at: [x, y, 0], alpha: al, shadow: 1, mixw: -1, sheet: [0, 1, 1, 1], sink: 2, a: frost, b: frost }); quad(); };
@@ -219,6 +222,7 @@ export async function createScene(canvas, levels) {
       const dn = Math.atan2(Math.sin(Math.PI / 2 - m.a), Math.cos(Math.PI / 2 - m.a)), face = m.a + dn * (o.state === 'wait' ? .75 : Math.abs(dn) < 1.9 ? .42 : 0), // 顔が見えるように、少し手前を向かせる
         fr = (Math.PI / 2 - face) / (Math.PI / 4), at = o.p;
       list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) shade(at[0] + .10 + hop * .5, at[1] + .02 + (m.z < 0 ? -m.z * .75 : -m.z * .75), .33 * (1 - hop), .22 * (1 - hop), .9 * al); put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.18 * (2 - sq), sy: 1.18 * sq, sink: swim ? .62 : 2 });
+        if (w.snow.some(Boolean) && !swim) put('flower', at[0] + .02, at[1] + .01, m.z + hop + .56 * sq, 1, { alpha: al, sx: .62, sy: .62, mixw: 1 });
         if (swim) for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; dot(at[0], at[1] + .05, WATER, .2 + u * .5, [1 - u, 1 - u, 1 - u, .5 * (1 - u)], [0, .12], YS); }
         if (o.state === 'home' && m.gone < 1.6) for (let k = 0; k < 9; k++) { const u = m.gone / 1.6, a = k * .698; dot(at[0] + Math.cos(a) * u * .9, at[1] - .1, .3 + Math.sin(a) * u * .8 + u * .5, .06 * (1 - u) + .01, [1 - u, .8 * (1 - u), .35 * (1 - u), 0]); } } }); });
     list.sort((a, b) => a.y - b.y).forEach((q) => q.f());

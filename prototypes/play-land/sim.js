@@ -1,0 +1,57 @@
+// 案A「冬を持って歩く」：地面の高さ G、雪 S、氷 I、水 W を升目で計算する。決まった川の道は無い
+export const GW = 44, GH = 28, N = GW * GH, SEA = -1;
+export const at = (x, y) => Math.max(0, Math.min(GH - 1, y | 0)) * GW + Math.max(0, Math.min(GW - 1, x | 0));
+export const R = { snow: .6, snowCap: 1.25, melt: .16, iceMelt: .2, summer: 3, freeze: 5, step: .8, grav: 9, r: 3.1 };
+export function make(map) {
+  const w = { G: map.G.slice(), S: new Float32Array(N), I: new Float32Array(N), W: new Float32Array(N), fx: new Float32Array(N), fy: new Float32Array(N), t: 0, map, springs: map.springs, ring: { x: 10, y: 20, on: 0, r: R.r },
+    me: { x: map.start[0], y: map.start[1], vx: 0, vy: 0, h: 0, safe: [...map.start], wet: 0 }, cap: R.snowCap, things: map.things.map((t) => ({ ...t, vx: 0, vy: 0, h: 0 })), lamps: map.lamps.map((l) => ({ x: l[0], y: l[1], got: false })), won: false, falls: 0 };
+  for (let i = 0; i < 2400; i++) water(w, 1 / 30); w.t = 0; settle(w); return w;
+}
+export const solid = (w, i) => w.G[i] + w.S[i] + w.I[i];
+function season(w, dt) {
+  const { ring: g, S, I, W, G } = w; const mode = g.on;
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) {
+    const i = y * GW + x; if (G[i] <= SEA) { S[i] = 0; I[i] = 0; W[i] = 0; continue; } const d = Math.hypot(x + .5 - g.x, y + .5 - g.y) / g.r, inn = mode && d < 1;
+    if (inn && mode === 1) { // 冬：水は凍って積み重なり、地面には雪が積もる。長く置くほど高い
+      const f = Math.min(W[i], R.freeze * dt); W[i] -= f; I[i] += f; const cap = w.cap * (1 - d * d * .75); if (W[i] < .05) { // 崖のふちの雪は、下へ落ちて積もる
+        let j = i, lo = G[i] - .9; for (const k of [i + GW, i - GW, i + 1, i - 1]) if (k >= 0 && k < N && G[k] > SEA && G[k] < lo) { lo = G[k]; j = k; }
+        if (S[j] < (j === i ? cap : w.cap)) S[j] = Math.min(j === i ? cap : w.cap, S[j] + R.snow * dt); }
+    } else { const k = inn ? R.summer : 1, s = Math.min(S[i], (inn ? k : R.melt) * dt), c = Math.min(I[i], (inn ? k : R.iceMelt) * dt); S[i] -= s; I[i] -= c; W[i] += s * .7 + c; }
+  }
+}
+export function water(w, dt) {
+  const { W, fx, fy, G } = w; for (const s of w.springs) W[at(s[0], s[1])] += s[2] * dt;
+  const lv = (i) => G[i] <= SEA ? SEA : solid(w, i) + W[i], damp = Math.max(0, 1 - 1.1 * dt);
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x, a = lv(i); if (x < GW - 1) { const j = i + 1, b = lv(j); fx[i] = pipe(w, i, j, a, b, fx[i], dt, damp); } if (y < GH - 1) { const j = i + GW, b = lv(j); fy[i] = pipe(w, i, j, a, b, fy[i], dt, damp); } }
+  // 出ていく量が、ある水より多くならないようにする
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; let o = Math.max(0, fx[i]) + Math.max(0, fy[i]) + (x ? Math.max(0, -fx[i - 1]) : 0) + (y ? Math.max(0, -fy[i - GW]) : 0); o *= dt; if (o > W[i] && o > 0) { const k = W[i] / o; if (fx[i] > 0) fx[i] *= k; if (fy[i] > 0) fy[i] *= k; if (x && fx[i - 1] < 0) fx[i - 1] *= k; if (y && fy[i - GW] < 0) fy[i - GW] *= k; } }
+  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; W[i] += dt * ((x ? fx[i - 1] : 0) - fx[i] + (y ? fy[i - GW] : 0) - fy[i]); if (W[i] < 0) W[i] = 0; if (W[i] < .004 && w.t > 0) W[i] *= .97; }
+}
+function pipe(w, i, j, a, b, f, dt, damp) { f = f * damp + (a - b) * R.grav * dt; if (f > 0 && (solid(w, j) >= a && w.G[j] > SEA)) f = 0; if (f < 0 && (solid(w, i) >= b)) f = 0; return Math.max(-7, Math.min(7, f)); }
+// 立てる高さ：深い水では浮く。上に載っている箱も足場になる
+export function stand(w, x, y, skip) {
+  const i = at(x, y); if (w.G[i] <= SEA) return SEA; let h = solid(w, i); if (w.W[i] > .55) h += w.W[i] - .5;
+  for (const t of w.things) if (t !== skip && Math.abs(t.x - x) < .62 && Math.abs(t.y - y) < .62) h = Math.max(h, t.h + t.size); return h;
+}
+const flow = (w, x, y) => { const i = at(x, y), d = Math.max(.3, w.W[i]); return [((w.fx[i] || 0) + (w.fx[i - 1] || 0)) / 2 / d, ((w.fy[i] || 0) + (w.fy[i - GW] || 0)) / 2 / d]; };
+const settle = (w) => { w.me.h = stand(w, w.me.x, w.me.y); for (const t of w.things) t.h = base(w, t); };
+const base = (w, t) => { const i = at(t.x, t.y); return solid(w, i) + (w.W[i] > .3 && t.float ? w.W[i] - .25 : 0); };
+export function step(w, dt, dir) {
+  w.t += dt; season(w, dt); water(w, dt / 2); water(w, dt / 2); const m = w.me, i = at(m.x, m.y), ice = w.I[i] > .05 && w.S[i] < .15, deep = w.W[i] > .55;
+  const sp = deep ? 2.1 : w.S[i] > .3 ? 3.2 : 4.2, L = Math.hypot(...dir) || 1, k = Math.min(1, dt * (ice ? 1.6 : deep ? 3 : 14)); m.vx += (dir[0] / L * sp - m.vx) * k; m.vy += (dir[1] / L * sp - m.vy) * k;
+  const [fx, fy] = w.W[i] > .3 ? flow(w, m.x, m.y) : [0, 0], fk = deep ? .8 : .35; move(w, m, (m.vx + fx * fk) * dt, (m.vy + fy * fk) * dt);
+  const h = stand(w, m.x, m.y); m.h += Math.max(-9 * dt, Math.min(6 * dt, h - m.h));
+  if (w.G[at(m.x, m.y)] <= SEA) { w.falls++; m.x = m.safe[0]; m.y = m.safe[1]; m.vx = m.vy = 0; m.h = stand(w, m.x, m.y); } else if (w.W[at(m.x, m.y)] < .1 && w.S[at(m.x, m.y)] < .1) m.safe = [m.x, m.y];
+  for (const t of w.things) { const j = at(t.x, t.y), sl = w.I[j] > .05 && w.S[j] < .2, f = t.float && w.W[j] > .3; if (f) { const q = flow(w, t.x, t.y); t.vx += (q[0] * .9 - t.vx) * Math.min(1, dt * 3); t.vy += (q[1] * .9 - t.vy) * Math.min(1, dt * 3); } else { const u = Math.max(0, 1 - dt * (sl ? .35 : 9)); t.vx *= u; t.vy *= u; } slide(w, t, t.vx * dt, t.vy * dt); const b = base(w, t); t.h += Math.max(-9 * dt, Math.min(5 * dt, b - t.h)); if (w.G[at(t.x, t.y)] <= SEA) { t.x = t.x0 ??= t.x; } }
+  for (const l of w.lamps) if (!l.got && Math.hypot(l.x - m.x, l.y - m.y) < .9 && Math.abs(stand(w, l.x, l.y) - m.h) < 1) { l.got = true; w.ring.r += .4; w.cap += .45; }
+  if (Math.hypot(w.map.goal[0] - m.x, w.map.goal[1] - m.y) < 1.1) w.won = true;
+}
+function move(w, m, dx, dy) {
+  for (const [ax, ay] of [[dx, 0], [0, dy]]) { if (!ax && !ay) continue; const nx = m.x + ax + Math.sign(ax) * .25, ny = m.y + ay + Math.sign(ay) * .25; if (nx < .3 || ny < .3 || nx > GW - .3 || ny > GH - .3) continue;
+    const t = w.things.find((t) => Math.abs(t.x - nx) < .62 && Math.abs(t.y - ny) < .62 && t.h + t.size - m.h > .12 && t.h < m.h + .6);
+    const free = t && canSlide(w, t, Math.sign(ax) * .1, Math.sign(ay) * .1);
+    if (t && (free || t.h + t.size - m.h > R.step)) { const j = at(t.x, t.y), easy = (w.I[j] > .05 && w.S[j] < .2) || (t.float && w.W[j] > .3); if (t.heavy && !easy) continue; const v = easy ? 3.4 : 2; t.vx = Math.sign(ax) * v || t.vx * .5; t.vy = Math.sign(ay) * v || t.vy * .5; continue; }
+    if (stand(w, nx, ny) - m.h <= R.step) { m.x += ax; m.y += ay; } else if (ax) m.vx = 0; else m.vy = 0; }
+}
+function canSlide(w, t, ax, ay) { const nx = t.x + ax + Math.sign(ax) * .5, ny = t.y + ay + Math.sign(ay) * .5, i = at(nx, ny); if (w.G[i] <= SEA) return false; const j = at(t.x, t.y); if (t.heavy && !((w.I[j] > .05 && w.S[j] < .2))) return false; return solid(w, i) + (t.float && w.W[i] > .3 ? w.W[i] - .25 : 0) - t.h <= .3; }
+function slide(w, t, dx, dy) { for (const [ax, ay] of [[dx, 0], [0, dy]]) { if (Math.abs(ax) + Math.abs(ay) < 1e-5) continue; const nx = t.x + ax + Math.sign(ax) * .5, ny = t.y + ay + Math.sign(ay) * .5, i = at(nx, ny); if (w.G[i] <= SEA) { t.vx = t.vy = 0; continue; } const top = solid(w, i) + (t.float && w.W[i] > .3 ? w.W[i] - .25 : 0); if (top - t.h <= .3 && !w.things.some((o) => o !== t && Math.abs(o.x - nx) < .6 && Math.abs(o.y - ny) < .6 && Math.abs(o.h - t.h) < .8)) { t.x += ax; t.y += ay; } else if (ax) t.vx = 0; else t.vy = 0; } }

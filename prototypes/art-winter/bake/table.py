@@ -106,5 +106,7 @@ def run(ppu,spp,mood,tall=False):
         for i in range(60): leaf(V,F,c0+R@Vector((cx+q.gauss(0,.8),cy+q.gauss(0,.8),q.uniform(-2,0))),(d+Vector((q.uniform(-.5,.5),)*3)).normalized(),.30,q)
     o=mesh('shade',V,F,blk);o.visible_camera=False;o.visible_diffuse=False;o.visible_glossy=False
     cam((0,0,0),*((TW,TH) if tall else (W,Hh)),pitch=PITCH);s=bpy.context.scene;s.render.film_transparent=False;shoot('table',*((TW,TH) if tall else (W,Hh)),ppu,spp)
+    # 箱庭を前に出すため、机はすこしぼかして保存する
+    from PIL import Image,ImageFilter;Image.open(os.path.join(OUT,'table.webp')).convert('RGB').filter(ImageFilter.GaussianBlur(1.5 if tall else 1.9)).save(os.path.join(OUT,'table.webp'),quality=88,method=6)
     import shutil;shutil.move(os.path.join(OUT,'table.webp'),os.path.join(OUT,'..','..','..','game','art','table_'+mood+('_tall' if tall else '')+'.webp'))
 run(float(sys.argv[1]),int(sys.argv[2]),sys.argv[3],len(sys.argv)>4)

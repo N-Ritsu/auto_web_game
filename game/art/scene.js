@@ -33,7 +33,7 @@ const VS = `#version 300 es
 in vec2 p;uniform vec4 box;uniform vec2 res;out vec2 v;void main(){v=p;vec2 q=box.xy+p*box.zw;gl_Position=vec4(q.x/res.x*2.-1.,1.-q.y/res.y*2.,0,1);}`;
 const FS_BG = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;uniform vec2 res,bgs;uniform sampler2D bg;uniform float al;
-void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);vec2 u=(p-res*.5)/(k*bgs)+.5,e=vec2(2.2)/bgs;vec3 c=(texture(bg,u+e*vec2(.9,.4),.6).rgb+texture(bg,u+e*vec2(-.4,.9),.6).rgb+texture(bg,u+e*vec2(-.9,-.4),.6).rgb+texture(bg,u+e*vec2(.4,-.9),.6).rgb)*.25;
+void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);vec3 c=texture(bg,(p-res*.5)/(k*bgs)+.5).rgb;
 vec2 q=(v-.5)*vec2(1.,.92);c*=1.-.34*smoothstep(.30,.80,length(q)*1.12);o=vec4(c,1)*al;}`;
 const FS_SCENE = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;

@@ -59,6 +59,9 @@ void main(){
   float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=min(level-zz,(edge+.07+(ns(g*5.)-.5)*.16)*.9); // 水の幅は、当たり判定（sim.js の shown）に合わせる
  
   float near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y), isW=smoothstep(.0,.035,depth)*near;
+  if(wt.a>.04&&isW>0.){ // 先頭の縁は、泡のすき間から川底がのぞく
+    float dn=texture(wet,(gw+jig+fl.zw*.34)/land).r,cr=wt.a*(1.-smoothstep(.05,.85,dn));
+    isW*=1.-cr*smoothstep(.60,.36,ns(vec2(lat*13.,fl.x*9.-T*7.))*.6+ns(vec2(lat*29.+3.,fl.x*21.-T*9.))*.4+dn*.45);}
   float n=.5,b=.5,gli=0.,str=0.,mv=max(smoothstep(.05,.45,wt.g),wt.a);vec2 bend=vec2(0);
   if(isW>0.){
     float sp=mix(.75,2.5,fast), x=fl.x-T*sp;
@@ -239,7 +242,7 @@ export async function createScene(canvas, levels) {
     const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1, tint } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const [cx, cy] = toScreen(x, y, z + k.cz), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, cy + h / 2 - h * sy, ww * sx, h * sy], a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw, ...(tint && { mul: cm.mul.map((v, j) => v * tint[j]) }) }); quad(); };
     const shade = (x, y, rx, ry, al) => { const [a, b] = toScreen(x, y, 0); use('sp', { ...cm, box: [a - rx * S, b - ry * S, rx * 2 * S, ry * 2 * S], at: [x, y, 0], alpha: al, shadow: 1, mixw: -1, sheet: [0, 1, 1, 1], sink: 2, a: frost, b: frost }); quad(); };
     // 流れこむ水の先頭に、しぶき
-    C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen) return; for (let j = 0; j < 6; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .3, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .3, WATER + .05 + (1.3 + (j % 3) * .7) * u * (1 - u), .055 * (1 - u) + .012, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
+    C.forEach((c, i) => { const k = rise[i].k; if (k < .35 || c.frozen) return; for (let j = 0; j < 6; j++) { const u = (t * 2.6 + i * .37 + j / 3) % 1, a = (i * 2.4 + j * 2.1 + Math.floor(t * 2.6 + i * .37 + j / 3) * 1.7), r = c.r.width * .36 * Math.sin(a * 5); dot(c.x - Math.sin(c.a) * r + Math.cos(c.a) * u * .55, c.y + Math.cos(c.a) * r + Math.sin(c.a) * u * .55, WATER + .05 + (1.3 + (j % 3) * .7) * u * (1 - u), .055 * (1 - u) + .012, [k * (1 - u), k * (1 - u), k * (1 - u), k * (1 - u)], [.3, 0]); } });
     // 水車から門まで灯る石
     for (const q of glow) { const h = w.wheels[lv.gates[q.g].wheel].spin, on = h * (.65 + .35 * Math.sin(t * 6 - q.u * 14)); if (on > .02) { dot(q.p[0], q.p[1], .06, .22, [on * .55, on * .36, on * .10, 0]); dot(q.p[0], q.p[1], .07, .075, [on, on * .85, on * .45, on], [.3, 0], .8); } }
     // 乗りもの・仕掛け・旅人を、奥から順に

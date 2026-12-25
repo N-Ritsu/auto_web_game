@@ -37,7 +37,7 @@ void main(){vec2 p=v*res;float k=max(res.x/bgs.x,res.y/bgs.y);vec2 u=(p-res*.5)/
 vec2 q=(v-.5)*vec2(1.,.92);c*=1.-.34*smoothstep(.30,.80,length(q)*1.12);o=vec4(c,1)*al;}`;
 const FS_SCENE = `#version 300 es
 precision highp float;in vec2 v;out vec4 o;
-uniform sampler2D spr,win,dawnT,data,flow,wet,stat,chill,tile;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;uniform vec3 mul,sky,gliC,rimC,gain;
+uniform sampler2D spr,win,dawnT,data,flow,wet,stat,chill,tile,crackT;uniform vec4 world,bridge[4];uniform vec2 land,wither;uniform float T;uniform vec3 mul,sky,gliC,rimC,gain;
 ${NOISE}${RING}
 void main(){
   vec2 s=world.xy+v*world.zw, g=vec2(s.x,s.y/.8);
@@ -46,7 +46,8 @@ void main(){
   float land01=step(0.,g.x)*step(g.x,land.x)*step(-.7,g.y)*step(g.y,land.y);
   // 橋は、輪が少しでも触れると全体が枯れる
   if(D.r>.35){float k=wither.x;if(wither.y>-.5){vec2 q=vec2(s.x,gy);k=distance(q,bridge[0].xy)+distance(q,bridge[0].zw)<distance(q,bridge[1].xy)+distance(q,bridge[1].zw)?wither.x:wither.y;}
-    float n=fbm(g*7.);m.x=smoothstep(n-.12,n+.12,k*1.3-.15);m.y=0.;}
+    float n=fbm(g*7.),in0=m.x;m.x=smoothstep(n-.12,n+.12,k*1.3-.15);m.y=0.;
+    if(m.x>0.&&in0<1.){float e=0.;for(int i=0;i<8;i++){float a=float(i)*.785;e+=step(.35,texture(data,v+vec2(cos(a),sin(a))*(.055+.03*float(i%2))/world.zw).r);}m.x*=max(in0,smoothstep(.45+.35*n,1.05,e*.125));}} // 輪の外では、枯れた橋の縁を草になじませる
   // ---- 水の様子（春と冬で共通）
   float WL=${WATER.toFixed(2)};
   vec2 gw=vec2(s.x,(s.y+${ZS}*WL)/.8);
@@ -120,6 +121,12 @@ void main(){
   else if(riv>0.){ // 水が来ていない所には氷がなく、雪をかぶった川底が見える
     vec3 dry=mix(vec3(dot(dryS.rgb,vec3(.33))),vec3(.80,.87,.95)*mul,.48+.42*smoothstep(.42,.62,fbm(g*4.)));
     W.rgb=mix(W.rgb,dry*W.a,riv*(1.-smoothstep(.2,.6,wt.r)));
+    float ice=riv*smoothstep(.55,.9,wt.r)*smoothstep(.0,.10,edge); // 氷：真ん中ほど青く深い。ひび、白い気泡、輪と一緒に動く照り
+    if(ice>.0){vec4 i1=texture(tile,gw*.115+.3),i2=texture(tile,gw*.27+(i1.rg-.5)*.10+.7);float deep=smoothstep(.05,.95,edge+(i1.b-.5)*.5);
+      vec3 ic=mix(vec3(.74,.86,.94),mix(vec3(.36,.60,.76),vec3(.19,.43,.62),smoothstep(.40,.72,i1.b)),deep*.86);
+      float ck=texture(crackT,gw/5.).r+.35*texture(crackT,gw/5.+vec2(.012,.018)).r;ic=mix(ic,vec3(.93,.98,1.),clamp(ck*1.5,0.,1.)*.85);
+      float gl=dot(gw-ring.xy,vec2(.80,.60))+(i1.b-.5)*.35;ic+=vec3(.95,.98,1.)*(.20*smoothstep(.22,.0,abs(gl+.35))+.12*smoothstep(.07,.0,abs(gl-.05)))*(.45+.55*deep);
+      float sh=clamp(dot(W.rgb,vec3(.33))/.76,.45,1.);W.rgb=mix(W.rgb,min(ic*sh,1.)*mix(mul,vec3(1.),.25)*W.a,ice*.88);}
   }
   float rvd=wtr?max(riv,smoothstep(1.02,.90,abs(fl.y))*smoothstep(.02,-.05,zz)*land01):0.;
   if(m.x>0.&&rvd>0.){ // 凍る川と急流の境は、氷の堰になる（盛り上がった氷の壁）
@@ -130,7 +137,7 @@ void main(){
   W.rgb=min(W.rgb*mix(vec3(1.10,1.13,1.17),vec3(.86,1.02,1.12),riv*smoothstep(.2,.6,wt.r)),W.a);if(m.x>0.)W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;
   vec4 c=mix(S,W,m.x);
-  c.rgb=min(c.rgb*mix(gain,vec3(gain.r>1.02&&gain.r<1.15?1.24:.98),m.x),c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
+  c.rgb=min(c.rgb*mix(gain,vec3(gain.r>1.02&&gain.r<1.15?1.12:.98),m.x),c.a*1.05);c.rgb=mix(c.rgb,c.rgb*c.rgb*(3.-2.*c.rgb),.10*step(1.1,gain.r));
   // ---- 輪の縁
   float ongr=land01*step(0.,g.y)*(1.-.6*step(.35,D.r));
   c.rgb=mix(c.rgb,vec3(.92,.98,1.)*mix(mul,vec3(1.),.45)*c.a,m.y*.92*ongr);
@@ -151,7 +158,7 @@ uniform sampler2D a,b,data;uniform vec4 world,box,sheet;uniform vec3 at;uniform 
 ${NOISE}${RING}
 void main(){
   vec2 s=(box.xy+v*box.zw-org)/scale, uv=(s-world.xy)/world.zw;
-  vec3 m=season(shadow>.5?vec2(s.x,s.y/.8):vec2(s.x,at.y)); float w=mixw<0.?m.x:mixw;
+  vec3 m=season(shadow>.5||mixw<-1.5?vec2(s.x,s.y/.8):vec2(s.x,at.y)); float w=mixw<0.?m.x:mixw;
   vec3 D=texture(data,uv).rgb; float wy=D.g*13.-.5,wz=D.b*4.-1.;
   float hide=smoothstep(.12,.25,wy-at.y)*smoothstep(.14,.24,wz-max(at.z,0.));
   if(shadow>.5){float d=length((v-.5)*2.);o=vec4(0,0,0,smoothstep(1.,.1,d)*.45*alpha*(1.-hide));return;}
@@ -185,6 +192,14 @@ function frostStrip() {
   return c;
 }
 
+// 氷のひび（縦横につながる）。割れ目の中心から、細く枝分かれしながら伸びる
+function cracks() {
+  const N = 1024, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.lineCap = g.lineJoin = 'round'; let s = 41; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const go = (x, y, a, L, w) => { const p = [[x, y]]; let n = Math.ceil(L / 22); for (let i = 0; i < n; i++) { a += (R() - .5) * .75; x += Math.cos(a) * 22; y += Math.sin(a) * 22; p.push([x, y]); if (w > .8 && R() < .30) go(x, y, a + (R() < .5 ? -1 : 1) * (.5 + R() * .6), L * (1 - i / n) * .55, w * .6); }
+    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) for (let i = 1; i < p.length; i++) { const k = 1 - i / p.length; g.strokeStyle = `rgba(255,255,255,${.25 + .7 * k})`; g.lineWidth = .7 + w * k; g.beginPath(); g.moveTo(p[i - 1][0] + ox, p[i - 1][1] + oy); g.lineTo(p[i][0] + ox, p[i][1] + oy); g.stroke(); } };
+  for (let i = 0; i < 9; i++) { const x = (i % 3 + .2 + R() * .6) * N / 3, y = (Math.floor(i / 3) + .2 + R() * .6) * N / 3, n = 3 + Math.floor(R() * 3), a = R() * 6; for (let k = 0; k < n; k++) go(x, y, a + k * 6.283 / n + (R() - .5) * .5, 90 + R() * 200, 2.6); }
+  return c;
+}
 // 水面の材料（縦横につながる 256×256）。rg：波の傾き、b：波の高さ、a：泡の網目
 function waterTile() {
   const N = 256, h = new Float32Array(N * N), lace = new Float32Array(N * N), px = new Uint8Array(N * N * 4); let s = 99; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
@@ -222,7 +237,7 @@ export async function createScene(canvas, levels) {
   const upload = (t, W, H, px, float) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, float ? gl.RGBA16F : gl.RGBA, W, H, 0, gl.RGBA, float ? gl.FLOAT : gl.UNSIGNED_BYTE, px); par(false); };
   const noiseT = (() => { const px = new Uint8Array(256 * 256 * 4); let r = 12345; for (let i = 0; i < px.length; i++) { r = (r * 1103515245 + 12345) % 2147483648; px[i] = r >> 16; } const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, px); par(false, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })(), tileT = (() => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 256, 0, gl.RGBA, gl.UNSIGNED_BYTE, waterTile()); gl.generateMipmap(gl.TEXTURE_2D); par(true, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })(), kinds = Object.keys(SPR), sp = {}, all = await Promise.all(kinds.flatMap((k) => [image0(ART + 'sprites/' + k + '_spring.webp'), image0(ART + 'sprites/' + k + '_winter.webp')]));
   kinds.forEach((k, i) => { if (all[i * 2]) sp[k] = [tex(all[i * 2], { mip: true }), tex(all[i * 2 + 1] || all[i * 2])]; });
-  const bgs = {}, frost = tex(frostStrip(), { wrap: gl.REPEAT }), wetT = gl.createTexture(), chT = gl.createTexture(), CW = 72, CH = 60, chill = new Float32Array(CW * CH), chPx = new Uint8Array(CW * CH * 4);
+  const bgs = {}, frost = tex(frostStrip(), { wrap: gl.REPEAT }), crack = (() => { const t = tex(cracks(), { wrap: gl.REPEAT }); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); return t; })(), wetT = gl.createTexture(), chT = gl.createTexture(), CW = 72, CH = 60, chill = new Float32Array(CW * CH), chPx = new Uint8Array(CW * CH * 4);
   async function table(m) { const k = m + (innerWidth / innerHeight < .8 ? '_tall' : ''); if (!bgs[k]) { const im = await image0(ART + 'table_' + k + '.webp') || await image0(ART + 'table_' + m + '.webp'); bgs[k] = im && { t: tex(im), s: [im.width, im.height] }; } return bgs[k]; }
   let bg = null, morn = null, mood = MOODS[0], lt = null, lv = levels[0], flow = null, world, land, plain = null, glow = [], look = {}, rise = [], dawn = 0;
   const view = { scale: 60, ox: 0, oy: 0, w: 1, h: 1, dpr: 1 };
@@ -267,7 +282,7 @@ export async function createScene(canvas, levels) {
     const res = [view.w, view.h], cm = { res, noiseT, ring: [R.x, R.y, R.r, dk], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy], mul: mm('mul'), gain: mm('gain'), sky: mm('sky'), gliC: mm('gli'), rimC: mm('rim') }, night = mood.name === 'night';
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.62, .60, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (bg) { use('bg', { box: [0, 0, ...res], res, bg: bg.t, bgs: bg.s, al: 1 }); quad(); if (dk > 0 && morn) { use('bg', { box: [0, 0, ...res], res, bg: morn.t, bgs: morn.s, al: dk }); quad(); } }
-    const br = lv.bridges || [], pm = mm('mul').map((v) => Math.min(1.1, v)); use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, dawnT: lt.dawn || lt.spr, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, tile: tileT, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();
+    const br = lv.bridges || [], pm = mm('mul').map((v) => Math.min(1.1, v)); use('sc', { ...cm, box: [view.ox + world[0] * S, view.oy + world[1] * S, world[2] * S, world[3] * S], spr: lt.spr, win: lt.win, dawnT: lt.dawn || lt.spr, flow: lt.flow, wet: wetT, stat: lt.stat, chill: chT, tile: tileT, crackT: crack, wither: [w.wither[0] || 0, br.length > 1 ? w.wither[1] : -1], bridge: [0, 1].flatMap((i) => br[i] ? [...br[i].a, ...br[i].b] : [0, 0, 0, 0]).concat(Array(8).fill(0)) }); quad();
     const dot = (x, y, z, r, col, kind = [.0, 0], sq = 1) => { const [a, b] = toScreen(x, y, z), q = r * S; use('pt', { res, box: [a - q, b - q * sq, q * 2, q * 2 * sq], col, kind }); quad(); };
     const put = (kind, x, y, z, f, { alpha = 1, sink = 2, sx = 1, sy = 1, mixw = -1, tint, cut = [0, 1], cutx = 0 } = {}) => { const k = SPR[kind]; if (!sp[kind]) return; const v0 = .5 + k.cz * ZS / k.h, [cx, gy] = toScreen(x, y, z), ww = k.w * S, h = k.h * S; use('sp', { ...cm, box: [cx - ww * sx / 2, gy - h * sy * v0, ww * sx, h * sy], cut, cutx, a: sp[kind][0], b: sp[kind][1], sheet: [((Math.round(f) % k.n) + k.n) % k.n, k.n, k.w, k.h], at: [x, y, z], alpha, sink, shadow: 0, mixw, tint: tint || [1, 1, 1] }); quad(); };
     const shade = (x, y, rx, ry, al) => { const [a, b] = toScreen(x, y, 0); use('sp', { ...cm, box: [a - rx * S, b - ry * S, rx * 2 * S, ry * 2 * S], at: [x, y, 0], alpha: al, shadow: 1, mixw: -1, sheet: [0, 1, 1, 1], sink: 2, a: frost, b: frost }); quad(); };
@@ -282,13 +297,13 @@ export async function createScene(canvas, levels) {
     (lv.bushes || []).forEach((q, i) => {
       const k = w.bush[i], fr = k > .6 ? (1 - k) / .4 * 3.4 : 4 + Math.min(1, (.6 - k) / .22) * 3, held = Math.hypot(q[0] - R.x, q[1] - R.y) < R.r, warn = held ? 0 : Math.max(0, Math.min(1, (.88 - k) / .2)) * (k > .55 ? 1 : 0), j = warn * .035 * Math.sin(t * 46), pop = k < .6 ? 1 + .16 * Math.max(0, 1 - Math.abs(k - .5) / .1) : 1;
       const over = lv.river.some((r) => r.pts.slice(1).some((e, m) => segD(q, r.pts[m], e)[0] < r.width * .3));
-      if (over) { const sh = w.rafts.some((f) => f.stuck) ? .03 * Math.sin(t * 13) : 0; list.push({ y: k > .6 ? -.5 : q[1] + .35, f: () => put('snag', q[0] + j + sh, q[1], WATER + .12, fr) }); return; }
+      if (over) { const sh = w.rafts.some((f) => f.stuck) ? .03 * Math.sin(t * 13) : 0; list.push({ y: k > .6 ? -.5 : q[1] + .35, f: () => put('snag', q[0] + j + sh, q[1], WATER + .12, fr, { mixw: -2 }) }); return; }
       list.push({ y: k > .5 ? q[1] - .7 : q[1] + .1, f: () => { shade(q[0] + .15, q[1], .62, .60, .85 * Math.min(1, fr / 5)); put('bush', q[0] + j, q[1], 0, fr, { sx: pop, sy: pop }); } });
     });
     w.gates.forEach((q) => { const fr = Math.min(7, Math.max(0, q.open) * 7.4); list.push({ y: q.at[1] - .4, f: () => { shade(q.at[0] + .2, q.at[1] + .05, .66, .55, .7); put('gate', q.at[0], q.at[1], 0, fr); } }); list.push({ y: q.at[1] + .3, f: () => { put('gate', q.at[0], q.at[1], 0, fr, { cutx: .635 }); const g = Math.max(0, q.open - .25) * (.92 + .08 * Math.sin(t * 7)); if (g > .02) for (const u of [-1, 1]) { dot(q.at[0] + .41 * u, q.at[1] + .466 * u, .90, .55, [.46 * g, .29 * g, .09 * g, 0]); dot(q.at[0] + .41 * u, q.at[1] + .466 * u, .90, .07, [g, .82 * g, .42 * g, g], [.3, 0]); } } }); });
     lv.path.forEach((leg, i) => { if (leg.raft == null) return; const r = lv.river[w.rafts[leg.raft].river].pts, o = along(r, leg.off), n = lv.path[i + 1].pts[0], on = w.walkers.some((k) => k.on);
-      const hw = lv.river[w.rafts[leg.raft].river].width * .40, f = w.rafts[leg.raft], inside = f.s > leg.off - 1 && f.s < leg.off + 1.5; // 降りられる範囲（sim.js と同じ）を、紅白の浮きで囲む。入ると光る
-      if (!on || w.walkers.some((k) => k.state === 'ride')) list.push({ y: -1, f: () => { const pt = []; for (let k = 0; k <= 11; k++) for (const e of [-1, 1]) { const q = along(r, leg.off - 1.25 + k * .25); pt.push([q[0] - Math.sin(q[2]) * hw * e, q[1] + Math.cos(q[2]) * hw * e, k]); } for (const d of [-1.36, 1.86]) for (const e of [-.62, -.2, .2, .62]) { const q = along(r, leg.off + d); pt.push([q[0] - Math.sin(q[2]) * hw * e, q[1] + Math.cos(q[2]) * hw * e, d < 0 ? 0 : 11]); }
+      const hw = lv.river[w.rafts[leg.raft].river].width * .40, f = w.rafts[leg.raft], inside = f.s > leg.off - 1 && f.s < leg.off + 1.5 && w.walkers.some((k) => k.state === 'ride'); // 降りられる範囲（sim.js と同じ）を、紅白の浮きで囲む。入ると光る
+      list.push({ y: -1, f: () => { const pt = []; for (let k = 0; k <= 11; k++) for (const e of [-1, 1]) { const q = along(r, leg.off - 1.25 + k * .25); pt.push([q[0] - Math.sin(q[2]) * hw * e, q[1] + Math.cos(q[2]) * hw * e, k]); } for (const d of [-1.36, 1.86]) for (const e of [-.62, -.2, .2, .62]) { const q = along(r, leg.off + d); pt.push([q[0] - Math.sin(q[2]) * hw * e, q[1] + Math.cos(q[2]) * hw * e, d < 0 ? 0 : 11]); }
         for (const [i, q] of pt.entries()) { const u = inside ? 1 : .5 + .5 * Math.sin(t * 2.6 - q[2] * .5), z = WATER + .03 + .02 * Math.sin(t * 2.2 + i * 1.7); dot(q[0] + .05, q[1] + .06, WATER, .12, [0, .03, .05, .5], [0, 0], .7); if (u > .02) dot(q[0], q[1], z, inside ? .30 : .20, inside ? [.60 * u, .42 * u, .10 * u, 0] : [.30 * u, .10 * u, .05 * u, 0]); dot(q[0], q[1], z, .082, [.72 * pm[0], .13 * pm[1], .08 * pm[2], 1], [.75, 0], .9); dot(q[0], q[1], z + .075, .055, [.98 * pm[0], .93 * pm[1], .82 * pm[2], 1], [.7, 0], .75); dot(q[0] - .02, q[1] - .02, z + .10, .02, [1, 1, 1, 1], [.2, 0]); }
         } }); list.push({ y: n[1] - .55, f: () => put('flag', n[0] + .1, n[1] - .55, .05, t * (on ? 9 : 6)) }); });
     w.rafts.forEach((f) => { const q = along(lv.river[f.river].pts, f.s), e = lv.river[f.river], L = w.rv[f.river].L, al = Math.min(1, (L - .3 - f.s) * 1.6, 1); list.push({ y: q[1] - .3, f: () => put('raft', q[0] + (f.stuck ? .025 * Math.sin(t * 13) : 0), q[1], WATER + (f.still ? 0 : .015 * Math.sin(t * 2.4)), -q[2] / Math.PI * 8, { alpha: Math.max(0, al) }) }); });

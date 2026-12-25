@@ -99,3 +99,8 @@ html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: max(14px, env(
 .card[data-n='7'] { background-image: url(art/levels/thumb07w.webp); } .card.done[data-n='7'] { background-image: url(art/levels/thumb07s.webp); }
 .card[data-n='8'] { background-image: url(art/levels/thumb08w.webp); } .card.done[data-n='8'] { background-image: url(art/levels/thumb08s.webp); }
 .card[data-n='9'] { background-image: url(art/levels/thumb09w.webp); } .card.done[data-n='9'] { background-image: url(art/levels/thumb09s.webp); }
+
+/* 題字：最初の操作まで、庭の上に出す */
+#logo { position: fixed; left: 50%; top: calc(var(--front, 90%) - 7.6 * var(--u, 60px)); width: calc(6.6 * var(--u, 60px)); transform: translateX(-50%); pointer-events: none; animation: logo-in .8s cubic-bezier(.2, 1.4, .4, 1); transition: opacity .5s, translate .5s; filter: drop-shadow(0 6px 10px #1d2a2650); }
+#logo.gone { opacity: 0; translate: 0 -24px; }
+@keyframes logo-in { from { opacity: 0; translate: 0 -40px; } }

@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>試作：折って、ひとつ穴</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#23262e;color:#e9e4d8;font:15px sans-serif;touch-action:none}canvas{position:fixed;inset:0}#top{position:fixed;top:12px;left:16px;right:16px;display:flex;gap:10px;align-items:center;z-index:2;pointer-events:none}button{pointer-events:auto;font:inherit;padding:9px 14px;border:1px solid #888;background:#343944;color:#fff;border-radius:6px}#msg{flex:1}</style></head><body>
+<canvas id="c"></canvas><div id="top"><span id="msg"></span><button id="undo">1つ開く</button><button id="next">次の紙</button></div>
+<script type="module">
+import {rect,fold,crease,punch,now,dist,ap,inv,inside,flipped,mirror} from './fold.js';
+import {make} from './gen.mjs';
+const cv=document.getElementById('c'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+const S=600,R=13;
+// 手で作った面と、自動で作った面
+const LV=[
+ {k:1,stars:[[170,300],[430,300]],avoid:[],t:'○をつまんで、もう1つの○に重ねる。重なったら、押して穴をあける'},
+ {k:2,stars:[[150,170],[450,170],[150,430],[450,430]],avoid:[],t:'折れるのは2回。4つの○をすべて重ねて、一度に抜く'},
+ {k:2,stars:[[130,150],[470,240],[230,460]],avoid:[],t:'形がそろっていなくても、2回で重なる'},
+ {k:1,stars:[[200,200],[400,400]],avoid:[[400,200]],t:'×の所には穴をあけない'},
+ {k:2,stars:[[150,150],[450,150],[300,420]],avoid:[[300,150]],t:'×をよけて、3つを重ねる'},
+];
+const gens=[[2,4],[2,4],[2,3],[3,5],[3,6],[3,6],[3,7],[3,8]];
+let L=0,lv,st,hist,drag=null,done=null,W,H,sc,ox,oy;
+function load(i){L=i;lv=LV[i];for(let s=i*50;!lv;s++){const [k,n]=gens[(i-LV.length)%gens.length];const m=make(s,{k,n});if(m)lv={...m,t:`折れるのは${k}回。○は${n}つ`}}hist=[rect(S,S)];st=hist[0];done=null;drag=null;msg(lv.t)}
+const msg=t=>$('msg').textContent=`${L+1}枚目　折った回数 ${hist?hist.length-1:0}/${lv.k}　${t}`;
+function size(){const d=Math.min(devicePixelRatio,2);W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;cv.style.width=W+'px';g.setTransform(d,0,0,d,0,0);sc=Math.min((W-40)/S,(H-150)/S);ox=(W-S*sc)/2;oy=(H-S*sc)/2+20}
+addEventListener('resize',size);size();
+const P=e=>[(e.clientX-ox)/sc,(e.clientY-oy)/sc];
+const spots=()=>{const o=[];lv.stars.forEach(s=>{const p=now(st,s);const q=o.find(q=>dist(q.p,p)<8);q?q.n++:o.push({p,n:1})});return o};
+const onPaper=p=>st.some(f=>inside(f.poly,ap(inv(f.m),p)));
+cv.onpointerdown=e=>{if(done){if(done.t>1.6&&done.ok)load(L+1);return}const p=P(e);const s=spots().sort((a,b)=>dist(a.p,p)-dist(b.p,p))[0];const near=s&&dist(s.p,p)<34;if(!near&&!onPaper(p))return;drag={a:near?s.p:p,b:p,s0:p,star:near,moved:false}};
+cv.onpointermove=e=>{if(!drag)return;const p=P(e);if(dist(p,drag.s0)>14)drag.moved=true;const s=spots().filter(q=>dist(q.p,drag.a)>8).sort((a,b)=>dist(a.p,p)-dist(b.p,p))[0];drag.snap=drag.star&&s&&dist(s.p,p)<26;drag.b=drag.snap?s.p:p};
+cv.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved){punchAt(d.a);return}if(dist(d.a,d.b)<20)return;if(hist.length-1>=lv.k){msg('もう折れない。「1つ開く」で戻せる');return}st=fold(st,crease(d.a,d.b));hist.push(st);msg('')};
+$('undo').onclick=()=>{if(done&&!done.ok)done=null;else if(hist.length>1)hist.pop();st=hist.at(-1);msg('')};$('next').onclick=()=>load(L+1);
+function punchAt(X){const h=punch(st,X);if(!h.length)return;const miss=lv.stars.filter(s=>!h.some(q=>dist(q,s)<R)).length,bad=lv.avoid.some(a=>h.some(q=>dist(q,a)<R*2)),extra=h.filter(q=>!lv.stars.some(s=>dist(q,s)<R)).length;done={h,X,t:0,ok:!miss&&!bad,extra};msg(bad?'×に穴があいた':miss?`まだ${miss}つ残っている`:extra?'全部抜けた。ただし、余分な穴が'+extra+'つ':'ぴったり全部抜けた')}
+function face(f,al=1){const back=flipped(f.m);g.beginPath();f.poly.forEach((p,i)=>{const q=ap(f.m,p);i?g.lineTo(...q):g.moveTo(...q)});g.closePath();g.globalAlpha=al;g.save();if(f.moved){g.shadowColor='#0009';g.shadowBlur=16;g.shadowOffsetY=5}g.fillStyle=back?'#d9a184':'#efe6d2';g.fill();g.restore();g.strokeStyle='#0003';g.lineWidth=1;g.stroke();g.globalAlpha=1}
+function draw(){g.fillStyle='#23262e';g.fillRect(0,0,W,H);g.save();g.translate(ox,oy);g.scale(sc,sc);
+ let fs=st,k=hist.length-1;
+ if(done&&done.t>.5){const u=Math.min((done.t-.5)/.45,k);fs=hist[Math.max(0,k-Math.floor(u))];}
+ if(drag&&drag.moved&&dist(drag.a,drag.b)>4){fs=fold(st,crease(drag.a,drag.b))}
+ g.strokeStyle='#ffffff18';g.strokeRect(0,0,S,S);
+ fs.forEach(f=>face(f));
+ if(done)for(const f of fs){for(const h of done.h){if(!inside(f.poly,h))continue;const q=ap(f.m,h);g.fillStyle='#ffd873';g.shadowColor='#ffb52e';g.shadowBlur=26;g.beginPath();g.arc(...q,R,0,7);g.fill();g.shadowBlur=0}}
+ const cnt=[];lv.stars.forEach(s=>{const p=now(fs,s);if(!p)return;const c=cnt.find(c=>dist(c.p,p)<8);c?c.n++:cnt.push({p,n:1})});
+ if(!done||!done.ok)cnt.forEach(({p,n})=>{g.strokeStyle='#2f5d8a';g.lineWidth=3;g.beginPath();g.arc(...p,R+(n-1)*4,0,7);g.stroke();g.fillStyle='#2f5d8a';g.font='bold 15px sans-serif';g.textAlign='center';if(n>1)g.fillText(n,p[0],p[1]+5)});
+ lv.avoid.forEach(s=>{const p=now(fs,s);g.strokeStyle='#b33';g.lineWidth=4;g.beginPath();g.moveTo(p[0]-9,p[1]-9);g.lineTo(p[0]+9,p[1]+9);g.moveTo(p[0]+9,p[1]-9);g.lineTo(p[0]-9,p[1]+9);g.stroke()});
+ if(drag&&drag.snap){g.strokeStyle='#ffd873';g.lineWidth=3;g.beginPath();g.arc(...drag.b,24,0,7);g.stroke()}
+ g.restore()}
+let last=performance.now();function loop(t){if(done)done.t+=(t-last)/1000;last=t;draw();requestAnimationFrame(loop)}load(+new URLSearchParams(location.search).get('l')||0);requestAnimationFrame(loop);
+window.G={get s(){return{L,lv,k:hist.length-1,spots:spots(),done}},scr:p=>[p[0]*sc+ox,p[1]*sc+oy],load};
+</script></body></html>

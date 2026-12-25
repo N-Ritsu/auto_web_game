@@ -16,7 +16,7 @@ float outer(vec2 g){if(sea>.5)return 0.;vec2 o=max(max(-g,g-size),0.);float back
 `;
 const VS_G = V + COMMON + `in vec2 p;uniform float water;out vec3 P;out vec2 uv;
 void main(){vec2 g=mix(-ext,size+ext,p);uv=g/size;vec4 a=cub(A,clamp(uv,.004,.996),grid);float inn=step(0.,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y)));
- float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away);a.gba*=1.-away;float z=a.r+a.g+outer(g);if(water>.5)z=a.r+a.g+a.b+a.a-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06+outer(g);P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
+ float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away);a.gba*=(1.-sea)<.5?1.:step(max(max(-g.x,g.x-size.x),max(-g.y,g.y-size.y)),0.);float z=a.r+a.g+outer(g);if(water>.5)z=a.r+a.g+a.b+a.a-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06+outer(g);P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
 const LIGHT = `
 uniform vec2 res;uniform vec3 eye,sun,sunC,skyC,fogC;uniform float T;uniform vec4 ring;uniform vec3 ringC;uniform vec4 fire[12];
 float hgt(vec2 g){vec2 q=clamp(g/size,.004,.996);vec4 a=textureLod(A,q,0.);float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));return mix(a.r+a.g,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away)+outer(g);}
@@ -25,7 +25,7 @@ vec3 glow(vec3 P,vec3 N){vec3 c=vec3(0);for(int i=0;i<12;i++){if(fire[i].w<=0.)c
 vec3 fin(vec3 c,vec3 P){float d=length(P-eye);float far=smoothstep(27.,50.,d),mist=smoothstep(1.6,-.6,P.y-.25*textureLod(tile,P.xz*.03+vec2(T*.004,0.),0.).b*4.)*smoothstep(21.,38.,d);vec3 v=normalize(P-eye);
  vec3 fc=mix(fogC,sunC*.42,pow(max(dot(v,sun),0.),3.)*.8);c=mix(c,fc,clamp(far*.94+mist*.10,0.,.96));c*=1.05;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(1./2.2));vec2 q=gl_FragCoord.xy/res;c+=sunC*vec3(.060,.045,.030)*smoothstep(.95,.0,length((q-vec2(.02,1.02))*vec2(1.,.9)));c*=1.-.38*smoothstep(.42,.98,length((q-.5)*vec2(1.05,1.15))*1.2);c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,1.04);return c;}`;
 const FS_G = V + COMMON + LIGHT + `in vec3 P;in vec2 uv;uniform sampler2D grass,rock,earth;out vec4 o;
-void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=cub(A,q,grid),b=cub(B,q,grid);float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.))),keep=1.-away;a.gba*=keep;b.w*=keep;b.z=mix(b.z,.75,away);
+void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=cub(A,q,grid),b=cub(B,q,grid);float away=(1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.))),keep=1.-away;a.gba*=sea>.5?1.:step(max(max(-g.x,g.x-size.x),max(-g.y,g.y-size.y)),0.);b.w*=keep;b.z=mix(b.z,.75,away);
  float e=.07;vec2 qe=vec2(e)/size;
  #define HH(d) (cub(A,clamp(uv+d*qe,.004,.996),grid))
  vec4 l=HH(vec2(-1,0)),r=HH(vec2(1,0)),u=HH(vec2(0,-1)),d=HH(vec2(0,1));float ox=outer(g+vec2(e,0))-outer(g-vec2(e,0)),oy=outer(g+vec2(0,e))-outer(g-vec2(0,e));
@@ -41,7 +41,7 @@ void main(){vec2 g=P.xz,q=clamp(uv,.004,.996);vec4 a=cub(A,q,grid),b=cub(B,q,gri
  float burn=0.;for(int i=0;i<12;i++)if(fire[i].w>0.)burn=max(burn,smoothstep(1.,.25,length(fire[i].xz-g)+(n2.b-.5)*.7));c*=mix(vec3(1.),vec3(.16,.12,.10),burn*.9);
  vec3 N=N0;N=normalize(N+vec3(n2.r-.5,0.,n2.g-.5)*mix(.35,1.1,rk));
  float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(1.-smoothstep(.55,.8,N0.y))*.10);
- float peak=smoothstep(3.6,5.4,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b)*step(.0,length(max(max(-g,g-size),0.))-.4);sn=max(sn,peak);
+ float peak=smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b)*step(.0,length(max(max(-g,g-size),0.))-.4);sn=max(sn,peak);
  vec3 sc=vec3(.60,.66,.74)*(.86+.28*texture(tile,g*.4).b);N=normalize(mix(N,Ns+vec3(n1.r-.5,0.,n1.g-.5)*.45+vec3(n2.r-.5,0.,n2.g-.5)*.30,sn));c=mix(c,sc,sn);
  float sh=shade(P+vec3(0,.03,0)),nl=max(dot(N,sun),0.);
  float ao=clamp(1.-((l.r+r.r+u.r+d.r)*.25-a.r)*7.,.45,1.15);
@@ -84,11 +84,11 @@ void main(){vec2 q=vec2((v.x+sheet.x)/sheet.y,v.y);vec4 c=mix(texture(a,q),textu
  if(c.a<.02)discard;vec3 k=pow(c.rgb/max(c.a,.01),vec3(2.2));k*=mix(skyC*.95,sunC*.36+skyC*.60,lit*smoothstep(1.15,.35,v.y+.0))+glow(at+vec3(0,.4,0),vec3(0,1,0))*.8;k+=pow(c.rgb/max(c.a,.01),vec3(2.2))*sunC*.22*lit*smoothstep(.55,.0,v.x)*smoothstep(1.,.3,v.y);
  o=vec4(fin(k,P),1.)*c.a;}`;
 const FS_F = `#version 300 es
-precision highp float;in vec2 v;in vec3 P;out vec4 o;uniform float T,seed,kind;uniform sampler2D tile;
+precision highp float;in vec2 v;in vec3 P;out vec4 o;uniform float T,seed,kind,violet;uniform sampler2D tile;
 void main(){vec2 u=vec2(v.x-.5,1.-v.y);if(kind>.5){float d=length(vec2(u.x,u.y-.5))*2.;float k=smoothstep(1.,0.,d);k*=smoothstep(.25,.75,texture(tile,v*.35+vec2(seed,T*.05)).b+k*.4);o=vec4(vec3(.62,.60,.60),1.)*k*(kind-1.);return;}
  float n=texture(tile,vec2(u.x*.30+seed,u.y*.22-T*.55)).b,n2=texture(tile,vec2(u.x*.8+seed*2.,u.y*.62-T*1.05)).b;
  float y=u.y,w=.30*sqrt(clamp(y*5.,0.,1.))*pow(clamp(1.-y,0.,1.),.75)+.02;float d=abs(u.x+(n-.5)*.55*y)/w;float f=clamp(1.15-d+(n2-.5)*1.5*(.35+y),0.,1.)*smoothstep(.0,.07,y)*smoothstep(1.,.65,y+(n2-.5)*.5);
- float hot=clamp(f*1.25-y*.62,0.,1.);vec3 c=mix(vec3(.62,.05,.01),vec3(1.,.36,.04),smoothstep(.05,.45,hot));c=mix(c,vec3(1.,.80,.36),smoothstep(.42,.80,hot));c=mix(c,vec3(1.,.96,.80),smoothstep(.85,1.,hot));float k=smoothstep(.02,.35,f);o=vec4(c*k,k*.72);}`;
+ float hot=clamp(f*1.25-y*.62,0.,1.);vec3 c=mix(vec3(.62,.05,.01),vec3(1.,.36,.04),smoothstep(.05,.45,hot));c=mix(c,vec3(1.,.80,.36),smoothstep(.42,.80,hot));c=mix(c,vec3(1.,.96,.80),smoothstep(.85,1.,hot));if(violet>.5)c=mix(c.bgr,c,.12)*vec3(1.35,.75,1.1)+vec3(.25,0.,.12)*f;float k=smoothstep(.02,.35,f);o=vec4(c*k,k*.72);}`;
 const VS_D = `#version 300 es
 in vec2 p;uniform mat4 VP;uniform vec3 at,rx,ry;out vec2 v;void main(){v=p;gl_Position=VP*vec4(at+rx*(p.x-.5)+ry*(p.y-.5),1.);}`;
 const FS_D = `#version 300 es
@@ -111,7 +111,7 @@ const norm = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); },
 export const LIGHTS = {
   dawn: { sun: [-.80, .36, -.42], sunC: [3.3, 2.05, 1.10], skyC: [.30, .40, .62], fogC: [.82, .62, .50] },
   day: { sun: [-.62, .62, -.40], sunC: [2.7, 2.35, 1.85], skyC: [.42, .54, .74], fogC: [.66, .74, .82] },
-  dusk: { sun: [-.86, .22, -.40], sunC: [2.9, 1.25, .62], skyC: [.20, .24, .46], fogC: [.52, .34, .38] },
+  dusk: { sun: [-.86, .22, -.40], sunC: [3.4, 1.62, .84], skyC: [.27, .31, .52], fogC: [.52, .34, .38] },
 };
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
 const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.9, .17] };
@@ -156,7 +156,7 @@ export async function createTerra(canvas, o) {
     gl.disable(gl.POLYGON_OFFSET_FILL);
     bind(vb); use('water', { ...cm, water: 1 }); gl.depthMask(true); gl.drawElements(gl.TRIANGLES, ix.length, gl.UNSIGNED_INT, 0); gl.depthMask(false); bind(quadB);
     const items = [...list.map((q) => ({ y: q.y, f: () => { const [w, h, f, n = 1] = SPR[q.k], s = q.s || 1, z = q.z ?? top(q.x, q.y); use('spr', { ...cm, at: [q.x, z, q.y], rx: right.map((v) => v * w * s), ry: upv.map((v) => v * h * s), foot: f, a: sp[q.k][0], b: sp[q.k][1], mixw: q.snow ?? Math.min(1, at(F.S, q.x, q.y) * 9), mode: 0, lit: q.l, sheet: [(((Math.round(q.f || 0)) % n) + n) % n, n] }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
-      ...fires.map((q, i) => ({ y: q.y, f: () => { const s = q.s, z = q.z ?? top(q.x, q.y); use('fire', { VP, tile, T: t + i * 3.7, seed: i * .137, kind: q.steam ? 1 + q.steam : 0, at: [q.x, z, q.y], rx: right.map((v) => v * 1.5 * s), ry: upv.map((v) => v * 1.7 * s), foot: q.steam ? .3 : .06 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
+      ...fires.map((q, i) => ({ y: q.y, f: () => { const s = q.s, z = q.z ?? top(q.x, q.y); use('fire', { VP, tile, T: t + i * 3.7, seed: i * .137, violet: q.violet ? 1 : 0, kind: q.steam ? 1 + q.steam : 0, at: [q.x, z, q.y], rx: right.map((v) => v * 1.5 * s), ry: upv.map((v) => v * 1.7 * s), foot: q.steam ? .3 : .06 }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } })),
       ...dots.map((q) => ({ y: q.y + .01, f: () => { use('dot', { VP, at: [q.x, q.z, q.y], rx: right.map((v) => v * q.r * 2), ry: upv.map((v) => v * q.r * 2), col: q.c }); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } }))].sort((a, b) => a.y - b.y);
     items.forEach((q) => q.f()); gl.depthMask(true);
   }

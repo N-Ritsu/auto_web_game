@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>絵の見本：冬の輪</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2a211b}canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:none}</style></head><body><canvas id="c"></canvas>
+<script type="module">
+import {createScene} from '../../game/art/scene.js';
+const c=document.getElementById('c'),level=await (await fetch('levels/demo.json')).json();
+const s=await createScene(c,{level,base:'img/demo',sprites:'img/'});
+const fit=()=>s.layout();fit();onresize=fit;
+let tx=5.4,ty=6.0,x=tx,y=ty;c.onpointermove=e=>[tx,ty]=s.toGround(e.clientX,e.clientY);
+const f=(ms)=>{const t=ms/1000;x+=(tx-x)*.14;y+=(ty-y)*.14;
+ s.render({t,ring:{x,y,r:1.75},items:[{kind:'log',x:6.6,y:9.2,angle:.3,z:-.18},{kind:'raft',x:7.05,y:3.6,angle:.4,z:-.16,layer:-1},{kind:'traveler',x:5.0,y:6.35,z:Math.abs(Math.sin(t*5))*.12,angle:0},{kind:'traveler',x:2.6,y:7.35,angle:1.2},{kind:'traveler',x:9.4,y:4.55,angle:2.6}]});window.READY=1};
+window.still=(X,Y,T=9)=>{stop=1;tx=x=X;ty=y=Y;for(let i=0;i<40;i++)f(T*1000+i*50)};let stop=0;
+const loop=t=>{if(!stop){f(t);requestAnimationFrame(loop)}};requestAnimationFrame(loop);
+</script></body></html>

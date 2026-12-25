@@ -128,5 +128,7 @@ def shoot(name,w,h,ppu,samples=96,post=None):
     p=f'{TMP}/{name}.png'; s.render.filepath=p; bpy.ops.render.render(write_still=True)
     from PIL import Image
     im=Image.open(p)
+    if '_data' in name:
+        bg=Image.new('RGBA',im.size,(0,0,0,255)); bg.alpha_composite(im); im=bg.convert('RGB'); im.save(os.path.join(OUT,name+'.webp'),lossless=True); return im
     if post: im=post(im)
-    im.save(os.path.join(OUT,name+'.webp'),quality=90,method=6); im.save(p); return im
+    im.save(os.path.join(OUT,name+'.webp'),quality=86,method=6); im.save(p); return im

@@ -1,8 +1,86 @@
-/* 仮の見た目。絵とUI係が書き換える */
-* { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2f2a; color: #fff; font: 16px/1.5 system-ui, sans-serif; user-select: none; -webkit-user-select: none; }
-#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; } [hidden] { display: none !important; }
-#hud { position: fixed; top: 8px; left: 8px; right: 8px; display: flex; gap: 8px; align-items: center; pointer-events: none; } #hud .btn { pointer-events: auto; } #aim { flex: 1; margin: 0; }
-.btn { min-width: 44px; min-height: 44px; padding: 6px 14px; border: 1px solid #998; border-radius: 8px; background: #3b413a; color: #fff; font: inherit; } .btn.main { background: #c0563c; }
-.ico-shelf::before { content: '▦'; } .ico-again::before { content: '↺'; } .ico-sound::before { content: '♪'; } .off { opacity: .4; } i { font-style: normal; }
-#tip { position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); margin: 0; width: min(92vw, 640px); text-align: center; pointer-events: none; } #btn-hint { position: fixed; right: 12px; bottom: 60px; }
-.panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 20px 28px; background: #232821f2; border-radius: 14px; text-align: center; } .row { display: flex; gap: 12px; justify-content: center; } .card { width: 60px; height: 60px; margin: 5px; font: inherit; }
+/* 机の上の箱庭。ボタン・紙・木札は game/art/ui/ の焼いた絵。--u は庭の1マスの大きさ、--front は箱の手前の板の高さ（scene.js が入れる） */
+@font-face { font-family: Klee; src: url(art/fonts/klee-latin.woff2) format('woff2'); unicode-range: U+20-17F, U+2013-2026; font-display: swap; }
+@font-face { font-family: Klee; src: url(art/fonts/klee-japanese.woff2) format('woff2'); unicode-range: U+3000-30FF, U+4E00-9FFF, U+FF00-FFEF; font-display: swap; }
+:root { --ink: #4b3323; --ink-soft: #7d6148; --rose: #b8412f; --b: 62px; --gap: 14px; --side: calc((100vw - 13.1 * var(--u, 60px)) / 2); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #9fb4aa; color: var(--ink); font: 600 17px/1.6 Klee, 'Hiragino Maru Gothic ProN', 'Yu Gothic', sans-serif; user-select: none; -webkit-user-select: none; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; }
+
+/* 丸い木のボタン */
+#hud { position: fixed; inset: 0; pointer-events: none; }
+#hud .btn { position: absolute; width: var(--b); height: var(--b); pointer-events: auto; background: url(art/ui/btn_blank.webp) center / 122% no-repeat; transition: transform .12s ease-out, filter .12s; display: grid; place-items: center; }
+#hud .btn:hover { transform: translateY(-2px) rotate(-2deg); filter: brightness(1.05); }
+#hud .btn:active { transform: translateY(2px) scale(.95); filter: brightness(.94); }
+#hud .ico { display: none; }
+#btn-shelf { left: var(--gap); top: var(--gap); }
+#hud #btn-shelf { background-image: url(art/ui/btn_shelf.webp); }
+#hud #btn-again { background-image: url(art/ui/btn_again.webp); right: var(--gap); top: var(--gap); }
+#hud #btn-sound { background-image: url(art/ui/btn_sound.webp); }
+#hud #btn-sound.off { background-image: url(art/ui/btn_mute.webp); }
+#hud #btn-lang { font-size: 14px; line-height: 1; letter-spacing: -.02em; color: #5f402b; }
+
+/* 箱の手前の板に、焼き印のように入る文字 */
+#aim { position: absolute; left: 50%; top: var(--front, 92%); transform: translate(-50%, -50%); margin: 0; white-space: nowrap; font-size: clamp(11px, calc(var(--u, 60px) * .36), 30px); line-height: 1; letter-spacing: .06em; color: #38200f; text-shadow: 0 1px 0 #d9a98066, 0 -1px 0 #0003; opacity: .92; }
+
+/* 案内のメモ。紙の角の反りと影まで絵にしてある */
+.panel, #tip { background: url(art/ui/paper.webp) center / calc(100% + 26px) calc(100% + 26px) no-repeat; background-origin: border-box; padding: 26px 30px 28px; }
+#tip { position: fixed; margin: 0; pointer-events: none; text-wrap: pretty; font-size: 16px; line-height: 1.65; }
+#tip::before { content: ''; position: absolute; left: 50%; top: -18px; width: 92px; height: 34px; transform: translateX(-50%) rotate(-4deg); background: url(art/ui/tape.webp) center / 110% no-repeat; }
+#tip:empty { display: none; }
+
+/* 木札のボタン */
+#btn-hint, .panel .btn { min-height: 50px; min-width: 132px; padding: 4px 26px 8px; font-size: 17px; line-height: 1.2; white-space: nowrap; color: #43291a; text-shadow: 0 1px 0 #ffe3bd80; background: url(art/ui/plank.webp) center / 108% 138% no-repeat; transition: transform .12s ease-out, filter .12s; }
+.panel .btn.main { color: #fff6e8; text-shadow: 0 1px 2px #5a1c10; background-image: url(art/ui/plank_red.webp); }
+#btn-hint:hover, .panel .btn:hover { transform: translateY(-2px); filter: brightness(1.06); }
+#btn-hint:active, .panel .btn:active { transform: translateY(2px) scale(.97); filter: brightness(.95); }
+#btn-hint { position: fixed; animation: peek .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes peek { from { transform: translateY(30px) rotate(6deg); opacity: 0; } }
+
+/* 着いたときの紙と、庭を選ぶ紙 */
+.panel { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; max-width: 96vw; max-height: 98vh; animation: lay .42s cubic-bezier(.2, 1.3, .4, 1); filter: drop-shadow(0 18px 26px #1d2a2660); }
+@keyframes lay { from { transform: translate(-50%, -38%) rotate(3deg) scale(1.05); opacity: 0; } }
+.panel h2 { margin: 0 0 6px; font-size: 30px; line-height: 1.3; letter-spacing: .06em; }
+#clear { width: min(440px, 94vw); padding: 74px 34px 34px; }
+#clear::before { content: ''; position: absolute; left: 50%; top: -30px; width: 300px; height: 143px; transform: translateX(-50%); background: url(art/ui/sprig.webp) center / contain no-repeat; }
+#clear p { margin: 0 0 16px; color: var(--ink-soft); min-height: 1.6em; }
+.row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+#shelf { width: min(640px, 96vw); padding: 30px 40px; }
+#shelf-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; margin: 6px 0 16px; }
+.card { position: relative; aspect-ratio: 6 / 4.6; min-width: 0; border-radius: 6px; background: #cfc3aa center / cover; box-shadow: 0 2px 5px #3b261540, inset 0 0 0 1px #5a3c2540; transition: transform .14s ease-out; font-size: 0; }
+.card::after { content: attr(data-n); position: absolute; left: -7px; top: -7px; width: 30px; height: 30px; display: grid; place-items: center; font-size: 15px; line-height: 1; background: url(art/ui/btn_blank.webp) center / 122%; }
+.card:hover:not(:disabled) { transform: translateY(-3px) rotate(-1deg); }
+.card.here { box-shadow: 0 0 0 4px var(--rose), 0 4px 10px #3b261560; }
+.card:disabled { filter: grayscale(.9) brightness(1.12) opacity(.42); cursor: default; }
+.card.snow::before { content: ''; position: absolute; right: -8px; bottom: -8px; width: 40px; height: 40px; background: url(art/ui/snowflower.webp) center / contain no-repeat; }
+
+/* 横長の画面：庭を中央に大きく置き、左の机にメモ、右の机にボタン */
+.wide #btn-again { right: calc(var(--side) / 2 - var(--b) / 2); }
+.wide #btn-sound { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b) + 12px); }
+.wide #btn-lang { right: calc(var(--side) / 2 - var(--b) / 2); top: calc(var(--gap) + var(--b) * 2 + 24px); }
+.wide #btn-shelf { left: calc(var(--side) / 2 - var(--b) / 2); }
+.wide #tip { left: 8px; top: calc(var(--gap) + var(--b) + 46px); width: min(300px, calc(var(--side) - 14px)); padding: 20px 18px 22px 20px; transform: rotate(-1.4deg); }
+.wide #btn-hint { left: calc(var(--side) / 2); translate: -50% 0; bottom: 18px; }
+
+/* 縦長の画面：上にボタン、下にメモ */
+html:not(.wide) #btn-sound { right: calc(var(--gap) + var(--b) + 6px); top: var(--gap); }
+html:not(.wide) #btn-lang { right: calc(var(--gap) + var(--b) * 2 + 12px); top: var(--gap); }
+html:not(.wide) #tip { left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%) rotate(-.6deg); width: min(520px, calc(100vw - 16px)); }
+html:not(.wide) #btn-hint { left: 50%; translate: -50% 0; bottom: 176px; }
+
+@media (max-width: 700px), (max-height: 480px) { :root { --b: 50px; --gap: 8px; } html, body { font-size: 15px; } #tip { font-size: 15px; line-height: 1.55; } .panel h2 { font-size: 24px; } #hud #btn-lang { font-size: 12px; } }
+@media (max-height: 480px) { .wide #tip { font-size: 13.5px; line-height: 1.5; padding: 14px 12px 15px 14px; top: calc(var(--gap) + var(--b) + 30px); } #btn-hint, .panel .btn { min-height: 42px; min-width: 110px; font-size: 15px; } .wide #btn-hint { bottom: 8px; } #shelf-list { grid-template-columns: repeat(5, 1fr); gap: 8px 10px; } #shelf { width: min(700px, 96vw); } #clear { padding: 52px 24px 22px; } #clear::before { width: 230px; height: 110px; top: -26px; } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* 庭の小さな絵：着いた庭は春、これからの庭は冬 */
+.card[data-n='1'] { background-image: url(art/levels/thumb01w.webp); } .card.done[data-n='1'] { background-image: url(art/levels/thumb01s.webp); }
+.card[data-n='2'] { background-image: url(art/levels/thumb02w.webp); } .card.done[data-n='2'] { background-image: url(art/levels/thumb02s.webp); }
+.card[data-n='3'] { background-image: url(art/levels/thumb03w.webp); } .card.done[data-n='3'] { background-image: url(art/levels/thumb03s.webp); }
+.card[data-n='4'] { background-image: url(art/levels/thumb04w.webp); } .card.done[data-n='4'] { background-image: url(art/levels/thumb04s.webp); }
+.card[data-n='5'] { background-image: url(art/levels/thumb05w.webp); } .card.done[data-n='5'] { background-image: url(art/levels/thumb05s.webp); }
+.card[data-n='6'] { background-image: url(art/levels/thumb06w.webp); } .card.done[data-n='6'] { background-image: url(art/levels/thumb06s.webp); }
+.card[data-n='7'] { background-image: url(art/levels/thumb07w.webp); } .card.done[data-n='7'] { background-image: url(art/levels/thumb07s.webp); }
+.card[data-n='8'] { background-image: url(art/levels/thumb08w.webp); } .card.done[data-n='8'] { background-image: url(art/levels/thumb08s.webp); }
+.card[data-n='9'] { background-image: url(art/levels/thumb09w.webp); } .card.done[data-n='9'] { background-image: url(art/levels/thumb09s.webp); }

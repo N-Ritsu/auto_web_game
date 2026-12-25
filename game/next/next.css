@@ -7,3 +7,6 @@
 [hidden]{display:none!important}
 @media(max-width:700px){#top{left:12px;right:12px;font-size:13px}#heat,#heatn{left:12px}}
 #tip{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(92vw,760px);text-align:center;text-wrap:balance;text-shadow:0 1px 2px #201208,0 0 10px #201208cc,0 0 22px #20120880;pointer-events:none}
+#say{width:min(92vw,760px)}
+#turn{display:none;position:fixed;inset:0;z-index:9;place-content:center;background:#24180ee8;font-size:20px;text-align:center}
+@media(max-width:600px) and (orientation:portrait){#turn{display:grid}#top{z-index:10}}

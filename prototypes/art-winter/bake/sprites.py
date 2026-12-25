@@ -2,8 +2,7 @@
 import sys
 from garden import *
 def rig(winter):
-    s=reset();s.view_settings.look='AgX - Punchy';lights(winter)
-    class G: pass
+    s=reset();s.view_settings.look='AgX - Punchy';lights(winter);light('AREA',(6.5,-13,6),260,'#fff0dd',4,(6,-5,.2))
     g=Garden({'w':12,'h':10,'seed':1,'river':[],'trees':[],'rocks':[]},winter,.5);return g
 def traveler(winter):
     """苔玉の旅人：丸い体、葉っぱ2枚、荷物と小さな灯り"""

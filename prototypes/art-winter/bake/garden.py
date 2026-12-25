@@ -55,7 +55,7 @@ class Garden:
                 yy=y-k*.2
                 for a in(-w,0,w):
                     if g.path(x+a,yy)<.45: return False
-                    if k*.2<h*.95 and g.wd(x+a,yy)<.02 : return False
+                    if k*.2<h*1.05 and g.wd(x+a*1.35,yy)<.10 : return False
                     if any(math.dist((x+a,yy),q)<1.0 for q in keep): return False
             return not(abs(x-hx)<1.5 and -.3<y-hy<2.6) and not(abs(x-hx)<1.15 and -1.2<y-hy<=0)
         for want,n in((1.15,5),(.9,5),(.65,5)):

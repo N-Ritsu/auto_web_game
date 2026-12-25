@@ -17,7 +17,7 @@ float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<4;i++){s+=a*ns(p);p=mat2(1.6,1.2
 const RING = `
 uniform vec4 ring; uniform sampler2D frostT; uniform float grow;
 vec3 season(vec2 g){
-  vec2 d=g-ring.xy; float L=length(d), e=L-ring.z, reach=.52*grow, a=atan(d.y,d.x)/6.2831853+.5;
+  vec2 d=g-ring.xy; float L=length(d), e=L-ring.z, reach=.62*grow, a=atan(d.y,d.x)/6.2831853+.5;
   float f=texture(frostT,vec2(a*2.,clamp(e/reach,0.,1.))).r*step(0.,e)*step(e,reach);
   return vec3(smoothstep(.03,-.03,e+(fbm(d*5.+ring.xy)-.5)*.08),f,e);
 }`;
@@ -45,22 +45,25 @@ void main(){
   vec3 wt=texture(wet,(gw+jig)/land).rgb;float fast=smoothstep(.35,.65,texture(wet,gw/land).b);
   float level=mix(${BED.toFixed(2)}-.12,WL,smoothstep(0.,1.,wt.r))+fast*.04, depth=level-zz;
   float near=step(abs(fl.y),1.5)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y), isW=smoothstep(.0,.035,depth)*near;
-  float n=.5,b=.5,mv=smoothstep(.05,.45,wt.g);vec2 bend=vec2(0);
+  float n=.5,b=.5,gli=0.,str=0.,mv=smoothstep(.05,.45,wt.g);vec2 bend=vec2(0);
   if(isW>0.){
-    vec2 q=vec2(fl.x*1.15-T*.62,fl.y*2.6),q0=gw*2.2+vec2(T*.05,-T*.03);
-    float a=mix(fbm(q0),fbm(q),mv);b=mix(fbm(q0*2.1+3.),fbm(q*2.2+vec2(-T*.6,4.)),mv);
-    if(fast>.01){vec2 k=vec2(fl.x*.95-T*2.3,fl.y*4.6+.5*sin(fl.x*1.7));a=mix(a,fbm(k),fast);b=mix(b,fbm(k*vec2(1.5,2.1)+vec2(-T*1.1,7.)),fast);}
-    n=a*.6+b*.4;vec2 dir=vec2(fl.z,fl.w*.8);
-    bend=isW*(vec2(-dir.y,dir.x)*(n-.5)*.13+dir*(b-.5)*.07)*smoothstep(0.,.2,depth)/world.zw;
+    float lat=fl.y*texture(wet,gw/land).a*2.55, sp=mix(.75,2.5,fast), x=fl.x-T*sp;
+    vec2 q0=gw*vec2(1.6,2.2)+vec2(T*.04,-T*.03);
+    n=mix(fbm(q0),fbm(vec2(x*1.25,lat*3.1+.35*sin(fl.x*1.1))),mv);
+    b=mix(ns(q0*4.),ns(vec2(x*2.3,lat*8.+n*2.)),mv);
+    str=smoothstep(.52,.95,ns(vec2(x*.8,lat*9.+n*4.))*.65+ns(vec2(x*1.9,lat*21.+n*3.))*.35)*mv;
+    gli=smoothstep(.56,.74,ns(vec2(x*5.2,lat*34.))*ns(vec2(x*2.1+T*1.1,lat*8.+5.)))*(.6+.4*sin(T*5.+fl.x*9.+lat*7.));
+    vec2 dir=vec2(fl.z,fl.w*.8);
+    bend=isW*(vec2(-dir.y,dir.x)*(n-.5)*.12+dir*(b-.5)*.05)*smoothstep(0.,.2,depth)/world.zw;
   }
-  #define WATERON(C) {float d=max(depth,0.);vec3 c=C.rgb*exp(-d*vec3(5.2,1.35,.95))+vec3(.05,.33,.39)*(1.-exp(-d*4.6));\
-    c=mix(c,vec3(.66,.86,.93),(.08+.22*smoothstep(.42,.75,n))*smoothstep(.02,.22,d));\
-    c+=vec3(.80,.97,.95)*pow(1.-abs(n*2.-1.),10.)*.20*(.3+.7*mv);\
-    c+=vec3(1.,.98,.90)*smoothstep(.62,.78,b)*smoothstep(.50,.64,n)*.5*mv*(1.-fast);\
-    float shore=smoothstep(.10,.02,d)*smoothstep(.0,.02,d);\
-    c=mix(c,vec3(.90,.98,.96),shore*(.35+.45*smoothstep(.42,.6,b+.08*sin(fl.x*5.-T*2.4)))*.75);\
-    float foam=fast*mv*clamp(smoothstep(.46,.66,n)*.85+smoothstep(.17,.05,d)*.7*smoothstep(.30,.5,b),0.,1.);\
-    c=mix(c,mix(vec3(.70,.88,.93),vec3(1.),smoothstep(.5,.72,b)),foam*.92);\
+  #define WATERON(C) {float d=max(depth,0.);vec3 bed=C.rgb*(1.+.55*pow(1.-abs(fbm(gw*3.4+vec2(T*.10,n))*2.-1.),6.)*smoothstep(.30,.04,d));\
+    vec3 c=bed*exp(-d*vec3(4.8,1.55,1.25))+vec3(.030,.235,.255)*(1.-exp(-d*4.4));\
+    c=mix(c,vec3(.50,.76,.84),(.05+.30*smoothstep(.40,.78,n))*smoothstep(.02,.25,d)*(1.-.4*mv));\
+    c+=vec3(.55,.78,.78)*str*.26*smoothstep(.02,.16,d)+vec3(1.,.97,.86)*gli*(.62*mv+.08)*(1.-fast);\
+    float shore=smoothstep(.085,.02,d)*smoothstep(.0,.015,d);\
+    c=mix(c,vec3(.90,.97,.95),shore*(.16+.55*smoothstep(.45,.62,b+.10*sin(fl.x*5.-T*2.4)))*.70);\
+    float foam=fast*mv*clamp(smoothstep(.40,.62,n)*.75+str*.5+smoothstep(.17,.05,d)*.8*smoothstep(.25,.5,b),0.,1.);\
+    c=mix(c,mix(vec3(.64,.84,.90),vec3(1.),smoothstep(.40,.70,b)),foam*.92);\
     C.rgb=mix(C.rgb,c*C.a,isW);}
   // ---- 春
   vec2 uv=v+bend;if(isW<=0.&&zz>.12&&D.r<.35){float k=clamp(zz*.5,0.,1.);uv.x+=sin(T*1.3+s.x*1.7+s.y*.9)*(.003+.016*k*k)/world.z;}
@@ -76,13 +79,13 @@ void main(){
     vec3 dry=mix(vec3(dot(dryS.rgb,vec3(.33))),vec3(.80,.87,.95),.48+.42*smoothstep(.42,.62,fbm(g*4.)));
     W.rgb=mix(W.rgb,dry*W.a,riv*(1.-smoothstep(.2,.6,wt.r)));
   }
-  W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
+  W.rgb=min(W.rgb*vec3(1.10,1.13,1.17),W.a*1.);W.rgb+=smoothstep(.82,.97,ns(g*26.+sin(T*.7)*.4)*ns(g*17.-T*.12))*.45*W.a*(1.-isW*fast);
   m.y*=1.-.8*isW*fast;
   vec4 c=mix(S,W,m.x);
   // ---- 輪の縁
   float ongr=land01*(1.-.6*step(.35,D.r));
   c.rgb=mix(c.rgb,vec3(.92,.98,1.)*c.a,m.y*.92*ongr);
-  float rim=exp(-abs(m.z)*26.)*.9+exp(-max(-m.z,0.)*5.)*step(m.z,0.)*.14;
+  float rim=exp(-abs(m.z)*48.)*.95+exp(-abs(m.z)*9.)*.20+exp(-max(-m.z,0.)*5.)*step(m.z,0.)*.08;
   c.rgb+=vec3(.70,.90,1.)*rim*c.a*mix(.22,1.,land01)*.6;
   c.rgb*=1.-.26*smoothstep(.40,.0,m.z)*step(0.,m.z)*(1.-m.y)*land01;
   vec2 ed=min(v,1.-v)*world.zw;float box=step(-.36,s.x)*step(s.x,land.x+.36)*step(-.45,s.y)*step(s.y,land.y*.8+.92);
@@ -189,7 +192,7 @@ export async function createScene(canvas, levels) {
     const S = view.scale, R = w.ring, dt = last === null ? .016 : Math.min(.05, Math.max(0, t - last)); last = t;
     const mv = Math.hypot(R.tx - R.x, R.ty - R.y); grow += ((mv > .08 ? .5 : 1) - grow) * Math.min(1, dt * (mv > .08 ? 8 : 1.8));
     // 水の量・流れを地面の絵に写す
-    const { id, px, W, H } = flow, C = w.cells; for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = c.r.fast ? 255 : 0; px[o + 3] = 255; } upload(wetT, W, H, px);
+    const { id, px, W, H } = flow, C = w.cells; for (let i = 0; i < id.length; i++) { const c = C[id[i]], o = i * 4; px[o] = c.wet * 255; px[o + 1] = Math.min(1, c.q) * 255; px[o + 2] = c.r.fast ? 255 : 0; px[o + 3] = c.r.width * 50; } upload(wetT, W, H, px);
     for (let j = 0, i = 0; j < CH; j++) for (let k = 0; k < CW; k++, i++) { const d = Math.hypot((k + .5) / CW * 12 - R.x, (j + .5) / CH * 10 - R.y) - R.r; chill[i] = d < 0 ? 1 : Math.max(0, chill[i] - dt * .9); chPx[i * 4] = chill[i] * 255; chPx[i * 4 + 3] = 255; } upload(chT, CW, CH, chPx);
     const res = [view.w, view.h], cm = { res, ring: [R.x, R.y, R.r, 0], frostT: frost, grow, T: t % 1000, data: lt.data, world, land, scale: S, org: [view.ox, view.oy] };
     gl.viewport(0, 0, canvas.width, canvas.height); gl.clearColor(.62, .60, .55, 1); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -213,7 +216,8 @@ export async function createScene(canvas, levels) {
       let z = o.f === 'ice' ? WATER + .02 : o.f === 'dry' ? BED + .04 : 0; if (o.f === 'bridge') { const b = br.map((q) => [q, segD(o.p, q.a, q.b)]).sort((a, c) => a[1][0] - c[1][0])[0]; z = .04 + .34 * Math.sin(b[1][1] * Math.PI); } if (o.state === 'ride') z = WATER + .15; if (o.state === 'swim') z = WATER - .10; if (o.state === 'hop') z = (o.z || 0) - .02;
       m.z += (z - m.z) * Math.min(1, dt * 14); const d = o.state === 'ride' ? Math.PI / 2 : o.dir ?? 0; m.a += Math.atan2(Math.sin(d - m.a), Math.cos(d - m.a)) * Math.min(1, dt * 9); if (o.state === 'home') m.gone += dt;
       const walk = o.state === 'walk', ph = t * (o.run ? 13 : 8.4), hop = walk ? Math.abs(Math.sin(ph)) * .15 : 0, sq = walk ? 1 + .07 * Math.sin(ph * 2 - .8) : 1 + .025 * Math.sin(t * 2.6), al = Math.max(0, 1 - Math.max(0, m.gone - .5) * 2.5), swim = o.state === 'swim';
-      const face = o.state === 'wait' ? m.a + (Math.PI / 2 - m.a) * .5 : m.a, fr = (Math.PI / 2 - face) / (Math.PI / 4), at = o.p;
+      const dn = Math.atan2(Math.sin(Math.PI / 2 - m.a), Math.cos(Math.PI / 2 - m.a)), face = m.a + dn * (o.state === 'wait' ? .75 : Math.abs(dn) < 1.9 ? .42 : 0), // 顔が見えるように、少し手前を向かせる
+        fr = (Math.PI / 2 - face) / (Math.PI / 4), at = o.p;
       list.push({ y: at[1] + .02, f: () => { if (al <= 0) return; if (!swim) shade(at[0] + .10 + hop * .5, at[1] + .02 + (m.z < 0 ? -m.z * .75 : -m.z * .75), .33 * (1 - hop), .22 * (1 - hop), .9 * al); put('traveler', at[0], at[1], m.z + hop, fr, { alpha: al, sx: 1.18 * (2 - sq), sy: 1.18 * sq, sink: swim ? .62 : 2 });
         if (swim) for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; dot(at[0], at[1] + .05, WATER, .2 + u * .5, [1 - u, 1 - u, 1 - u, .5 * (1 - u)], [0, .12], YS); }
         if (o.state === 'home' && m.gone < 1.6) for (let k = 0; k < 9; k++) { const u = m.gone / 1.6, a = k * .698; dot(at[0] + Math.cos(a) * u * .9, at[1] - .1, .3 + Math.sin(a) * u * .8 + u * .5, .06 * (1 - u) + .01, [1 - u, .8 * (1 - u), .35 * (1 - u), 0]); } } }); });

@@ -69,10 +69,13 @@ void main(){
     vec3 c=bed*exp(-d*vec3(4.8,1.55,1.25))+mul*vec3(.030,.235,.255)*(1.-exp(-d*4.4));\
     c=mix(c,sky,(.05+.30*smoothstep(.40,.78,n))*smoothstep(.02,.25,d)*(1.-.4*mv));\
     c+=mix(sky,mul,.35)*str*.26*smoothstep(.02,.16,d)+gliC*gli*(.62*mv+.08)*(1.-fast);\
-    float shore=smoothstep(.085,.02,d)*smoothstep(.0,.015,d);\
+    float shore=smoothstep(.085,.02,d)*smoothstep(.0,.015,d)*(1.-3.9*fast*(1.-fast));\
     c=mix(c,vec3(.90,.97,.95)*mix(mul,vec3(1.),.25),shore*(.16+.55*smoothstep(.45,.62,b+.10*sin(fl.x*5.-T*2.4)))*.70);\
-    float foam=fast*mv*clamp(smoothstep(.40,.62,n)*.75+str*.5+smoothstep(.17,.05,d)*.8*smoothstep(.25,.5,b),0.,1.);\
-    c=mix(c,mix(vec3(.64,.84,.90),vec3(1.),smoothstep(.40,.70,b))*mix(mul,vec3(1.),.22),foam*.92);\
+    if(fast>.01){float xx=fl.x-T*2.7,wob=.22*sin(fl.x*2.1-T*3.)+.12*sin(fl.x*5.3-T*5.);\
+      float f=ns(vec2(xx*1.5,(lat+wob)*5.))*.42+ns(vec2(xx*3.3-T*.6,(lat+wob*.6)*12.))*.34+ns(vec2(xx*7.,lat*27.))*.24;\
+      float rk=smoothstep(.20,.03,d);float foam=fast*mv*clamp(smoothstep(.45,.63,f)+rk*smoothstep(.28,.48,f)*.9,0.,1.);\
+      c=mix(c,c*.86+vec3(.0,.02,.03),fast*.5);\
+      c=mix(c,mix(vec3(.60,.82,.90),vec3(1.),smoothstep(.50,.68,f+rk*.12))*mix(mul,vec3(1.),.25),foam*.95);}\
     C.rgb=mix(C.rgb,c*C.a,isW);}
   // ---- 春
   vec2 uv=v+bend;if(isW<=0.&&zz>.12&&D.r<.35){float k=clamp(zz*.5,0.,1.);uv.x+=sin(T*1.3+s.x*1.7+s.y*.9)*(.003+.016*k*k)/world.z;}
@@ -220,7 +223,7 @@ export async function createScene(canvas, levels) {
     const list = [];
     w.wheels.forEach((h) => { const c = along(lv.river[h.river].pts, h.s); list.push({ y: c[1], f: () => put('wheel', c[0], c[1], 0, h.a / (Math.PI / 4) * 12) }); });
     (lv.bushes || []).forEach((q, i) => { const k = w.bush[i], j = k > .02 && k < .98 ? .04 * Math.sin(t * 40) * (1 - k) : 0; list.push({ y: q[1] + .1, f: () => { shade(q[0] + .15, q[1], .62, .55, .8 * (1 - .6 * k)); put('bush', q[0] + j, q[1], 0, 0, { mixw: k, sy: 1 - .10 * Math.sin(k * Math.PI) }); } }); });
-    w.gates.forEach((q) => list.push({ y: q.at[1], f: () => put('gate', q.at[0], q.at[1], 0, Math.min(7, Math.max(0, q.open) * 7.4)) }));
+    w.gates.forEach((q) => list.push({ y: q.at[1], f: () => { put('gate', q.at[0], q.at[1], 0, Math.min(7, Math.max(0, q.open) * 7.4)); const g = Math.max(0, q.open - .25) * (.92 + .08 * Math.sin(t * 7)); if (g > .02) for (const y of [-.52, .52]) { dot(q.at[0], q.at[1] + y, .86, .5, [.42 * g, .26 * g, .08 * g, 0]); dot(q.at[0], q.at[1] + y, .86, .07, [g, .82 * g, .42 * g, g], [.3, 0]); } } }));
     lv.path.forEach((leg, i) => { if (leg.raft == null) return; const r = lv.river[w.rafts[leg.raft].river].pts, o = along(r, leg.off), n = lv.path[i + 1].pts[0], on = w.walkers.some((k) => k.on);
       list.push({ y: -1, f: () => { const u = .5 + .5 * Math.sin(t * 3); dot(o[0], o[1], WATER, .72 + .04 * u, [.95 * (.45 + .4 * u), .9 * (.45 + .4 * u), .6 * (.45 + .4 * u), 0], [2 + t * 3, .07], YS); } }); list.push({ y: n[1] - .55, f: () => put('flag', n[0] + .1, n[1] - .55, .05, t * (on ? 9 : 6)) }); });
     w.rafts.forEach((f) => { const q = along(lv.river[f.river].pts, f.s), e = lv.river[f.river], L = w.rv[f.river].L, al = Math.min(1, (L - .3 - f.s) * 1.6, 1); list.push({ y: q[1] - .3, f: () => put('raft', q[0], q[1], WATER + (f.still ? 0 : .015 * Math.sin(t * 2.4)), -q[2] / Math.PI * 8, { alpha: Math.max(0, al) }) }); });

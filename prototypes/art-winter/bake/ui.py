@@ -65,9 +65,15 @@ def sprig():
                 for j in range(N): z=k+j*3;F+=[(z,z+3,z+4,z+1),(z+1,z+4,z+5,z+2)]
     for (x,y,r,c) in((0,-.12,.30,'p'),(-.42,-.02,.21,'w'),(.42,-.02,.21,'w'),(-1.05,.20,.15,'p'),(1.05,.20,.15,'p')): flower(*P[c],C,CF,(x,y,.08),r,rnd,.12)
     mesh('l',V,F,M['g']);[mesh('f'+c,*P[c],M[c]) for c in 'pw'];mesh('c',C,CF,M['y']);out('sprig',4.2,2.0,80)
+def warm(name):
+    """焼いた紙を、生成りの色にそろえる"""
+    import numpy as np;from PIL import Image
+    p=os.path.join(UI,name+'.webp');a=np.asarray(Image.open(p).convert('RGBA')).astype(float);rgb=a[...,:3];mean=rgb[a[...,3]>250].mean(0);k=np.clip((rgb.mean(2,keepdims=True)-90)/80,0,1)
+    rgb=rgb*(1-k)+np.clip(rgb-mean+np.array([250,241,221]),0,255)*k;Image.fromarray(np.dstack([rgb,a[...,3]]).clip(0,255).astype('uint8')).save(p,quality=90,method=6)
 for a in sys.argv[1:] or ['btn','paper','plank','tape','sprig']:
     if a=='btn': [disc(k,k) for k in('shelf','again','sound','mute','blank')]
-    if a=='paper': paper('paper',4,4,0)
+    if a=='paper': paper('paper',4,4,0);warm('paper')
+    if a in('paper','wide'): paper('paper_wide',6.4,1.5,0);warm('paper_wide')
     if a=='plank': plank('plank',['#a8764a','#c89562','#dcb07c']);plank('plank_red',['#b04a33','#cf6a4b','#de8562'])
     if a=='tape': tape()
     if a=='sprig': sprig()

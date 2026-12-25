@@ -65,6 +65,7 @@ const EVENTS = {
   start: () => true, bud: () => w.lv.snow.some((q) => Math.hypot(q[0] - w.ring.x, q[1] - w.ring.y) < w.ring.r), bridge: () => w.wither.some((v) => v > .5),
   fast: () => touched && w.cells.some((c) => c.r.fast && Math.hypot(c.x - w.ring.x, c.y - w.ring.y) < w.ring.r * .7), dry: () => w.walkers.some((o) => o.f === 'dry'),
   bush: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.lv.bushes.some((b) => Math.hypot(b[0] - o.p[0], b[1] - o.p[1]) < .8)), ride: () => w.walkers.some((o) => o.state === 'ride'), stuck: () => w.rafts.some((r) => r.stuck), passed: () => w.rafts.some((r) => r.s > 6.2),
+  ford: () => w.walkers.some((o) => o.path === w.lv.path2 && o.state === 'wait' && o.p && w.cells.some((c) => c.r.fast && c.wet > .5 && Math.hypot(c.x - o.p[0], c.y - o.p[1]) < 1.6)),
   over: () => w.cells.some((c) => c.r.over && c.wet > .5), gate: () => w.walkers.some((o) => o.state === 'wait' && o.p && w.gates.some((g) => g.open < .6 && Math.hypot(g.at[0] - o.p[0], g.at[1] - o.p[1]) < .8)), shut: () => w.gates.some((g) => g.open < .4),
 };
 const tell = () => { const v = T().tips[L][told - 1]; write('tip', v ? v[1] : ''); $('tip').hidden = !v; };

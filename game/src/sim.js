@@ -52,12 +52,13 @@ export function step(w, dt) {
   const { ring: g, lv } = w; w.t += dt; const k = Math.min(1, dt * 18); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; water(w, dt);
   (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .1; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
   // 茂み：春は道をふさぎ、輪が重なると枯れて通れる
-  (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.25); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : 3)); });
+  (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.25); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : b[2] || 3)); });
   for (const h of w.wheels) { const c = cellAt(w, h.river, h.s); const v = !c.frozen && c.wet > .5 && c.q >= h.need - .05 ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
   for (const q of w.gates) { const up = w.wheels[q.wheel].spin > .5; q.open += ((up ? 1 : 0) - q.open) * Math.min(1, dt * (up ? 6 : q.linger ? .75 : 5)); }
   for (const f of w.rafts) {
     const c = cellAt(w, f.river, f.s), rider = w.walkers.find((o) => o.on === f && o.state === 'ride'); f.dry = !c.frozen && c.wet < .5; f.still = c.frozen || inRing(w, c.x, c.y) || f.dry || c.q < .05;
-    if (rider && !f.still) f.s += dt * f.v * (.5 + .5 * c.q);
+    f.stuck = (lv.bushes || []).some((b, i) => w.bush[i] < .5 && (() => { const n = along(w.rv[f.river].r.pts, f.s + .75); return D(n, b) < .45; })());
+    if (rider && !f.still && !f.stuck) f.s += dt * f.v * (.5 + .5 * c.q);
     if (f.s > w.rv[f.river].L - .3) { if (rider) wash(w, rider, along(w.rv[f.river].r.pts, f.s)); f.s = f.dock; }
   }
   for (const o of w.walkers) {

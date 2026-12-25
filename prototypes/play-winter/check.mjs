@@ -3,7 +3,7 @@ import * as S from '../../game/src/sim.js'; import { LEVELS } from '../../game/s
 const copy = (w) => ({ ...w, ring: { ...w.ring }, cells: w.cells.map((c) => ({ ...c })), wheels: w.wheels.map((c) => ({ ...c })), gates: w.gates.map((c) => ({ ...c })), rafts: w.rafts.map((c) => ({ ...c })), walkers: w.walkers.map((c) => ({ ...c })), wither: [...w.wither], snow: [...w.snow], bush: [...w.bush] });
 // rafts と walker.on のつながりを保つ
 const clone = (w) => { const c = copy(w); c.walkers.forEach((o) => { if (o.on) o.on = c.rafts[w.rafts.indexOf(o.on)]; }); return c; };
-const prog = (w) => { let p = 0; for (const o of w.walkers) { if (o.state === 'home') { p += 100; continue; } if (o.state === 'swim') { p -= 3; } let s = 0; for (let i = 0; i < o.leg; i++) s += w.lv.path[i].pts ? S.len(w.lv.path[i].pts) : 5; s += w.lv.path[o.leg].pts ? o.s : o.on ? 1 + Math.min(4, Math.abs(o.on.s - w.lv.path[o.leg].board)) : 0; p += s; } return p + w.gates.reduce((a, g) => a + g.open * .5, 0) - w.falls * .3; };
+const prog = (w) => { let p = 0; for (const o of w.walkers) { if (o.state === 'home') { p += 100; continue; } if (o.state === 'swim') { p -= 3; } let s = 0; for (let i = 0; i < o.leg; i++) s += w.lv.path[i].pts ? S.len(w.lv.path[i].pts) : 5; s += w.lv.path[o.leg].pts ? o.s : o.on ? 1 + Math.min(4, Math.abs(o.on.s - o.on.dock)) : 0; p += s; } return p + w.gates.reduce((a, g) => a + g.open * .5, 0) - w.falls * .3; };
 const hold = (w, q, T) => { w.ring.on = true; w.ring.x = w.ring.tx = q[0]; w.ring.y = w.ring.ty = q[1]; for (let t = 0; t < T && !w.done; t += 1 / 30) S.step(w, 1 / 30); return w; };
 const SNOW = process.argv[3] === 'snow';
 const only = +process.argv[2] ? [+process.argv[2] - 1] : LEVELS.map((_, i) => i);

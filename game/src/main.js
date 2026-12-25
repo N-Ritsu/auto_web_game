@@ -9,7 +9,7 @@ const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
-let scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
+let noteT = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
 const T = () => TEXT[save.lang];
 
 async function makeScene() {
@@ -22,7 +22,7 @@ async function load(i) {
   save.last = L; store(); $('clear').hidden = $('shelf').hidden = true; $('btn-hint').hidden = true; words(); await scene.load(L, w); scene.resize();
 }
 function words() {
-  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('aim').textContent = t.aim(L + 1, LEVELS.length); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
+  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 function finish() {
@@ -47,12 +47,13 @@ on('btn-sound', () => { save.sound = !save.sound; store(); words(); }); on('btn-
 addEventListener('resize', () => scene && scene.resize()); addEventListener('keydown', (e) => { if (e.key === 'r') load(L); });
 
 // ---- 状態の変わり目で音を鳴らす
+function note(m) { $('tip').textContent = m; clearTimeout(noteT); noteT = setTimeout(words, 4500); }
 function listen() {
   const f = w.cells.some((c) => c.frozen); if (f !== seen.cells) { seen.cells = f; (f ? play.freeze : play.thaw)(); }
   const o = w.walkers[0]; if (o.state !== seen.state) { if (o.state === 'swim') play.splash(); if (o.state === 'ride') play.board(); seen.state = o.state; }
   if (o.state === 'walk' && (seen.step += 1 / 60) > .27) { seen.step = 0; play.step(o.f === 'ice'); }
   w.gates.forEach((g, i) => { const v = g.open > .5; if (v !== !!seen.gate[i]) { seen.gate[i] = v; play.gate(); } });
-  const n = w.snow.filter(Boolean).length; if (n > seen.snow) { seen.snow = n; play.snow(); }
+  const n = w.snow.filter(Boolean).length; if (n > seen.snow) play.snow(); if (n < seen.snow) note(T().drop); seen.snow = n;
 }
 function tick() {
   S.step(w, 1 / 60); listen(); idle += 1 / 60;

@@ -15,7 +15,7 @@ export function make(lv0) {
   lv.river.forEach((r, i) => { if (r.from != null) { const up = rv[r.from].ids.at(-1); cells[rv[i].ids[0]].up = up; cells[up].down.push(rv[i].ids[0]); } });
   // 上流から順に並べる
   const order = [], go = (k) => { order.push(k); cells[k].down.forEach(go); }; lv.river.forEach((r, i) => { if (r.from == null) go(rv[i].ids[0]); });
-  const w = { lv, cells, rv, order, t: 0, ring: { x: 6, y: 1, tx: 6, ty: 1, r: lv.ringR || 1.35, on: false }, wither: (lv.bridges || []).map(() => 0), wheels: (lv.wheels || []).map((h) => ({ ...h, spin: 0, a: 0 })), gates: (lv.gates || []).map((h) => ({ ...h, open: 0 })), rafts: (lv.rafts || []).map((f) => ({ ...f, s: f.s0 })), falls: 0, done: false, bush: (lv.bushes || []).map(() => 0), snow: (lv.snow || []).map(() => false),
+  const w = { lv, cells, rv, order, t: 0, ring: { x: 6, y: 1, tx: 6, ty: 1, r: lv.ringR || 1.35, on: false }, wither: (lv.bridges || []).map(() => 0), wheels: (lv.wheels || []).map((h) => ({ ...h, spin: 0, a: 0 })), gates: (lv.gates || []).map((h) => ({ ...h, open: 0 })), rafts: (lv.rafts || []).map((f) => ({ ...f, s: f.dock })), falls: 0, done: false, bush: (lv.bushes || []).map(() => 0), snow: (lv.snow || []).map(() => false),
     walkers: (lv.walkers || [0]).map((s) => ({ leg: 0, s, safe: [0, s], state: 'walk', wait: 0 })) };
   for (let i = 0; i < 400; i++) water(w, .05); return w;
 }
@@ -37,13 +37,15 @@ function water(w, dt) {
     if (!c.frozen) { const d = wet - c.wet; c.wet += Math.sign(d) * Math.min(Math.abs(d), k); } c.q += (q - c.q) * kq;
   }
 }
+// 見えている水の幅の半分。絵もこの値で描く
+export const shown = (c) => c.r.width / 2 * (.35 + .65 * c.wet) * (.6 + .4 * Math.min(1, c.q));
 export const riverAt = (w, p) => { let b = null, bd = 1e9; for (const c of w.cells) { const d = Math.hypot(c.x - p[0], c.y - p[1]); if (d < c.r.width / 2 + .02 && d < bd) { bd = d; b = c; } } return b; };
 export const cellAt = (w, r, s) => { const v = w.rv[r]; return w.cells[v.ids[Math.max(0, Math.min(v.n - 1, Math.floor(s / v.L * v.n)))]]; };
 export function footing(w, p) {
   const { lv } = w; const bi = (lv.bridges || []).findIndex((b) => segD(p, b.a, b.b) < b.width / 2);
   const gap = (lv.gaps || []).some((b) => { let d = 9; for (let i = 1; i < b.pts.length; i++) d = Math.min(d, segD(p, b.pts[i - 1], b.pts[i])); return d < b.width / 2; });
   const c = riverAt(w, p); if (!c && !gap) return 'land'; if (bi >= 0 && (lv.bridges[bi].kind === 'stone' || w.wither[bi] < .5)) return 'bridge'; if (gap) return null;
-  if (!c.r.fast && inRing(w, p[0], p[1], -.03)) return 'ice'; if (c.wet < .4) return 'dry'; return null;
+  if (!c.r.fast && inRing(w, p[0], p[1], -.03)) return 'ice'; if (c.wet < .45 || Math.abs((p[0] - c.x) * -Math.sin(c.a) + (p[1] - c.y) * Math.cos(c.a)) > shown(c)) return 'dry'; return null;
 }
 const SPEED = 1.35;
 export function step(w, dt) {
@@ -53,13 +55,17 @@ export function step(w, dt) {
   (lv.bushes || []).forEach((b, i) => { const c = inRing(w, b[0], b[1], -.25); w.bush[i] += ((c ? 1 : 0) - w.bush[i]) * Math.min(1, dt * (c ? 9 : 3)); });
   for (const h of w.wheels) { const c = cellAt(w, h.river, h.s); const v = !c.frozen && c.wet > .5 && c.q >= h.need - .05 ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
   for (const q of w.gates) { q.open += ((w.wheels[q.wheel].spin > .5 ? 1 : 0) - q.open) * Math.min(1, dt * 5); }
-  for (const f of w.rafts) { const c = cellAt(w, f.river, f.s); f.still = c.frozen || inRing(w, c.x, c.y) || c.wet < .5 || c.q < .05; if (!f.still) f.s += dt * f.v * (.5 + .5 * c.q); if (f.s > w.rv[f.river].L - .3) { for (const o of w.walkers) if (o.on === f) { wash(w, o, along(w.rv[f.river].r.pts, f.s)); } f.s = f.loop ?? 0; } }
+  for (const f of w.rafts) {
+    const c = cellAt(w, f.river, f.s), rider = w.walkers.find((o) => o.on === f && o.state === 'ride'); f.dry = !c.frozen && c.wet < .5; f.still = c.frozen || inRing(w, c.x, c.y) || f.dry || c.q < .05;
+    if (rider && !f.still) f.s += dt * f.v * (.5 + .5 * c.q);
+    if (f.s > w.rv[f.river].L - .3) { if (rider) wash(w, rider, along(w.rv[f.river].r.pts, f.s)); f.s = f.dock; }
+  }
   for (const o of w.walkers) {
     if (o.state === 'home') continue; if (o.state === 'swim') { if ((o.wait -= dt) <= 0) { [o.leg, o.s] = o.safe; o.state = 'walk'; o.on = null; } continue; }
     // 岸といかだの間は、ぴょんと跳ぶ。z は地面からの高さ（絵のため）
     if (o.state === 'hop') { o.u += dt / .38; const u = Math.min(1, o.u), to = o.on ? along(w.rv[o.on.river].r.pts, o.on.s) : o.to; o.p = [o.from[0] + (to[0] - o.from[0]) * u, o.from[1] + (to[1] - o.from[1]) * u, Math.atan2(to[1] - o.from[1], to[0] - o.from[0])]; o.z = Math.sin(u * Math.PI) * .7; if (u >= 1) { o.z = 0; o.state = o.on ? 'ride' : 'walk'; } continue; }
     const leg = lv.path[o.leg];
-    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - leg.board) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < 1 ) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = lv.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
+    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - f.dock) < .35) { o.on = f; o.from = o.p; o.u = 0; o.state = 'hop'; } continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < 1 ) { o.leg++; o.s = 0; o.on = null; o.from = o.p; o.to = lv.path[o.leg].pts[0]; o.u = 0; o.state = 'hop'; } continue; }
     const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
     const a = along(leg.pts, o.s + .2); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at)) || (lv.bushes || []).some((b, i) => w.bush[i] < .6 && D(a, b) < .45 && D(p, b) > D(a, b));
     o.run = clear(w, o); if (footing(w, a) && !shut) { o.s += SPEED * (o.run ? 1.9 : 1) * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
@@ -74,4 +80,4 @@ function clear(w, o) {
   for (let s = o.s; s < L; s += .15) { const p = along(pl, s); if (footing(w, p) !== 'land' || w.gates.some((q) => D(p, q.at) < .3) || (lv.bushes || []).some((b) => D(p, b) < .4) || (lv.snow || []).some((q, i) => !w.snow[i] && D(p, q) < .4)) return false; }
   return true;
 }
-const wash = (w, o, p) => { o.state = 'swim'; o.wait = 1.1; o.p = p; w.falls++; };
+const wash = (w, o, p) => { o.state = 'swim'; o.wait = 1.1; o.p = p; w.falls++; if (o.on) o.on.s = o.on.dock; o.lost = w.snow.some(Boolean); w.snow.fill(false); };

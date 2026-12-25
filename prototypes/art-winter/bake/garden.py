@@ -511,7 +511,7 @@ if __name__=='__main__':
     f,kind,ppu,q=sys.argv[1],sys.argv[2],float(sys.argv[3]),float(sys.argv[4]);spp=int(sys.argv[5]) if len(sys.argv)>5 else 64
     lv=json.load(open(f));name=os.path.splitext(os.path.basename(f))[0]
     s=reset();s.cycles.max_bounces=6;s.cycles.transparent_max_bounces=12;s.view_settings.look='AgX - Punchy'
-    winter='winter' in kind;random.seed(1);g=Garden(lv,winter,q);g.build(kind.startswith('data'));lights(winter,g.mood);w,h=frame_cam(lv)
+    winter='winter' in kind;random.seed(1);g=Garden(lv,winter,q);g.build(kind.startswith('data'));lights(winter,'morning' if kind=='dawn' else g.mood);w,h=frame_cam(lv)
     if kind.startswith('data'): data_pass();spp=1
     else:
         m=mat('sc',['#fff','#fff'][:1]*2 if 0 else ['#ffffff','#ffffff']);p=mesh('table',[(-20,20,-1.12),(40,20,-1.12),(40,-40,-1.12),(-20,-40,-1.12)],[(0,3,2,1)],m);p.is_shadow_catcher=True

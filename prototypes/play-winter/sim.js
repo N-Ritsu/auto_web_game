@@ -1,44 +1,55 @@
-// 冬の輪の決まり。画面とは関係なく、960×540 の庭の座標で計算する
-export const W = 960, H = 540, CS = 8, GW = W / CS, GH = H / CS;
-// 決まりの違いを比べる。A：輪を離すとすぐ溶ける。B：氷は少し残るが、旅人は寒いと眠って動かない
-export const RULES = { A: { melt: .25, sleep: false }, B: { melt: 3.2, sleep: true }, C: { melt: 1.6, sleep: false } };
-const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
-export const nearLine = (pl, p) => { let d = 1e9; for (let i = 1; i < pl.length; i++) d = Math.min(d, segD(p, pl[i - 1], pl[i])); return d; };
-export const along = (pl, s) => { for (let i = 1; i < pl.length; i++) { const L = Math.hypot(pl[i][0] - pl[i - 1][0], pl[i][1] - pl[i - 1][1]); if (s <= L || i === pl.length - 1) { const t = Math.min(1, s / L); return [pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * t, pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * t, Math.atan2(pl[i][1] - pl[i - 1][1], pl[i][0] - pl[i - 1][0])]; } s -= L; } };
-export const len = (pl) => pl.slice(1).reduce((a, p, i) => a + Math.hypot(p[0] - pl[i][0], p[1] - pl[i][1]), 0);
-export function make(lv, rule) {
-  const R = RULES[rule], w = { lv, R, t: 0, ring: { x: 480, y: 60, r: lv.r || 78, tx: 480, ty: 60 }, ice: new Float32Array(GW * GH), drift: lv.drift.map((d) => ({ ...d })), walkers: lv.starts.map((s, i) => ({ s, i, safe: s, state: 'walk', wait: 0 })), falls: 0, done: false, wither: lv.bridges.map(() => 0) };
-  w.L = len(lv.path); return w;
+// 冬の輪の決まり。画面とは無関係に、横12×縦10の庭の座標で計算する（絵の係と共通の座標）
+export const CELL = 0.25;
+const D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+export const along = (pl, s) => { for (let i = 1; i < pl.length; i++) { const L = D(pl[i], pl[i - 1]); if (s <= L || i === pl.length - 1) { const t = Math.max(0, Math.min(1, s / L)); return [pl[i - 1][0] + (pl[i][0] - pl[i - 1][0]) * t, pl[i - 1][1] + (pl[i][1] - pl[i - 1][1]) * t, Math.atan2(pl[i][1] - pl[i - 1][1], pl[i][0] - pl[i - 1][0])]; } s -= L; } };
+export const len = (pl) => pl.slice(1).reduce((a, p, i) => a + D(p, pl[i]), 0);
+export const segD = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t); };
+
+// 面のデータ → 計算用の状態
+export function make(lv) {
+  const cells = [], rv = lv.river.map((r) => { const L = len(r.pts), n = Math.max(2, Math.round(L / CELL)), ids = []; for (let i = 0; i < n; i++) { const s = (i + .5) * L / n, q = along(r.pts, s), k = cells.length; cells.push({ r, s, x: q[0], y: q[1], a: q[2], up: i ? k - 1 : -1, down: [], wet: 1, q: 1, frozen: false }); ids.push(k); if (i) cells[k - 1].down.push(k); } return { r, L, n, ids }; });
+  lv.river.forEach((r, i) => { if (r.from != null) { const up = rv[r.from].ids.at(-1); cells[rv[i].ids[0]].up = up; cells[up].down.push(rv[i].ids[0]); } });
+  // 上流から順に並べる
+  const order = [], go = (k) => { order.push(k); cells[k].down.forEach(go); }; lv.river.forEach((r, i) => { if (r.from == null) go(rv[i].ids[0]); });
+  const w = { lv, cells, rv, order, t: 0, ring: { x: 6, y: 1, tx: 6, ty: 1, r: lv.ringR || 1.35, on: false }, wither: (lv.bridges || []).map(() => 0), wheels: (lv.wheels || []).map((h) => ({ ...h, spin: 0, a: 0 })), gates: (lv.gates || []).map((h) => ({ ...h, open: 0 })), rafts: (lv.rafts || []).map((f) => ({ ...f, s: f.s0 })), falls: 0, done: false,
+    walkers: (lv.walkers || [0]).map((s) => ({ leg: 0, s, safe: [0, s], state: 'walk', wait: 0 })) };
+  for (let i = 0; i < 400; i++) water(w, .05); return w;
 }
-export const river = (lv, p) => lv.rivers.findIndex((r) => nearLine(r.line, p) < r.w / 2);
-export const iceAt = (w, p) => { const x = p[0] / CS | 0, y = p[1] / CS | 0; return x >= 0 && y >= 0 && x < GW && y < GH ? w.ice[y * GW + x] : 0; };
-const onBridge = (w, p) => w.lv.bridges.findIndex((b) => segD(p, b.a, b.b) < b.w / 2);
-const onDrift = (w, p) => w.drift.find((d) => { const q = along(w.lv.rivers[d.river].line, d.s); return Math.hypot(p[0] - q[0], p[1] - q[1]) < d.r; });
+const inRing = (w, x, y, m = 0) => w.ring.on && Math.hypot(x - w.ring.x, y - w.ring.y) < w.ring.r + m;
+function water(w, dt) {
+  const { cells: C } = w; const k = Math.min(1, dt * 11);
+  for (const c of C) { const nx = -Math.sin(c.a) * c.r.width * .42, ny = Math.cos(c.a) * c.r.width * .42; c.frozen = inRing(w, c.x, c.y) && inRing(w, c.x + nx, c.y + ny) && inRing(w, c.x - nx, c.y - ny); }
+  for (let i = w.order.length - 1; i >= 0; i--) { const c = C[w.order[i]]; c.pass = !c.frozen && (!c.down.length || c.down.some((d) => C[d].pass)); }
+  for (const i of w.order) {
+    const c = C[i], u = c.up < 0 ? null : C[c.up]; let wet, q;
+    if (!u) { wet = 1; q = c.pass ? 1 : 0; } else { wet = u.frozen ? 0 : u.wet > .55 ? 1 : 0; const br = u.down.filter((d) => C[d].pass).length; q = c.pass && u.q > .02 ? u.q / Math.max(1, u.down.length > 1 ? br : 1) : 0; }
+    if (!c.frozen) { const d = wet - c.wet; c.wet += Math.sign(d) * Math.min(Math.abs(d), k); } c.q += (q - c.q) * k;
+  }
+}
+export const riverAt = (w, p) => { let b = null, bd = 1e9; for (const c of w.cells) { const d = Math.hypot(c.x - p[0], c.y - p[1]); if (d < c.r.width / 2 + .02 && d < bd) { bd = d; b = c; } } return b; };
+export const cellAt = (w, r, s) => { const v = w.rv[r]; return w.cells[v.ids[Math.max(0, Math.min(v.n - 1, Math.floor(s / v.L * v.n)))]]; };
 export function footing(w, p) {
-  if (river(w.lv, p) < 0) return 'land';
-  const b = onBridge(w, p); if (b >= 0 && w.wither[b] < .5) return 'bridge';
-  if (iceAt(w, p) > 0) return 'ice'; const d = onDrift(w, p); if (d) return d; return null;
+  const { lv } = w; const bi = (lv.bridges || []).findIndex((b) => segD(p, b.a, b.b) < b.width / 2);
+  const gap = (lv.gaps || []).some((b) => { let d = 9; for (let i = 1; i < b.pts.length; i++) d = Math.min(d, segD(p, b.pts[i - 1], b.pts[i])); return d < b.width / 2; });
+  const c = riverAt(w, p); if (!c && !gap) return 'land'; if (bi >= 0 && (lv.bridges[bi].kind === 'stone' || w.wither[bi] < .5)) return 'bridge'; if (gap) return null;
+  if (inRing(w, p[0], p[1], -.03)) return 'ice'; if (c.wet < .4) return 'dry'; return null;
 }
+const SPEED = 1.35;
 export function step(w, dt) {
-  const { ring: g, lv, R } = w; w.t += dt; const k = Math.min(1, dt * 16); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k;
-  for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; if (Math.hypot(x * CS + 4 - g.x, y * CS + 4 - g.y) < g.r) w.ice[i] = R.melt; else if (w.ice[i] > 0) w.ice[i] -= dt; }
-  lv.bridges.forEach((b, i) => { const c = segD([g.x, g.y], b.a, b.b) < g.r - 6; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
-  for (const d of w.drift) { const r = lv.rivers[d.river], q = along(r.line, d.s); d.frozen = iceAt(w, q) > 0; if (!d.frozen) { const v = r.v * dt; d.s += v; for (const o of w.walkers) if (o.on === d) { o.off = o.off; } const L = len(r.line); if (d.s > L + 60) { d.s = -60; } } }
+  const { ring: g, lv } = w; w.t += dt; const k = Math.min(1, dt * 18); g.x += (g.tx - g.x) * k; g.y += (g.ty - g.y) * k; water(w, dt);
+  (lv.bridges || []).forEach((b, i) => { const c = b.kind !== 'stone' && g.on && segD([g.x, g.y], b.a, b.b) < g.r - .1; w.wither[i] += ((c ? 1 : 0) - w.wither[i]) * Math.min(1, dt * 9); });
+  for (const h of w.wheels) { const c = cellAt(w, h.river, h.s); const v = !c.frozen && c.wet > .5 && c.q >= h.need - .05 ? 1 : 0; h.spin += (v - h.spin) * Math.min(1, dt * 4); h.a += h.spin * dt * 3; }
+  for (const q of w.gates) { q.open += ((w.wheels[q.wheel].spin > .5 ? 1 : 0) - q.open) * Math.min(1, dt * 5); }
+  for (const f of w.rafts) { const c = cellAt(w, f.river, f.s); f.still = c.frozen || inRing(w, c.x, c.y) || c.wet < .5 || c.q < .05; if (!f.still) f.s += dt * f.v * (.5 + .5 * c.q); if (f.s > w.rv[f.river].L - .3) { for (const o of w.walkers) if (o.on === f) { wash(w, o, along(w.rv[f.river].r.pts, f.s)); } f.s = f.loop ?? 0; } }
   for (const o of w.walkers) {
-    if (o.state === 'home') continue;
-    if (o.state === 'swim') { o.wait -= dt; if (o.wait <= 0) { o.state = 'walk'; o.s = o.safe; } continue; }
-    const p = along(lv.path, o.s), f = footing(w, p);
-    if (!f) { o.state = 'swim'; o.wait = 1.4; w.falls++; o.at = p; continue; } if (f === 'land') o.safe = o.s;
-    o.cold = Math.hypot(p[0] - g.x, p[1] - g.y) < g.r; if (R.sleep && o.cold && f === 'land') { o.state = 'sleep'; continue; }
-    const n = o.s + 46 * dt, ah = along(lv.path, o.s + 9), fr = w.walkers.some((q) => q !== o && q.state !== 'home' && q.s > o.s && q.s - o.s < 24);
-    if (!fr && footing(w, ah)) { o.s = n; o.state = 'walk'; } else o.state = 'wait';
-    if (o.s >= w.L - 2) o.state = 'home';
+    if (o.state === 'home') continue; if (o.state === 'swim') { if ((o.wait -= dt) <= 0) { [o.leg, o.s] = o.safe; o.state = 'walk'; o.on = null; } continue; }
+    const leg = lv.path[o.leg];
+    if (leg.raft != null) { const f = w.rafts[leg.raft]; if (!o.on) { o.state = 'wait'; if (Math.abs(f.s - leg.board) < .3) o.on = f; else continue; } o.state = 'ride'; o.p = along(w.rv[f.river].r.pts, f.s); if (f.still && Math.abs(f.s - leg.off) < .75 ) { o.leg++; o.s = 0; o.on = null; o.state = 'walk'; } continue; }
+    const p = along(leg.pts, o.s), f = footing(w, p); if (!f) { wash(w, o, p); continue; } if (f === 'land') o.safe = [o.leg, o.s];
+    const a = along(leg.pts, o.s + .2); const shut = w.gates.some((q) => q.open < .6 && D(a, q.at) < .3 && D(p, q.at) > D(a, q.at));
+    if (footing(w, a) && !shut) { o.s += SPEED * dt; o.state = 'walk'; } else o.state = 'wait'; o.p = p; o.dir = p[2]; o.f = f;
+    if (o.s >= len(leg.pts) - .02) { if (o.leg === lv.path.length - 1) o.state = 'home'; else { o.leg++; o.s = 0; } }
   }
   if (w.walkers.every((o) => o.state === 'home')) w.done = true;
 }
-export const LEVELS = [
-  { t: '川を輪で凍らせて、旅人を家まで渡らせる', path: [[60, 300], [900, 280]], rivers: [{ line: [[470, -20], [500, 280], [450, 560]], w: 210, v: 60 }], bridges: [], drift: [], starts: [40] },
-  { t: '輪が花の橋にかかると、橋は枯れて消える', path: [[50, 300], [430, 300], [520, 200], [910, 200]], rivers: [{ line: [[300, -20], [300, 560]], w: 120, v: 60 }, { line: [[540, -20], [540, 560]], w: 170, v: 60 }], bridges: [{ a: [440, 290], b: [640, 200], w: 60 }], drift: [], starts: [40] },
-  { t: '旅人は3人。先頭と後ろで、必要な季節が違う', path: [[40, 380], [330, 330], [600, 260], [920, 240]], rivers: [{ line: [[300, -20], [330, 560]], w: 130, v: 60 }, { line: [[560, -20], [590, 560]], w: 120, v: 60 }], bridges: [{ a: [505, 285], b: [655, 252], w: 60 }], drift: [], starts: [150, 90, 30] },
-  { t: '丸太は、凍らせるとその場で止まる', path: [[50, 290], [910, 290]], rivers: [{ line: [[480, -20], [480, 560]], w: 260, v: 70 }], bridges: [], drift: [{ river: 0, s: 40, r: 52 }, { river: 0, s: 300, r: 52 }], starts: [60] },
-];
+const wash = (w, o, p) => { o.state = 'swim'; o.wait = 1.1; o.p = p; w.falls++; };

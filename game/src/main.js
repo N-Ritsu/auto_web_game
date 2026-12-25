@@ -7,6 +7,7 @@ const $ = (id) => document.getElementById(id), cv = $('view'), q = new URLSearch
 const KEY = 'winter-ring-1';
 const save = { done: {}, snow: {}, sound: true, lang: (navigator.language || 'ja').startsWith('ja') ? 'ja' : 'en', last: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { /* 保存できない環境でも遊べる */ }
+let opening = true; // 題字は、開いてから最初に輪を動かすまで
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
 let noteT = 0, lastPointer = null, busy = false, acc = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
@@ -30,7 +31,7 @@ async function load(i) {
 // 次の庭の絵を先に読んでおく
 const ahead = (n) => { if (n < LEVELS.length) for (const k of ['spring', 'winter', 'data_spring']) new Image().src = `art/levels/${String(n + 1).padStart(2, '0')}_${k}.webp`; };
 function words() {
-  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
+  const t = T(); document.documentElement.lang = save.lang; document.title = t.title; $('logo').alt = t.title; if (opening) { const g = $('logo'), f = `art/ui/logo_${save.lang}.webp`; g.onload = () => { g.hidden = !opening; }; g.onerror = () => { g.hidden = true; }; if (!g.src.endsWith(f)) g.src = f; } $('aim').textContent = t.aim(L + 1, LEVELS.length); clearTimeout(noteT); $('tip').textContent = t.tips[L] || ''; $('btn-hint').textContent = t.hint;
   $('btn-replay').textContent = t.again; $('btn-next').textContent = t.next; $('shelf-title').textContent = t.shelf; $('btn-close').textContent = t.close; $('btn-lang').textContent = save.lang === 'ja' ? 'EN' : '日本語'; $('btn-sound').classList.toggle('off', !save.sound); setSound(save.sound);
 }
 function finish() {
@@ -45,7 +46,7 @@ function shelf() {
 // ---- 操作：マウスは輪がそのまま付いてくる。指は、輪が指で隠れないように、触れた所からのずれを保って動かす
 let grab = null;
 function lim(p) { return [Math.max(-.2, Math.min(12.2, p[0])), Math.max(-.2, Math.min(10.2, p[1]))]; }
-const put = (p) => { [w.ring.tx, w.ring.ty] = lim(p); if (!touched) { touched = true; } idle = 0; };
+const put = (p) => { [w.ring.tx, w.ring.ty] = lim(p); touched = true; if (opening) { opening = false; $('logo').classList.add('gone'); setTimeout(() => { $('logo').hidden = true; }, 900); } idle = 0; };
 cv.addEventListener('pointerdown', (e) => { wake(); if (!w || busy) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') { put(p); return; } cv.setPointerCapture(e.pointerId); const d = [w.ring.tx - p[0], w.ring.ty - p[1]]; grab = Math.hypot(...d) < w.ring.r * 1.25 ? d : [0, -1.5]; put([p[0] + grab[0], p[1] + grab[1]]); });
 cv.addEventListener('pointermove', (e) => { lastPointer = e.pointerType === 'mouse' ? [e.clientX, e.clientY] : null; if (!w || busy) return; const p = scene.toGround(e.clientX, e.clientY); if (e.pointerType === 'mouse') put(p); else if (grab) put([p[0] + grab[0], p[1] + grab[1]]); });
 for (const n of ['pointerup', 'pointercancel']) cv.addEventListener(n, () => { grab = null; });

@@ -1,6 +1,7 @@
 // index.html があり、そこから読み込むファイルが実在することを確かめる
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 
 test('index.html が読み込むファイルがすべて存在する', () => {
@@ -19,4 +20,9 @@ test('試作のページが読み込むファイルがすべて存在し、game/
       const u = new URL(a || b, at); assert.ok(u.href.startsWith(root), `${f} → ${u}`); assert.ok(existsSync(u), `${f} → ${u}`);
     }
   }
+});
+
+test('試作「熱を運ぶ」：4つの灯りとも、ともす行き方がある', () => {
+  const out = execSync('node prototypes/play-heat/routes.mjs', { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
+  assert.equal((out.match(/：○/g) || []).length, 4, out); assert.match(out, /^雪だけで上の段へは行けない：×/m);
 });

@@ -87,7 +87,7 @@ void main(){
   float ch=texture(chill,g/land).r*land01*(1.-isW);S.rgb=mix(S.rgb,vec3(.86,.93,.95)*mix(mul,vec3(1.),.3)*S.a,ch*.62*smoothstep(.30,.75,fbm(g*6.)+ch*.35)); // 輪が通ったあとの、溶けかけの霜
   // ---- 冬
   vec4 W=texture(win,v+bend*fast);
-  float riv=smoothstep(.02,-.06,zz-WL)*step(abs(fl.y),1.35)*(1.-step(.35,D.r))*land01;
+  float riv=smoothstep(.02,-.06,zz-WL)*step(abs(fl.y),1.35)*(1.-step(.35,D.r))*land01*step(-.02,gw.y)*step(gw.y,land.y);
   if(fast>.5){if(isW>0.)WATERON(W)} // 急流は、輪の中でも凍らずに流れる
   else if(riv>0.){ // 水が来ていない所には氷がなく、雪をかぶった川底が見える
     vec3 dry=mix(vec3(dot(dryS.rgb,vec3(.33))),vec3(.80,.87,.95)*mul,.48+.42*smoothstep(.42,.62,fbm(g*4.)));

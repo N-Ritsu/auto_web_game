@@ -10,7 +10,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 let opening = true, told = 0; // 題字は、開いてから最初に輪を動かすまで
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* 同上 */ } };
 
-let noteT = 0, lastPointer = null, busy = false, acc = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
+let noteT = 0, lastPointer = null, busy = false, acc = 0, after = 0, scene, w, L = 0, cleared = 0, seen = {}, idle = 0, touched = false, hinting = 0, demo = 0, paused = false, manual = false, stuck = 0;
 const T = () => TEXT[save.lang];
 
 // 日本語を文節の切れ目（|）でだけ折り返す
@@ -81,7 +81,7 @@ function listen() {
 }
 function tick() {
   S.step(w, 1 / 60); listen(); watch(); idle += 1 / 60;
-  if (w.done && !cleared) { cleared = w.t; }
+  if (w.done && !cleared) { cleared = w.t; after = 0; }
 }
 // 触る前は、輪の動かし方を見せる。ヒントを押した後は、置く場所を見せる
 function ghost(t) {
@@ -96,7 +96,7 @@ function frame(t) {
   if (!document.hidden) { slow = slow * .97 + d * .03; if (slow > .026 && t - tuned > 2500 && (scene.quality ?? 1) > .5) { scene.quality = (scene.quality ?? 1) - .17; tuned = t; slow = .016; scene.resize(); } }
   demo += d; hinting = Math.max(0, hinting - d); if (!$('shelf').hidden) paused = true; else paused = false;
   if (!paused && !w.done) { acc += d; while (acc > 1 / 60) { tick(); acc -= 1 / 60; } stuck = w.walkers.some((o) => o.state === 'walk') ? Math.max(0, stuck - d * 2) : stuck + d; if (stuck > 14 && !hinting) $('btn-hint').hidden = false; }
-  else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); if (cleared && w.t - cleared > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
+  else if (w.done && !paused) { S.step(w, Math.min(d, 1 / 30)); after += d; if (cleared && after > .7 && $('clear').hidden && $('shelf').hidden) { cleared = 0; finish(); } }
   scene.render(w, t / 1000, ghost(t / 1000));
 }
 vase(); scene = await makeScene(); scene.resize(); await load(q.has('l') ? +q.get('l') - 1 : Math.min(save.last || 0, LEVELS.length - 1)); requestAnimationFrame(frame);

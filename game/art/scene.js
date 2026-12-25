@@ -144,7 +144,7 @@ void main(){
   float ang=atan(g.y-ring.y,g.x-ring.x),bd=m.z/.062,on=(1.-ring.w)*mix(.0,1.,ongr>.01?1.:0.);
   float rim=exp(-abs(m.z)*11.)*.30+exp(-max(-m.z,0.)*5.)*step(m.z,0.)*.07;
   c.rgb+=(1.-ring.w)*rimC*rim*c.a*mix(.12,1.,land01)*.6;
-  c.rgb*=1.-.26*smoothstep(.40,.0,m.z)*step(0.,m.z)*(1.-m.y)*land01;
+  c.rgb*=1.-.26*(1.-ring.w)*smoothstep(.40,.0,m.z)*step(0.,m.z)*(1.-m.y)*land01;
   if(abs(bd)<1.){ float prof=sqrt(max(0.,1.-bd*bd)), lit=clamp(-cos(ang+.75)*bd*.55+prof*.75,0.,1.), body=smoothstep(1.,.80,abs(bd));
     vec3 h=mix(vec3(.30,.50,.70),vec3(.86,.96,1.),lit)*mix(rimC,vec3(1.),.55); h+=pow(clamp(1.-abs(bd+.30),0.,1.),5.)*(.35+.65*pow(.5+.5*cos(ang*2.+1.4),3.)); h=mix(h,vec3(.97,1.,1.),.75*smoothstep(.52,.70,fbm(vec2(ang*9.,bd*1.2)+7.)));
     c.rgb=mix(c.rgb,h*mix(mul,vec3(1.),.6),body*(1.-ring.w)*step(.5,c.a+land01)); c.a=max(c.a,body*(1.-ring.w)*land01); }
@@ -326,7 +326,8 @@ export async function createScene(canvas, levels) {
     // 輪の中の雪、外の花びら
     for (const f of flakes) { const fall = (f.p + t * .16 * f.s) % 1, al = Math.min(1, fall * 6, (1 - fall) * 8) * .9 * (1 - dk); dot(R.x + Math.cos(f.a) * f.r * R.r + Math.sin(t * .8 + f.a * 3) * .08, R.y + Math.sin(f.a) * f.r * R.r, (1 - fall) * 1.6, .016 + .020 * f.s, [al, al, al, al], [.2, 0]); }
     if (night && dk < .5) for (const f of petals) { const x = f.x * .9 + .5 * Math.sin(t * .35 * f.s + f.p * 9), y = f.y * .95 + .4 * Math.cos(t * .3 * f.s + f.x), g = Math.max(0, Math.sin(t * 1.1 * f.s + f.p * 20)) ** 2; if (x < .2 || x > 11.8 || y < .4 || y > 9.8 || Math.hypot(x - R.x, y - R.y) < R.r + .2) continue; dot(x, y, .45, .16, [.30 * g, .34 * g, .08 * g, 0]); dot(x, y, .45, .032, [g, g, .55 * g, g], [.2, 0]); }
-    else for (const f of petals) { const u = (f.p + t * .035 * f.s) % 1, x = (f.x + u * 5) % 14 - 1, y = (f.y + u * 2) % 11 - .5; if (Math.hypot(x - R.x, y - R.y) < R.r + .3) continue; const a = Math.min(1, u * 8, (1 - u) * 8) * .95; dot(x, y, .25 + (1 - u) * 1.3 + .12 * Math.sin(t * 1.4 + f.x), .045, [a, a * .78, a * .85, a], [.7, 0], .35 + .5 * Math.abs(Math.sin(t * 2 + f.y * 3))); }
+    if (dk > .05) for (let k = 0; k < 90; k++) { const sp = .10 + (k * 7 % 10) / 90, u = (k * .377 + t * sp) % 1, x = -1.5 + u * 15.5, y = (k * 2.71 % 12) - 1 + 1.3 * Math.sin(u * 6 + k) + u * 1.5, z = .4 + 1.6 * Math.abs(Math.sin(u * 5 + k * 1.3)), a = dk * Math.min(1, u * 10, (1 - u) * 10), q = .045 + .035 * (k % 4) / 3; dot(x, y, z, q, [a, a * (.70 + .05 * (k % 4)), a * (.80 + .04 * (k % 3)), a], [.6, 0], .3 + .6 * Math.abs(Math.sin(t * 2.4 + k))); } // 夜明けの花吹雪
+    if (!(night && dk < .5)) for (const f of petals) { const u = (f.p + t * .035 * f.s) % 1, x = (f.x + u * 5) % 14 - 1, y = (f.y + u * 2) % 11 - .5; if (Math.hypot(x - R.x, y - R.y) < R.r + .3) continue; const a = Math.min(1, u * 8, (1 - u) * 8) * .95; dot(x, y, .25 + (1 - u) * 1.3 + .12 * Math.sin(t * 1.4 + f.x), .045, [a, a * .78, a * .85, a], [.7, 0], .35 + .5 * Math.abs(Math.sin(t * 2 + f.y * 3))); }
   }
   const api = { load, resize, toGround, toScreen, render, view, quality: 1 };
   return api;

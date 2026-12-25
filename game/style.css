@@ -133,3 +133,6 @@ html:not(.wide) #vase { --v: clamp(96px, 30vw, 150px); left: 7%; bottom: max(20p
 #tip { transition: opacity .3s; }
 body:has(#clear:not([hidden])) #tip { opacity: 0; }
 @media (max-width: 700px) { .card.bud::before { width: 22px; height: 30px; right: -3px; bottom: -3px; } .card.snow::before { width: 34px; height: 34px; } }
+
+/* 夜が明けたら、机の上の物も朝の色に戻る */
+.dawn #vase, .dawn #hud .btn, .dawn #tip { filter: none; transition: filter 3s; }

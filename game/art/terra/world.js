@@ -1,7 +1,10 @@
 // 「熱を運ぶ」地続きの土地を、景色として見せて遊ぶ。決まりは制作の sim.js / map.js / guide.js（読むだけ）
-// 使い方：world.html の要素を置き、start({ S, land, guide, WHY, POWER, goal }) を呼ぶ
+// 使い方：<canvas id="c"> を置き、ui.css と world.css を読み、start({ S, land, guide, WHY, POWER, goal }) を呼ぶ
 import { createTerra } from './terra.js';
-export async function start({ S, land, guide, WHY, POWER, goal, save }) {
+// 計器・案内・札の部品。ページの側には <canvas id="c"> だけあればよい（古い並びが残っていても、ここで置き換える）
+const HUD = `<div id="top"><div id="ember"><div id="lvl"></div><b id="heatn"></b></div><div id="pows"><div id="pcold"></div><div id="pwarm"></div></div><div id="goal"></div></div><div id="why" hidden></div><div id="say"></div><div id="stick" hidden><i></i></div><button id="mode" hidden><span></span></button><div id="pick" hidden><button id="cold"><img alt=""><div></div></button><button id="warm"><img alt=""><div></div></button></div>`;
+export async function start({ S, land, guide, WHY, POWER, goal }) {
+  for (const i of ['top', 'why', 'say', 'stick', 'mode', 'pick']) document.getElementById(i)?.remove(); document.getElementById('c').insertAdjacentHTML('afterend', HUD);
   const { GW, GH, N, SEA } = S, K = 24 / 44, Z = .50, U = 2, NX = GW * U, NY = GH * U, MW = GW * K, MH = GH * K, $ = (i) => document.getElementById(i), c = $('c'), f32 = (n) => new Float32Array(n);
   const F = Object.fromEntries(['H', 'S', 'W', 'I', 'VX', 'VY', 'G', 'L'].map((k) => [k, f32(NX * NY)])), one = Object.fromEntries(['S', 'VX', 'VY', 'G', 'L'].map((k) => [k, f32(N)])), cold = f32(N);
   const T = await createTerra(c, { w: MW, h: MH, nx: NX, ny: NY, sea: true, isle: false, shore: 0, cam: { x: MW / 2, y: MH / 2, z: .6, dist: 24.5, pitch: 41, fov: 30, light: 'frost', to: 'dawn', warm: 'spring', edge: .5, mix: 0, clear: 0 } });

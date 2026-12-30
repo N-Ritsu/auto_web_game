@@ -2,14 +2,14 @@
 // 使い方：<canvas id="c"> を置き、ui.css と world.css を読み、start({ S, land, guide, WHY, POWER, goal }) を呼ぶ
 import { createTerra } from './terra.js';
 // 計器・案内・札の部品。ページの側には <canvas id="c"> だけあればよい（古い並びが残っていても、ここで置き換える）
-const HUD = `<div id="top"><div id="ember"><div id="lvl"></div><b id="heatn"></b></div><div id="pows"><div id="pcold"></div><div id="pwarm"></div></div><div id="goal"></div></div><div id="why" hidden></div><div id="say"></div><div id="stick" hidden><i></i></div><button id="mode" hidden><span></span></button><div id="pick" hidden><button id="cold"><img alt=""><div></div></button><button id="warm"><img alt=""><div></div></button></div>`;
+const HUD = `<div id="top"><div id="ember"><div id="lvl"></div><b id="heatn"></b></div><div id="pows"><div id="pcold"></div><div id="pwarm"></div></div><div id="goal"></div></div><div id="marks"></div><div id="why" hidden></div><div id="say"></div><div id="stick" hidden><i></i></div><button id="mode" hidden><span></span></button><div id="pick" hidden><button id="cold"><img alt=""><div></div></button><button id="warm"><img alt=""><div></div></button></div>`;
 export async function start({ S, land, guide, WHY, POWER, goal }) {
   for (const i of ['top', 'why', 'say', 'stick', 'mode', 'pick']) document.getElementById(i)?.remove(); document.getElementById('c').insertAdjacentHTML('afterend', HUD);
   const { GW, GH, N, SEA } = S, K = 24 / 44, Z = .50, U = 2, NX = GW * U, NY = GH * U, MW = GW * K, MH = GH * K, $ = (i) => document.getElementById(i), c = $('c'), f32 = (n) => new Float32Array(n);
   const F = Object.fromEntries(['H', 'S', 'W', 'I', 'VX', 'VY', 'G', 'L'].map((k) => [k, f32(NX * NY)])), one = Object.fromEntries(['S', 'VX', 'VY', 'G', 'L'].map((k) => [k, f32(N)])), cold = f32(N);
   const T = await createTerra(c, { w: MW, h: MH, nx: NX, ny: NY, sea: true, isle: false, shore: 0, cam: { x: MW / 2, y: MH / 2, z: .6, dist: 24.5, pitch: 41, fov: 30, light: 'frost', to: 'dawn', warm: 'spring', edge: .5, mix: 0, clear: 0 } });
   const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  let w, t = 0, ptr = [innerWidth / 2, innerHeight * .4], btn = 0, face = 0, look = [0, -1], manual = false, dawn = 0, tipS = {}, fx = [], shown = [], slow = 0, touch = matchMedia('(pointer: coarse)').matches, stick = null, mode = 1;
+  let w, t = 0, ptr = [innerWidth / 2, innerHeight * .4], btn = 0, face = 0, look = [0, -1], manual = false, dawn = 0, tipS = {}, fx = [], shown = [], slow = 0, warmup = 90, touch = matchMedia('(pointer: coarse)').matches, stick = null, mode = 1;
   const trees = [], tufts = [];
   const load = () => { w = S.make(land()); cold.fill(0); tipS = {}; fx = []; shown = []; dawn = 0; const m = w.me; T.cam.x = m.x * K; T.cam.y = m.y * K; plant(); follow(1); };
 
@@ -25,7 +25,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
   // 斜めの岸や崖が階段に見えないように、角の升目は隣の値を借りる（Scale2x の考え方）
   const src = new Int32Array(NX * NY), mapSrc = () => { const G = w.map.G, P = w.map.P, eq = (p, q) => Math.abs(G[p] + P[p] - G[q] - P[q]) < .12; for (let y = 0, k = 0; y < NY; y++) for (let x = 0; x < NX; x++, k++) { const X = x >> 1, Y = y >> 1, i = Y * GW + X, at = (p, q) => Math.max(0, Math.min(GH - 1, q)) * GW + Math.max(0, Math.min(GW - 1, p)), sx = x & 1 ? 1 : -1, sy = y & 1 ? 1 : -1, h = at(X + sx, Y), v = at(X, Y + sy), h0 = at(X - sx, Y), v0 = at(X, Y - sy); src[k] = eq(h, v) && !eq(h, v0) && !eq(v, h0) ? h : i; } };
 
-  function follow(k) { const m = w.me, asp = innerWidth / innerHeight, tall = asp < 1, a = T.cam, e = smooth(0, 1, dawn); a.dist = tall ? 15.5 : 24.5 + 3 * e; const vw = tall ? 5.2 : Math.min(MW / 2, 12.2 * Math.min(1.25, asp / 1.78)), cl = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi), lead = [look[0] * .7, look[1] * .5];
+  function follow(k) { const m = w.me, asp = innerWidth / innerHeight, tall = asp < 1, a = T.cam, e = smooth(0, 1, dawn); a.dist = tall ? 14.5 : 21 + 5 * e; const vw = tall ? 4.9 : Math.min(MW / 2, 10.6 * Math.min(1.25, asp / 1.78)), cl = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi), lead = [look[0] * .7, look[1] * .5];
     a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - 1.1 + lead[1], 6.6, MH - 4.2) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
 
   // ── 操作
@@ -43,7 +43,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
   // ── 計算の値 → 描く値。高さ・水・氷は段のまま、雪・流れ・色はなめらかに
   function fields() {
     const { G, M, A, W, I, P, fx: qx, fy: qy } = w, TT = w.T;
-    for (let i = 0; i < N; i++) { const s = G[i] <= SEA, d = Math.max(.3, W[i]), a = A[i]; one.S[i] = w.S[i] * Z; one.VX[i] = s ? .12 : ((qx[i] || 0) + (qx[i - 1] || 0)) * .5 / d * K; one.VY[i] = s ? .08 : ((qy[i] || 0) + (qy[i - GW] || 0)) * .5 / d * K; const q = a > .05 ? clamp((a - TT[i]) / a) : 0; cold[i] += (q - cold[i]) * .1; one.G[i] = (G[i] < .2 ? .35 : M[i]) * (1 - cold[i]) - cold[i] * .8; one.L[i] = s ? a : a * (1 - .35 * cold[i]); }
+    for (let i = 0; i < N; i++) { const s = G[i] <= SEA, d = Math.max(.3, W[i]), a = A[i]; one.S[i] = w.S[i] * Z; one.VX[i] = s ? .12 : ((qx[i] || 0) + (qx[i - 1] || 0)) * .5 / d * K; one.VY[i] = s ? .08 : ((qy[i] || 0) + (qy[i - GW] || 0)) * .5 / d * K; const q = a > .05 ? clamp((a - TT[i]) / a) : 0; cold[i] += (q - cold[i]) * .1; one.G[i] = M[i] * (1 - cold[i]) - cold[i] * .8; one.L[i] = s ? a : a * (1 - .35 * cold[i]); }
     for (let y = 0, k = 0; y < NY; y++) for (let x = 0; x < NX; x++, k++) { const X = x >> 1, Y = y >> 1; let i = Y * GW + X; const i2 = Math.max(0, Math.min(GW - 1, X + (x & 1 ? 1 : -1))) - X, j2 = (Math.max(0, Math.min(GH - 1, Y + (y & 1 ? 1 : -1))) - Y) * GW; for (const q in one) { const A1 = one[q]; F[q][k] = A1[i] * .5625 + (A1[i + i2] + A1[i + j2]) * .1875 + A1[i + i2 + j2] * .0625; }
       i = src[k]; const s = G[i] <= SEA; F.H[k] = s ? -1 : G[i] * Z; F.I[k] = s ? Math.min(.3, I[i] * 1.6) : (I[i] + P[i]) * Z; F.W[k] = !s && W[i] > .015 ? W[i] * Z : 0; if (s || P[i] > .1) F.S[k] = 0; }
   }
@@ -62,7 +62,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
     lights.push({ x: mx, y: my + .1, z: mz + .55, w: (.3 + 3.0 * f) * fl }); dot(mx, my + .02, mz + .42, .5 + .7 * f, .24 * f, .078 * f, .014 * f);
     for (let k = 0; k < 14 * f; k++) { const u = (t * .7 + k * .137) % 1, q = k * 2.4 + t; dot(mx + Math.cos(q) * .22, my + .05, mz + .2 + u * 1.1, .026, 1 - u, .5 * (1 - u), .12 * (1 - u)); }
     // 火の台
-    w.lamps.forEach((l, i) => { const x = l.x * K, y = l.y * K, k = l.fire / l.need; shown[i] = (shown[i] || 0) + ((l.got ? 1 : k * .55) - (shown[i] || 0)) * .08; const q = shown[i]; if (!near(x, y, 24)) return; const g = stand(l.x, l.y, w.G[S.at(l.x, l.y)]), s = l.tower ? 1.0 : l.camp ? .9 : 1.0, hz = l.tower ? 3.85 : l.camp ? .4 : 1.24;
+    w.lamps.forEach((l, i) => { const x = l.x * K, y = l.y * K, k = l.fire / l.need; shown[i] = (shown[i] || 0) + ((l.got ? 1 : k * .55) - (shown[i] || 0)) * .08; const q = shown[i]; if (!near(x, y, 24)) return; const g = stand(l.x, l.y, w.G[S.at(l.x, l.y)]), s = l.tower ? 1.0 : l.camp ? .95 : 1.0, hz = l.tower ? 3.85 : l.camp ? .4 : 1.24;
       if (l.camp) { props.push({ k: 'camp', x, y, z: g, s, snow: 0 }); if (q > .03) { fires.push({ x, y: y + .02, z: g + .06, s: .3 + .7 * k, unlit: 1 }); lights.push({ x, y, z: g + .6, w: 3.2 * k * fl }); } }
       else { { const p = { x, y: y - (l.tower ? .5 : 0), z: g - .02, s, snow: 1 - w.A[S.at(l.x, l.y)] }; props.push({ ...p, k: l.tower ? 'light' : 'lantern' }); if (q > .02) props.push({ ...p, k: l.tower ? 'lightlit' : 'lanternlit', y: p.y + .004, alpha: Math.min(1, q * 1.1), noshadow: 1 }); } if (q > .02) { glow(x, y + (l.tower ? -.5 : .03), g + hz, (l.tower ? 1.0 : .3) + (l.tower ? 1.4 : .6) * q, Math.min(1, q * .8)); lights.push({ x, y: y + .2, z: g + hz + .1, w: (l.tower ? 5 + 4 * e : 3.0) * q * fl }); } else dot(x, y + .02, g + hz, .6, .05, .08, .12); }
       // たまった熱の量を、火の台のまわりの粒で見せる
@@ -71,6 +71,9 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
     // 熱が、地面と体のあいだを移る
     const g = w.ring, moving = g.on === 1 ? w.heat < w.max - .05 : g.on === 2 && w.heat > .05; if (moving) for (let k = 0; k < 30; k++) { const u = (t * 1.6 + k * .083) % 1, v = g.on === 1 ? u : 1 - u, q = k * 2.4, rr = g.r * K * (.3 + .7 * ((k * 7 % 10) / 10)), x0 = g.x * K + Math.cos(q) * rr, y0 = g.y * K + Math.sin(q) * rr, k1 = Math.sin(u * Math.PI); dot(x0 + (mx - x0) * v, y0 + (my - y0) * v, T.top(x0, y0) * (1 - v) + (mz + .4) * v + .3 + .7 * Math.sin(v * Math.PI), .05, k1, .55 * k1, .15 * k1, .2 * k1); }
     if (g.on === 1 && moving) for (let k = 0; k < 36; k++) { const u = (k * .377 + t * (.35 + (k % 5) * .05)) % 1, r = g.r * K * Math.sqrt((k + .5) / 36), q = k * 2.4, x = g.x * K + Math.cos(q) * r, y = g.y * K + Math.sin(q) * r, k1 = .85 * Math.min(1, u * 5, (1 - u) * 6); dot(x, y, T.top(x, y) + (1 - u) * 1.3, .026 + .012 * (k % 3), k1, k1, k1, k1); }
+    // 輪の中で、何が取れるかを粒で見せる：橙＝地面に熱がある、白＝冷やすと雪になる湿り気がある
+    if (!w.won) for (let y = Math.floor(g.y - g.r); y <= g.y + g.r; y++) for (let x = Math.floor(g.x - g.r); x <= g.x + g.r; x++) { if (x < 1 || y < 1 || x >= GW - 1 || y >= GH - 1 || Math.hypot(x + .5 - g.x, y + .5 - g.y) > g.r - .25) continue; const i = y * GW + x; if (w.G[i] <= SEA) continue; const hot = w.T[i], wet = w.W[i] < .05 && w.I[i] < .05 && w.S[i] < .5 && !w.P[i] ? smooth(.45, .8, w.M[i]) : 0;
+      for (const [q, ox, col] of [[hot, .28, [1, .55, .14]], [wet, .72, [.72, .92, 1]]]) { if (q < .15) continue; const u = (t * .5 + h2(i, 61 + ox)) % 1, b = q * Math.sin(u * Math.PI) * (g.on === 2 ? .3 : 1), X = (x + ox + .15 * h2(i, 62)) * K, Y = (y + .25 + .5 * h2(i, 63)) * K; dot(X, Y, T.smooth(X, Y) + .06 + u * (ox < .5 ? .42 : .16), ox < .5 ? .055 : .062, col[0] * b, col[1] * b, col[2] * b, .5 * b); } }
     // 輪が届く限りの円。近づいた時だけ、薄く見える
     { const R0 = S.R.reach, q = clamp((Math.hypot(g.x - m.x, g.y - m.y) - R0 + 1.2) / 1.2) * (1 - e); if (q > .02) for (let k = 0; k < 96; k++) { const a = k / 96 * 6.2832, x = (m.x + Math.cos(a) * R0) * K, y = (m.y + Math.sin(a) * R0) * K; if (x < 0 || y < 0 || x > MW || y > MH) continue; dot(x, y, Math.max(-.1, T.top(x, y)) + .06, .038, .55 * q, .66 * q, .76 * q, .5 * q); } }
     // 明るい土地には光る綿毛、暗い土地には粉雪が舞う
@@ -85,9 +88,12 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
     T.render(t, { props, dots, fires, lights: lights.slice(0, 11), ring: { x: g.x * K, y: g.y * K, r: g.r * K, a: (g.on ? 1 : .45) * (1 - e), hot: g.on === 2 } });
     hud();
   }
+  // 次に火をともす灯籠が画面の外にある時、画面のふちに小さな灯籠の印を出して、向きを教える
+  const marks = {}; function mark() { const given = (id) => w.lamps.find((l) => l.id === id)?.given, W = innerWidth, H = innerHeight; for (const l of w.lamps) { if (l.camp) continue; const el = marks[l.id] ??= (() => { const d = document.createElement('div'); d.innerHTML = `<i></i><img alt="" src="${new URL(`./img/${l.tower ? 'light' : 'lantern'}_spring.webp`, import.meta.url).href}">`; if (l.tower) d.className = 'tower'; $('marks').append(d); return d; })();
+      let on = !w.won && !w.choice && !l.got && !l.given && (l.id === 'home' || (l.tower ? w.pow.cold > 2 || w.pow.warm > 2 : given('home'))); if (on) { const [x, y] = T.toScreen(l.x * K, l.y * K, w.G[S.at(l.x, l.y)] * Z + (l.tower ? 2.5 : .8)), behind = y > H * 3, m = Math.min(58, W * .11), top = m + 10, bot = H - m - 60; on = x < 10 || x > W - 10 || y < 14 || y > H - 20 || behind; if (on) { const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy, q = Math.min((cx - m) / Math.abs(dx || 1), (dy < 0 ? cy - top : bot - cy) / Math.abs(dy || 1)); let X = cx + dx * q, Y = cy + dy * q; if (X < 260 && Y < 130) Y = Math.max(Y, 150); if (X > W - 420 && Y < 60) Y = 74; el.style.transform = `translate(${X}px,${Y}px)`; el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; } } el.classList.toggle('on', on); } }
   const txt = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   let sayNow = '';
-  function hud() {
+  function hud() { mark();
     txt($('goal'), goal(w)); const f = w.heat / w.max; $('ember').style.setProperty('--f', f.toFixed(3)); txt($('heatn'), `${Math.floor(w.heat + .01)}`); $('ember').classList.toggle('low', w.heat < 3 && w.A[S.at(w.me.x, w.me.y)] < .4); $('ember').classList.toggle('full', w.heat > w.max - .3);
     for (const k of ['cold', 'warm']) { const el = $('p' + k); if (el.dataset.n !== String(w.pow[k])) { el.dataset.n = w.pow[k]; el.replaceChildren(...[1, 2, 3].map((n) => { const s = document.createElement('i'); if (n <= w.pow[k]) s.className = 'on'; return s; })); } }
     document.body.style.setProperty('--chill', smooth(2, 12, w.chill).toFixed(2));
@@ -95,7 +101,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
     const l = w.aim, y = l && l.need && !l.got ? WHY[w.why] || `あと ${Math.ceil(l.need - l.fire)}` : w.ring.on ? WHY[w.weak] || '' : ''; $('why').hidden = !y; if (y) { txt($('why'), y); $('why').style.left = clamp(ptr[0], 90, innerWidth - 90) + 'px'; $('why').style.top = ptr[1] + 'px'; }
     const p = $('pick'); if (p.hidden === !!w.choice) { p.hidden = !w.choice; if (w.choice) for (const k of ['cold', 'warm']) { $(k).querySelector('div').innerHTML = POWER[k][w.pow[k]] || ''; $(k).querySelector('img').src = new URL(`../ui/pow_${k}${w.pow[k] + 1}.webp`, import.meta.url).href; $(k).hidden = w.pow[k] >= 3; } }
   }
-  let last = 0, acc = 0; const loop = (n) => { requestAnimationFrame(loop); const real = (n - last) / 1000, d = Math.min(.05, real); last = n; if (manual) return; slow = slow * .95 + Math.min(.2, real) * .05; if (slow > .024 && T.quality > .4) { T.quality -= .12; slow = .014; } t += d; acc += d; [w.ring.x, w.ring.y] = pick(...ptr); w.ring.on = btn; while (acc > 1 / 60) { S.step(w, 1 / 60, dir()); acc -= 1 / 60; } follow(Math.min(1, d * 3.5)); draw(); };
+  let last = 0, acc = 0; const loop = (n) => { requestAnimationFrame(loop); const real = (n - last) / 1000, d = Math.min(.05, real); last = n; if (manual) return; if (warmup > 0) warmup--; else slow = slow * .95 + Math.min(.2, real) * .05; if (slow > .024 && T.quality > .4) { T.quality -= .12; slow = .014; } t += d; acc += d; [w.ring.x, w.ring.y] = pick(...ptr); w.ring.on = btn; while (acc > 1 / 60) { S.step(w, 1 / 60, dir()); acc -= 1 / 60; } follow(Math.min(1, d * 3.5)); draw(); };
   const load0 = load; load0(); mapSrc();
   window.G = { get w() { return w; }, S, T, load, draw, pick, K, follow, get cam() { return T.cam; }, set dawn(v) { dawn = v; }, set look(v) { look = v; }, tick: (d = [0, 0], x, y, b = 0) => { t += 1 / 60; if (x !== undefined) { w.ring.x = x; w.ring.y = y; w.ring.on = b; } else w.ring.on = 0; if (d[0] || d[1]) look = d; S.step(w, 1 / 60, d); follow(1 / 16); }, set manual(v) { manual = v; } }; window.READY = true; requestAnimationFrame(loop);
 }

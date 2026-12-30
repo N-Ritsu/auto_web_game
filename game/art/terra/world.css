@@ -36,3 +36,9 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--
 @media(max-aspect-ratio:1/1){#top{left:10px;right:12px;top:10px}#ember{transform:scale(.8);transform-origin:0 0}#pows{left:92px;top:14px}#pows i{width:24px;height:24px}#goal{font-size:15px;max-width:40vw}#say{bottom:206px;font-size:17px}#mode{bottom:70px}
  #pick{grid-auto-flow:row;gap:30px}#pick::before{top:26px;font-size:21px}#pick button{width:min(80vw,310px);padding:20px 24px}#pick img{aspect-ratio:5/2.4;margin-bottom:10px}}
 #pick button{word-break:auto-phrase;text-wrap:balance}#pick:not([hidden])~*,body:has(#pick:not([hidden])) #goal{visibility:hidden}
+/* 画面の外にある、次の灯籠の向き */
+#marks div{position:fixed;left:-29px;top:-29px;width:58px;height:58px;opacity:0;transition:opacity .4s;pointer-events:none;background:url(../ui/cold0.webp) center/contain no-repeat;filter:drop-shadow(0 2px 4px #000a)}#marks div.on{opacity:1}
+#marks img{position:absolute;left:50%;top:-14px;height:68px;transform:translateX(-50%)}#marks .tower img{height:74px;top:-22px}
+#marks i{position:absolute;inset:0}#marks i::after{content:"";position:absolute;left:calc(100% - 1px);top:50%;margin-top:-8px;border:8px solid #0000;border-left:12px solid #dcb869;border-right:0}
+@media(max-height:480px),(max-aspect-ratio:1/1){#marks div{scale:.8}}
+#marks img{filter:brightness(1.7) contrast(1.05)}

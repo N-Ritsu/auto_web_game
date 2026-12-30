@@ -55,10 +55,10 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(big+n1.b-1.04)*.16*smoothstep(.25,.03,a.g)-(1.-smoothstep(.55,.8,N0.y))*.10);if(P.y>5.2&&far>.5)sn=max(sn,smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b));
  float bank=clamp(b.w,0.,1.),eam=smoothstep(.35,.65,bank+(n2.b-.5)*.5),wet=smoothstep(.0,.05,a.b+a.a),cold=smoothstep(.25,-.75,b.z);
  vec3 gr=vec3(0),c=vec3(0);
- if(sn<.995){
+ if(sn<.93){
   if(rk<1.){float dry=1.-clamp(b.z,0.,1.);
    if(eam<1.){gr=textureLod(grass,g/3.,LD).rgb;gr*=gr;vec3 g2=textureLod(grass,g/6.1+.37,LD-1.).rgb;gr=mix(gr,g2*g2,.5);gr=mix(gr,vec3(.075,.115,.022),.45)*1.75;gr*=mix(vec3(1.22,1.06,.80),vec3(.72,.92,.86),smoothstep(.36,.66,big));gr=mix(gr,mix(gr,vec3(dot(gr,vec3(.4,.6,.1))),.35)*vec3(2.15,1.42,.62),smoothstep(.12,.85,dry+(n2.b-.5)*.35));c=gr;}
-   if(eam>0.){vec3 ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;if(sea>.5){float sd=smoothstep(.40,.56,texture(tile,g*.075+.15).b+.10*n2.b);vec4 rp=texture(tile,vec2(g.x*.30,g.y*1.3));ea=mix(ea,vec3(.33,.245,.155)*(.80+.42*rp.b),sd*.92);}ea*=mix(1.22,.78,clamp(b.z,0.,1.));c=mix(c,ea,eam);}
+   if(eam>0.){vec3 ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;if(sea>.5){float sd=smoothstep(.40,.56,texture(tile,g*.075+.15).b+.10*n2.b);vec4 rp=texture(tile,vec2(g.x*.30,g.y*1.3));ea=mix(ea,vec3(.33,.245,.155)*(.80+.42*rp.b),sd*.92);}float ws=clamp(b.z,0.,1.);ea*=sea>.5?mix(vec3(1.12,1.10,1.06),vec3(.44,.42,.44),smoothstep(.42,.86,ws+(n2.b-.5)*.30)):vec3(mix(1.22,.78,ws));c=mix(c,ea,eam);}
    }
   if(rk>0.){vec3 w3=pow(abs(N0),vec3(3.));w3/=w3.x+w3.y+w3.z;vec3 r1=vec3(0),r2=r1,r3=r1;if(w3.y>.03)r1=textureLod(rock,g/3.2,LD).rgb;if(w3.x>.03)r2=textureLod(rock,vec2(g.y,P.y*1.25)/3.2,LD).rgb;if(w3.z>.03)r3=textureLod(rock,vec2(g.x,P.y*1.25)/3.2,LD).rgb;vec3 ro=r1*r1*w3.y+r2*r2*w3.x+r3*r3*w3.z;float band=texture(tile,vec2((g.x+g.y)*.022,P.y*.55)).b;ro*=.55+.80*smoothstep(.3,.7,band);ro*=vec3(1.04,.97,.88)*mix(vec3(1.),vec3(.80,.95,.62),smoothstep(.5,.75,n1.b)*.6);c=mix(c,ro,rk);}
   c*=mix(1.,.55,max(wet,bank*.6));c*=mix(vec3(1.),vec3(.62,.66,.74),smoothstep(.05,.35,cav)*1.6*(1.-rk));
@@ -66,6 +66,7 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
   c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.62,.86,1.25),cold*.85);
   if(Lt<.99){float fz=smoothstep(.42,.62,n1.b*.6+n2.b*.4+.10*N0.y);vec3 dk=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.35)*vec3(.80,.90,1.12);dk=mix(dk,vec3(.20,.26,.36),fz*.55*(1.-.75*rk));c=mix(dk,c,smoothstep(.15,.7,Lt+(n2.b-.5)*.4));} // 凍えた土地：草は色を失い、霜がおりる
  }
+ if(sea>.5&&eam>.3){float pd=smoothstep(.80,1.0,b.z+(n1.b-.5)*.5)*(1.-rk)*(1.-sn);c=mix(c,skyC*.55+sC*.10*sh,pd*.35);} // 湿った砂は黒く、水気で空を映す
  vec3 N=normalize(N0+vec3(n2.r-.5,0.,n2.g-.5)*mix(.35,1.1,rk));
  if(sn>0.){vec4 s3=texture(tile,g*1.9+.2),s4=texture(tile,vec2(g.x*.35+g.y*.12,g.y*1.1));vec3 sc=mix(vec3(.30,.37,.50),vec3(.52,.55,.60),smoothstep(.30,.70,s4.b*.6+n2.b*.4))*(.80+.40*s3.b);N=normalize(mix(N,Ns+vec3(n1.r-.5,0.,n1.g-.5)*.55+vec3(s4.r-.5,0.,s4.g-.5)*1.3+vec3(s3.r-.5,0.,s3.g-.5)*.55,sn));c=mix(c,sc,sn);}
  float nl=max(dot(N,sun),0.),ao=clamp(1.-cav*7.,.45,1.15);
@@ -152,7 +153,7 @@ export const LIGHTS = {
 };
 
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
-const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 1.5, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
+const SPR = { pine: [1.9, 3.3, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 2.7, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
 
 const SWAY = { pine: .010, round: .012, cherry: .012, lush: .10, bloom: .10, straw: .12, shrub: .03 }; // 風のゆれ
 // 焼いた絵を1枚の大きな絵にまとめる。まわりの透明な所は切り落とす（塗る面積が減る）
@@ -215,7 +216,7 @@ export async function createTerra(canvas, o) {
     up(TA, pa); up(TB, pb); up(TC, pc, gl.UNSIGNED_BYTE); }
   const seen = (x0, x1, z0, z1, y0, y1) => { let l = 1, r = 1, b = 1, t = 1, n = 1; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [y0, y1]) { const X = VP[0] * x + VP[4] * z + VP[8] * y + VP[12], Y = VP[1] * x + VP[5] * z + VP[9] * y + VP[13], w = VP[3] * x + VP[7] * z + VP[11] * y + VP[15]; if (X > -w) l = 0; if (X < w) r = 0; if (Y > -w) b = 0; if (Y < w) t = 0; if (w > 0) n = 0; } return !(l || r || b || t || n); };
   function render(t, { props = [], fires = [], ring, dots = [], lights = [] } = {}) {
-    const dpr = Math.min(devicePixelRatio || 1, 2) * (api.scale || 1), W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr), q = Math.min(1, api.quality) * (dpr > 1.3 ? .8 : 1), TW = Math.max(16, Math.round(W * q)), TH = Math.max(16, Math.round(H * q)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } view();
+    const dpr = Math.min(devicePixelRatio || 1, 2) * (api.scale || 1), W = Math.round(canvas.clientWidth * dpr), H = Math.round(canvas.clientHeight * dpr), q = Math.min(1, api.quality) * Math.min(dpr > 1.3 ? .8 : 1, Math.sqrt(1.25e6 / (W * H))), /* 広い画面では、地面だけを少し粗く描いて引きのばす */ TW = Math.max(16, Math.round(W * q)), TH = Math.max(16, Math.round(H * q)); if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; } view();
     if (!small) { // 見えている範囲。升目の刻みにそろえて動かす（ちらつかない）
       const f = Math.tan(cam.fov * Math.PI / 360), a = W / H, c = []; for (const [X, Y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const d = [0, 1, 2].map((i) => fwd[i] + right[i] * X * f * a + upv[i] * Y * f); for (const z of [-.2, 5.5]) { const s = (z - eye[1]) / Math.min(-.12, d[1]); c.push([eye[0] + d[0] * s, eye[2] + d[2] * s]); } } const fit = (m, n, W2, full, px) => Math.round(Math.max(0, Math.min(full - W2, (m + n) / 2 - W2 / 2)) / px) * px; win = [fit(Math.min(...c.map((v) => v[0])), Math.max(...c.map((v) => v[0])), WW, o.w, WW / PW), fit(Math.min(...c.map((v) => v[1])), Math.max(...c.map((v) => v[1])), WH, o.h, WH / PH), WW, WH]; }
     const LW = LIGHTS[cam.warm], L0 = LIGHTS[cam.light], L1 = LIGHTS[cam.to] || L0, L = Object.fromEntries(Object.keys(L0).map((k) => [k, L0[k].map((v, i) => v + (L1[k][i] - v) * (cam.mix || 0))])), sun = norm(L.sun), fl = new Float32Array(48), near = (v) => v.x > win[0] - 3 && v.x < win[0] + WW + 3 && v.y > win[1] - 3 && v.y < win[1] + WH + 3; let nf = 0; for (const v of lights) if (nf < 12 && near(v)) fl.set([v.x, v.z, v.y, -v.w], nf++ * 4); const hot = fires.filter((f) => !f.steam && !f.unlit && near(f)).sort((a, b) => b.s - a.s); hot.forEach((f, i) => { if (nf < 12) fl.set([f.x, (f.z ?? top(f.x, f.y)) + .4 * f.s, f.y, f.s * (1.7 + .35 * Math.sin(t * 11 + i * 2.1))], nf++ * 4); });

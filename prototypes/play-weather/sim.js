@@ -14,9 +14,9 @@ export const valley = (x) => 17 + 4 * Math.sin(x * .13 + .3) - 1.6 * Math.sin(x 
 export function terrain() {
   const h = new Float32Array(N);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.abs(y - valley(x)), side = y < valley(x) ? 1.08 : .92; let z = 10 - x * .14 + Math.max(0, d - 2.6) * .56 * side + .12 * Math.sin(x * 1.7 + y * .9) * Math.sin(y * 1.3 - x * .4);
-    if (d > 11) z -= (d - 11) * .3;
-    { const t = cl((x - 42) / 2.5, 0, 1) * cl((y - 20.2) / 1.2, 0, 1) * cl((30 - y) / 2, 0, 1); z += (10 - 46 * .14 + 1.0 - (x - 46) * .06 - z) * t; } // 里の台地
+    const d = Math.abs(y - valley(x)), side = y < valley(x) ? 1.08 : .92; let z = 12 - x * .2 + Math.max(0, d - 2.4) * .7 * side + .12 * Math.sin(x * 1.7 + y * .9) * Math.sin(y * 1.3 - x * .4);
+    if (d > 10) z -= (d - 10) * .45;
+    { const t = cl((x - 42) / 2.5, 0, 1) * cl((y - 20.2) / 1.2, 0, 1) * cl((30 - y) / 2, 0, 1); z += (12 - 46 * .2 + 1.1 - (x - 46) * .06 - z) * t; } // 里の台地
     for (const [cx, cy, r, k] of [[12, 6, 4.4, 2.5], [25, 29, 4.4, 2.2], [36, 6, 4, 2.2], [48.5, 25.5, 2.8, 1]]) { const q = Math.hypot(x - cx, y - cy); if (q < r) z -= k * (1 - (q / r) ** 2); }
     h[I(x, y)] = z;
   } return h;
@@ -24,7 +24,7 @@ export function terrain() {
 const HOME = [[45.5, 23], [49.5, 22], [52, 24.5]];
 export const ENTRY = [{ ja: '西の谷', at: [1, Math.round(valley(1))] }, { ja: '北の尾根', at: [26, 1] }, { ja: '南の尾根', at: [38, 32] }, { ja: '北西の高み', at: [3, 4] }];
 export function make(seed = 1) {
-  const f = () => new Float32Array(N), g = { h: terrain(), h0: terrain(), w: f(), ice: f(), snow: f(), sed: f(), M: f(), P: f(), B: f(), warm: f(), fx: f(), fy: f(), way: f(), t: 0, ring: { x: 12, y: 8, r: C.r, sun: 0 }, foes: [], homes: HOME.map(([x, y]) => ({ x, y, hp: 1, born: 0 })), year: 1, wave: 0, spawn: [], rest: C.calm, rand: rng(seed), killed: 0, lost: 0, washed: 0, over: false, ev: [], log: [], wind: [0, 0], phase: 'calm', wayT: -9 };
+  const f = () => new Float32Array(N), g = { h: terrain(), h0: terrain(), w: f(), ice: f(), snow: f(), sed: f(), M: f(), P: f(), B: f(), warm: f(), fx: f(), fy: f(), way: f(), pond: f(), t: 0, ring: { x: 12, y: 8, r: C.r, sun: 0 }, foes: [], homes: HOME.map(([x, y]) => ({ x, y, hp: 1, born: 0 })), year: 1, wave: 0, spawn: [], rest: C.calm, rand: rng(seed), killed: 0, lost: 0, washed: 0, over: false, ev: [], log: [], wind: [0, 0], phase: 'calm', wayT: -9 };
   // はじめの緑：谷底の草と、斜面の林。里のくぼ地には水が少し
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = I(x, y), d = Math.abs(y - valley(x)); g.M[i] = d < 3 ? .45 : .2; g.P[i] = cl(.32 + .3 * Math.sin(x * .55 + 1) * Math.sin(y * .7 + x * .2), 0, 1) * (d < 1.5 ? .4 : 1); if (Math.hypot(x - 48.5, y - 25.5) < 2) { g.w[i] = .45; g.P[i] = 0; } }
   return g;
@@ -44,7 +44,7 @@ export function route(g) {
   for (const o of g.homes) { const i = I(Math.round(o.x), Math.round(o.y)); d[i] = 0; push(0, i); }
   while (q.length) { const [k, i] = pop(); if (k > d[i]) continue; const x = i % W, y = (i / W) | 0;
     for (const [u, v, l] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [1, -1, 1.41], [-1, 1, 1.41], [-1, -1, 1.41]]) { const X = x + u, Y = y + v; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const j = I(X, Y), up = top(i) - top(j); // j から i へ進む
-      const c = k + l * (1 + Math.max(0, up) * 4 + (w[i] > .3 ? 5 : 0) - (P[i] > .3 && M[i] < .3 ? .35 : 0) + (M[i] > .6 ? .5 : 0)); if (c < d[j] - 1e-4) { d[j] = c; push(c, j); } } }
+      const c = k + l * (1 + Math.max(0, up) * 11 + (g.pond[i] > .3 ? 6 : 0) - (P[i] > .3 && M[i] < .3 ? .35 : 0) + (M[i] > .6 ? .5 : 0)); if (c < d[j] - 1e-4) { d[j] = c; push(c, j); } } }
   g.wayT = g.t;
 }
 function weather(g, dt) {
@@ -55,6 +55,7 @@ function weather(g, dt) {
       if (snow[i] < .02) { w[i] = Math.max(0, w[i] - C.dry * dt); warm[i] += dt; if (w[i] < .12) { if (M[i] > .3) { P[i] = Math.min(1, P[i] + C.grow * dt * (1 - q * .4)); M[i] -= .05 * dt; } else { M[i] = Math.max(0, M[i] - .04 * dt); if (warm[i] > 3.2 && P[i] > .25 && M[i] < .14 && !B[i]) B[i] = 2; } } } }
     else if (on && !gust) { warm[i] = 0; if (w[i] > .03 && q < .9) { const m = Math.min(w[i], dt * 1.2); w[i] -= m; ice[i] += m; } if (snow[i] + ice[i] < C.cap * (1.25 - q * q)) snow[i] += C.snow * dt * (1.15 - q * q * .7); B[i] = 0; }
     else { warm[i] = Math.max(0, warm[i] - dt); const s = Math.min(snow[i], C.melt * dt), c = Math.min(ice[i], C.melt * 1.6 * dt); snow[i] -= s; ice[i] -= c; w[i] += s * .8 + c; }
+    g.pond[i] += (w[i] - g.pond[i]) * dt * .12; // 火が知っている池。急に来た水は、よけられない
     // 土の湿りと緑。湿りは水から移り、ゆっくり乾く
     if (w[i] > .03) { const m = Math.min(1 - M[i], C.soak * dt); M[i] += m; w[i] = Math.max(0, w[i] - m * .06); } else M[i] = Math.max(.02, M[i] - C.parch * dt * (P[i] > .5 ? .6 : 1));
     if (M[i] > .35 && w[i] < .3 && snow[i] < .1) P[i] = Math.min(.55, Math.max(P[i], 0) + .004 * dt) > P[i] ? Math.min(.55, P[i] + .004 * dt) : P[i]; if (w[i] > .5) P[i] = Math.max(0, P[i] - .03 * dt);
@@ -118,3 +119,6 @@ export function step(g, dt) {
 export function again(g) { g.homes = HOME.map(([x, y]) => ({ x, y, hp: 1, born: g.t })); g.foes = []; g.spawn = []; g.wave = 0; g.rest = C.calm; g.over = false; g.lost = g.washed = 0; ringSize(g); g.wayT = -9; g.phase = 'calm'; }
 // 今の輪の雪を溶かした時に、水が流れていく道（目安）
 export function trace(g) { let x = Math.round(g.ring.x), y = Math.round(g.ring.y); const o = [[x, y]], seen = new Set(), top = (c) => g.h[c] + g.w[c]; for (let n = 0; n < 60; n++) { let b = null, bz = top(I(cl(x, 0, W - 1), cl(y, 0, H - 1))); seen.add(x + ',' + y); for (let r = 1; r < 5 && !b; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const p = x + i, q = y + j; if (p < 0 || q < 0 || p >= W || q >= H || seen.has(p + ',' + q)) continue; const z = top(I(p, q)); if (z < bz - .02) { bz = z; b = [p, q]; } } if (!b) break; [x, y] = b; o.push(b); } return o; }
+
+// 火がこれから通る道（目安）
+export function track(g, x, y) { let i = cell(x, y); const o = []; for (let n = 0; n < 90; n++) { const a = i % W, b = (i / W) | 0; let m = g.way[i], j = -1; for (let v = -1; v <= 1; v++) for (let u = -1; u <= 1; u++) { const X = a + u, Y = b + v; if (X < 0 || Y < 0 || X >= W || Y >= H) continue; const q = g.way[I(X, Y)]; if (q < m) { m = q; j = I(X, Y); } } if (j < 0) break; i = j; o.push([i % W, (i / W) | 0]); } return o; }

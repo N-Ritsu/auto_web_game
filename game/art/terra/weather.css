@@ -12,3 +12,18 @@
 @media(max-height:480px){#top{left:12px;right:16px;top:8px}#clock,#info,#homes{transform:scale(.74);transform-origin:0 0}#homes{transform-origin:100% 0}#info{left:82px;top:12px}#say{font-size:15px;bottom:8px}#combo{font-size:24px}}
 @media(max-aspect-ratio:1/1){#top{left:10px;right:12px;top:10px}#clock,#info{transform:scale(.8);transform-origin:0 0}#info{left:88px}#homes{transform:scale(.85);transform-origin:100% 0}#say{font-size:16px}#combo{font-size:22px}}
 #say{padding:6px 40px;background:radial-gradient(ellipse at 50% 50%,#1a120acc 0,#1a120a88 45%,#1a120a00 72%)}#say:empty{background:none}
+/* 使える力と、水を待つ土地の札 */
+#gifts{position:absolute;left:104px;top:84px;display:flex;gap:5px}#gifts img{width:46px;height:46px;filter:drop-shadow(0 2px 3px #0008);animation:pop .5s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(0)}}
+#homes span{font-size:18px;margin-left:4px;white-space:nowrap}
+#lands{position:fixed;inset:0;pointer-events:none}#lands div{position:absolute;left:0;top:0;width:0;height:0;transition:opacity .8s}#lands img{position:absolute;left:-21px;top:-44px;width:42px;height:42px;filter:drop-shadow(0 2px 4px #000a)}#lands i{position:absolute;left:-27px;top:-50px;width:54px;height:54px;border-radius:50%;background:conic-gradient(#6fd2ff calc(var(--w)*360deg),#0000 0);-webkit-mask:radial-gradient(circle,#0000 21px,#000 22px);mask:radial-gradient(circle,#0000 21px,#000 22px)}#lands span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap;font-size:14px;text-shadow:0 1px 2px #201208,0 0 7px #201208}#lands .done{opacity:0}#lands .wet i{filter:drop-shadow(0 0 6px #6fd2ff)}
+@media(max-height:480px),(max-aspect-ratio:1/1){#gifts{left:74px;top:62px}#gifts img{width:28px;height:28px}#homes span{font-size:20px}#lands img{width:30px;height:30px;left:-15px;top:-32px}#lands i{display:none}#lands span{font-size:11px}}
+@media(max-aspect-ratio:1/1){#say{padding:8px 14px;width:88vw;bottom:calc(50vh - 250px)}}
+#clock small{position:absolute;left:-10px;right:-10px;top:96px;text-align:center;font-size:13px;line-height:16px;white-space:nowrap;text-shadow:0 1px 2px #201208,0 0 7px #201208}
+@media(max-height:480px),(max-aspect-ratio:1/1){#clock small{font-size:16px}}
+/* 指で遊ぶ時 */
+#sunB{position:fixed;right:22px;bottom:64px;width:96px;height:96px;padding:0;border:0;background:url(../ui/warm1.webp) center/contain no-repeat;filter:drop-shadow(0 3px 5px #0008);touch-action:none;z-index:2}#sunB:active{filter:brightness(1.3) drop-shadow(0 0 14px #ff9a3a)}#sunB span{position:absolute;left:-30px;right:-30px;bottom:-22px;font:600 14px/18px Klee,sans-serif;color:#fff4dc;text-shadow:0 1px 3px #000}
+#wide{display:none}@media(max-aspect-ratio:1/1){#wide{display:block;position:fixed;left:0;right:0;bottom:18px;text-align:center;font-size:14px;opacity:.85;text-shadow:0 1px 3px #000}#sunB{right:calc(50vw - 48px);bottom:76px}}
+@media(max-height:480px){#sunB{width:78px;height:78px;bottom:34px;right:16px}#say{width:min(60vw,560px)}}
+#sunB{background:url(../ui/orb.webp) center/contain no-repeat,url(img/sunny_spring.webp) 50% 48%/62% auto no-repeat,radial-gradient(circle,#3b5f86 0 38%,#1c3048 44%,#0000 45%)}
+@media(max-aspect-ratio:1/1){#homes i{display:none}#homes{top:0}}
+#combo{padding:2px 46px 6px;-webkit-text-stroke:7px #3a1206;paint-order:stroke fill;background:radial-gradient(ellipse at 50% 50%,#3a1206aa 0,#3a120655 48%,#0000 72%)}

@@ -68,29 +68,34 @@ def sprites():
         for s in(-1,1):
             for j in range(6 if s<0 else 4): stone(g,(x+s*.62,-y,.14+j*.25),(.34,.36,.24),rnd.randrange(3),rnd.uniform(-.08,.08))
         for k in range(5): a=math.pi*(.98-.17*k);stone(g,(x+math.cos(a)*.62,-y,1.55+math.sin(a)*.5),(.30,.34,.26),k).rotation_euler=(0,-a+1.57,0)
-    def walker(g,x,y):
-        """旅人：頭巾つきの赤い外套、背の荷、灯りを下げた杖。顔は見せない"""
-        rnd=random.Random(3);red=mat('cl',['#7a1f1a','#b23a28','#c9553a'],rough=.95,scale=5,bump=.5,bscale=50);dk=mat('dk',['#2a1c18','#3d2a22'],rough=.9);lea=mat('lea',['#5a3b22','#8a6238'],rough=.7,bump=.4)
-        def lathe(prof,m,fold=0,seed=0):
+    def walker(g,x,y,ph=None):
+        """旅人：頭巾つきの赤い外套、背の荷、灯りを下げた杖。目もとは頭巾のかげで、口は襟巻きで隠れる。ph は歩みの段（0〜1）。None は立ち姿"""
+        go=ph is not None;w=(ph or 0)*6.2832;sw=math.sin(w) if go else 0;bob=(.022*abs(math.cos(w))) if go else 0;tilt=.05 if go else 0
+        rnd=random.Random(3);red=mat('cl',['#7a1d18','#b8372a','#d65a3c'],rough=.95,scale=5,bump=.5,bscale=50);trim=mat('tr',['#a8762e','#e0b45c'],rough=.8,scale=9,bump=.5,bscale=60);dk=mat('dk',['#2a1c18','#3d2a22'],rough=.9);lea=mat('lea',['#5a3b22','#8a6238'],rough=.7,bump=.4);sk=mat('sk',['#c98d68','#e2ad86'],rough=.8);sc=mat('sc',['#cfa452','#f2dba0'],rough=.95,bump=.6,bscale=60)
+        def lathe(prof,m,fold=0,seed=0,dz=0):
             V=[];F=[];N=72
             for r,z,dx in prof:
-                for i in range(N): a=i/N*6.2832;q=1+fold*(math.sin(a*7+seed)*.10+math.sin(a*13+2)*.05)*(1-min(1,z/.62));V.append((x+dx*0+math.cos(a)*r*q,-y+math.sin(a)*r*q*.92+dx,z))
+                k=1-min(1,z/.62)
+                for i in range(N): a=i/N*6.2832;q=1+fold*(math.sin(a*7+seed)*.11+math.sin(a*13+2)*.05)*k;V.append((x+math.cos(a)*r*q+sw*.045*k,-y+math.sin(a)*r*q*.92+dx+(.05 if go else 0)*k*(1.2+.5*math.cos(2*w))-tilt*z*.5,z+dz+bob))
             for j in range(len(prof)-1):
                 for i in range(N): F.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
             return mesh('lt',V,F,m,smooth=True,solid=.012)
-        lathe([(.235,.05,.02),(.225,.16,.015),(.195,.32,.01),(.160,.48,.0),(.135,.60,.0),(.110,.67,.0)],red,1)
-        lathe([(.175,.60,.0),(.150,.68,.0),(.115,.73,.0),(.06,.75,0)],mat('sc',['#d9b36a','#f0d79a'],rough=.95,bump=.6,bscale=60),.0)
-        # 頭巾：前（手前 -y）が開く
+        lathe([(.250,.115,.02),(.235,.19,.015),(.200,.32,.01),(.165,.48,.0),(.138,.60,.0),(.112,.67,.0)],red,1);lathe([(.256,.108,.02),(.252,.145,.019)],trim,1)
+        lathe([(.182,.60,.0),(.158,.685,.0),(.128,.745,.0),(.10,.775,0)],sc,.0)
+        hy=-y-tilt*.42
         V=[];F=[];N=40;K=18
         for j in range(K+1):
             t=j/K*math.pi*.92
-            for i in range(N+1): a=-math.pi/2+.62+i/N*(6.2832-1.24);V.append((x+math.cos(a)*.150*math.sin(t+.22),-y+math.sin(a)*.150*math.sin(t+.22)+.045*max(0,math.cos(t)),.86-(-math.cos(t))*-.155*-1 if 0 else .84+.165*math.cos(t)))
+            for i in range(N+1): a=-math.pi/2+.60+i/N*(6.2832-1.20);r=.158*math.sin(t+.22);V.append((x+math.cos(a)*r,hy+math.sin(a)*r+.055*max(0,math.cos(t)),.85+bob+.172*math.cos(t)+.035*max(0,math.cos(t))**3))
         for j in range(K):
             for i in range(N): q=j*(N+1)+i;F.append((q,q+1,q+N+2,q+N+1))
-        mesh('hood',V,F,red,smooth=True,solid=.02);ball((x,-y+.01,.83),.115,dk,sub=4)
-        box((x,-y+.19,.50),(.24,.13,.26),lea,bevel=.04);cyl((x,-y+.19,.66),.055,.30,mat('ro',['#cdb98f','#efe0bd'],rough=.9),rot=(0,math.pi/2,0))
-        for s2 in(-1,1): ball((x+s2*.08,-y-.02,.045),.06,lea,scale=(.8,1.3,.7),sub=3)
-        tube([(x+.27,-y-.10,.0),(x+.265,-y-.09,.6),(x+.25,-y-.08,1.02),(x+.20,-y-.12,1.08),(x+.17,-y-.17,1.04)],.016,g.M['wood']);gl=mat('gl',['#ffd98a','#fff2c4'],emit='#ffbe55',estr=14);ball((x+.17,-y-.17,.94),.042,gl,sub=3);light('POINT',(x+.17,-y-.20,.94),5,'#ffb04a',.05)
+        mesh('hood',V,F,red,smooth=True,solid=.022);ball((x,hy+.050,1.045+bob),.062,red,scale=(1,1.25,.75),sub=3);ball((x,hy+.115,1.015+bob),.045,red,scale=(.8,1.5,.7),sub=3);ball((x,hy+.012,.845+bob),.118,sk,sub=4)
+        tube([(x+math.cos(a)*.128*math.sin(.95)+0,hy+math.sin(a)*.128-.012,.845+bob+.055) for a in [-math.pi/2-.85+k*.17 for k in range(11)]],.028,dk) # 前髪のかげ
+        tube([(x-.10,-y+.13,.72+bob),(x-.15-.03*sw,-y+.23,.60+bob),(x-.13-.06*sw,-y+.30+(.06 if go else 0),.46+bob)],.034,sc) # 襟巻きの端
+        box((x,-y+.20,.50+bob*.6),(.25,.14,.27),lea,bevel=.045);cyl((x,-y+.20,.67+bob*.6),.058,.32,mat('ro',['#7d9a8a','#b9cdb8'],rough=.9),rot=(0,math.pi/2,0));tube([(x-.07,-y+.28,.40+bob),(x-.07,-y+.28,.62+bob)],.012,trim);tube([(x+.07,-y+.28,.40+bob),(x+.07,-y+.28,.62+bob)],.012,trim)
+        for s2 in(-1,1): f=s2*sw;ball((x+s2*.085,-y-.02-.15*f,.048+(.055*max(0,s2*math.cos(w)) if go else 0)),.064,lea,scale=(.85,1.35,.75),sub=3)
+        a=.10*sw;px,py=x+.275,-y-.10-.05*sw;tube([(px,py+a*.25,.0+(.03*max(0,math.cos(w)) if go else 0)),(px-.005,py+.01,.6),(px-.02,py+.02-a*.2,1.06),(px-.07,py-.02-a*.2,1.12),(px-.10,py-.07-a*.2,1.08)],.017,g.M['wood']);ball((px-.03,py+.01,.57),.035,sk,sub=2)
+        gl=mat('gl',['#ffd98a','#fff2c4'],emit='#ffbe55',estr=9);lx,ly,lz=px-.10+.03*sw,py-.07-a*.2,.965;box((lx,ly,lz),(.062,.062,.085),gl,bevel=.012);box((lx,ly,lz+.055),(.085,.085,.022),trim,bevel=.008);box((lx,ly,lz-.052),(.080,.080,.018),trim,bevel=.006);tube([(lx,ly,lz+.06),(px-.10,py-.07-a*.2,1.08)],.006,trim);light('POINT',(lx,ly-.05,lz),5,'#ffb04a',.05)
     def hut(g,x,y):
         from house import cottage
         g.M['brass']=mat('brass',['#8a6a35','#c79f5a'],rough=.35,metal=.9)
@@ -218,6 +223,39 @@ def sprites():
         rf=mat('rr',['#7a3322','#b05238','#c96d4a'],rough=.8,scale=5,bump=.6,wear=.3)
         for s in(-1,1):
             for k in range(3): box((x,-y+s*(.07+.10*k),1.36-.073*k),(.98,.13,.04),rf,bevel=.012,rot=(-s*.63,0,0))
+    def dead(g,x=6,y=5):
+        """水を待つ土地の、枯れ木"""
+        rnd=random.Random(11);m=mat('dw',['#4c443b','#857a6c','#a89c8a'],rough=.95,scale=5,bump=.9,bscale=30,stretch=(1,1,.3))
+        def grow(p,d,L,r,n):
+            q=[p]
+            for i in range(4): d=(d+Vector((rnd.uniform(-.22,.22),rnd.uniform(-.22,.22),rnd.uniform(-.02,.12)))).normalized();p=p+d*L/4;q.append(p)
+            for i in range(4): tube([tuple(q[i]),tuple(q[i+1])],r*(1-.14*i),m);ball(tuple(q[i+1]),r*(1-.14*(i+1)),m,sub=2)
+            if n:
+                for k in range(3 if n>2 else 2): a=rnd.uniform(0,6.283);grow(p if k<2 else q[2],(d*.75+Vector((math.cos(a),math.sin(a),.25))*.8).normalized(),L*rnd.uniform(.6,.78),r*.56,n-1)
+        grow(Vector((x,-y,0)),Vector((.1,0,1)),.85,.085,3)
+        for k in range(5): a=k*1.257+.4;tube([(x,-y,.12),(x+math.cos(a)*.10,-y+math.sin(a)*.10,.02),(x+math.cos(a)*.17,-y+math.sin(a)*.17,-.05)],.036,m)
+    def mill(g):
+        """水が来た土地に建つ、水車のある家"""
+        hut2((['#2f5a4a','#5f9478'],['#3b6a57','#74a78a'],['#28503f','#50836a']),['#cdbd9c','#f1e6cc'])(g);wd=mat('wd2',['#4a2f1c','#7c5532','#9a6d42'],rough=.8,scale=4,bump=.6,wear=.3);c=(6.92,-5.30,.52);R=.60
+        for z0 in(-.10,.10):
+            tube([(c[0]+math.cos(i/28*6.2832)*R,c[1]+z0-.10*math.cos(i/28*6.2832),c[2]+math.sin(i/28*6.2832)*R) for i in range(28)],.034,wd,True)
+        for k in range(10):
+            a=k*.62832;px,pz=math.cos(a),math.sin(a);tube([(c[0],c[1],c[2]),(c[0]+px*R,c[1]-.10*px,c[2]+pz*R)],.020,wd);box((c[0]+px*R*1.04,c[1]-.10*px,c[2]+pz*R*1.04),(.19,.30,.035),wd,bevel=.006,rot=(0,-a,0))
+        cyl(c,.07,.34,wd,rot=(math.pi/2,0,0),seg=14)
+    def cloud(g,x=6,y=5):
+        """輪の上に浮かぶ雪雲"""
+        rnd=random.Random(5);m=mat('cl',['#aebfd8','#e6eefb','#ffffff'],rough=1,scale=2.2,bump=.7,bscale=7,sss=.4)
+        for i in range(34):
+            a=rnd.random()*6.283;q=rnd.random()**.6;px=math.cos(a)*q*.95;py=math.sin(a)*q*.55;r=(.20+.24*(1-q))*rnd.uniform(.8,1.2);rock((x+px,-y+py,.55+.28*(1-q)+rnd.uniform(-.05,.10)),(r,r,r*.86),m,seed=i,sub=4,amp=.16)
+    def sunny(g,x=6,y=5):
+        gl=mat('sg',['#ffb43a','#ffe08a'],emit='#ffb030',estr=1.6);rf=mat('rf',['#c98a2c','#f0c465'],rough=.35,metal=.6);ball((x,-y,.85),.42,gl,sub=5)
+        for k in range(12):
+            a=k*.5236;c,s=math.cos(a),math.sin(a);L=.92 if k%2 else .80;w=.075;up=Vector((0,-math.sin(math.radians(48)),math.cos(math.radians(48)))) if 0 else Vector((0,.743,.669))
+            o=Vector((x,-y,.85));X=Vector((1,0,0));d=X*c+up*s;n=X*(-s)+up*c;mesh('ry',[tuple(o+d*.52-n*w),tuple(o+d*.52+n*w),tuple(o+d*L)],[(0,1,2)],rf,solid=.04)
+    def boulder(g,x=6,y=5):
+        """池のふちの岩。ここから先は削れない、のしるし"""
+        Sn=(lambda m:snow_mix(m)) if g.winter else (lambda m:m);m=[Sn(mat('bo%d'%i,c,rough=.85,scale=3,bump=1,bscale=11,wear=.45)) for i,c in enumerate((['#4d4b4c','#7c7873','#a39c90'],['#403f43','#6d6a69','#928c83']))]
+        for i,(dx,dy,r) in enumerate(((0,0,.40),(.42,-.10,.26),(-.36,-.16,.22),(.16,-.34,.17))): rock((x+dx,-y+dy,r*.55),(r*1.15,r*.95,r*.95),m[i%2],seed=i+3,sub=5,amp=.32)
     def camp2(g,x=6,y=5):
         rnd=random.Random(4);sd=[mat('s%d'%i,c,rough=.9,scale=4,bump=.9,bscale=14,wear=.4) for i,c in enumerate((['#4b4743','#757068'],['#5b5148','#8a7d6c'],['#3f3f42','#66666a']))]
         for k in range(13): a=k/13*6.283;rock((x+math.cos(a)*.56,-y+math.sin(a)*.52,.07),(.15,.125,.12),sd[k%3],seed=k,sub=4,amp=.25)
@@ -226,16 +264,17 @@ def sprites():
         em=mat('em',['#3a0f05','#ff6a1a'],emit='#ff5a14',estr=2.2,scale=14)
         for k in range(14): a=rnd.random()*6.28;r=rnd.uniform(0,.36);rock((x+math.cos(a)*r,-y+math.sin(a)*r,.04),(.06,.05,.04),em,seed=k,sub=2)
         light('POINT',(x,-y,.45),9,'#ff7a22',.15)
-    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,2.7,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.3,None),'hut':(2.2,3.3,hut2((['#8a3322','#c05a3c'],['#a34530','#d27650'],['#7a2c20','#b04c34']),['#cdbd9c','#f1e6cc'])),'hut2':(2.2,3.3,hut2((['#2f4a63','#5b7f9c'],['#3b5a76','#6f94ae'],['#28405a','#4d6f8c']),['#c9c2b0','#efe9da'])),'hut3':(2.2,3.3,hut2((['#8a6a2c','#c9a24e'],['#a07d38','#dcb962'],['#75591f','#b48c3e']),['#bfa684','#e8d6b4'])),'well':(1.4,2.2,turned(well,.5)),'pine':(1.9,3.3,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,2.7,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.4,None),'hut':(2.2,3.3,hut2((['#8a3322','#c05a3c'],['#a34530','#d27650'],['#7a2c20','#b04c34']),['#cdbd9c','#f1e6cc'])),'hut2':(2.2,3.3,hut2((['#2f4a63','#5b7f9c'],['#3b5a76','#6f94ae'],['#28405a','#4d6f8c']),['#c9c2b0','#efe9da'])),'hut3':(2.2,3.3,hut2((['#8a6a2c','#c9a24e'],['#a07d38','#dcb962'],['#75591f','#b48c3e']),['#bfa684','#e8d6b4'])),'dead':(2.0,2.6,dead),'mill':(3.7,3.4,mill),'boulder':(1.7,1.9,boulder),'cloud':(3.0,2.2,cloud),'sunny':(2.4,2.9,sunny),'well':(1.4,2.2,turned(well,.5)),'pine':(1.9,3.3,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
-        if k=='walker':
-            for q in(False,True):
-                s,g=start(q);b0=set(bpy.data.objects);walker(g,0,0);r=bpy.data.objects.new('r',None);bpy.context.collection.objects.link(r)
-                for o in set(bpy.data.objects)-b0-{r}: o.parent=r
-                r.location=(6,-5,0);ims=[]
-                for i in range(8): r.rotation_euler=(0,0,i*math.pi/4);ph=math.radians(P);up=(.5-F)*h/math.cos(ph);ims.append(snap(k,(6,-5,up),w,h,P,130,28))
-                S=Image.new('RGBA',(ims[0].width*8,ims[0].height));[S.paste(a,(i*ims[0].width,0)) for i,a in enumerate(ims)];S.save(os.path.join(O,f"{k}_{'winter' if q else 'spring'}.webp"),quality=92)
+        if k=='walker': # 8つの向き × （立ち姿1＋歩み6）
+            fr=[]
+            for i in range(8):
+                for st in range(7):
+                    s,g=start(False);b0=set(bpy.data.objects);walker(g,0,0,None if st==0 else (st-1)/6);r=bpy.data.objects.new('r',None);bpy.context.collection.objects.link(r)
+                    for o in set(bpy.data.objects)-b0-{r}: o.parent=r
+                    r.location=(6,-5,0);r.rotation_euler=(0,0,i*math.pi/4);ph=math.radians(P);up=(.5-F)*h/math.cos(ph);fr.append(snap(k,(6,-5,up),w,h,P,130,20))
+            S=Image.new('RGBA',(fr[0].width*56,fr[0].height));[S.paste(a,(i*fr[0].width,0)) for i,a in enumerate(fr)];S.save(os.path.join(O,'walker_spring.webp'),quality=92)
             continue
         for q in(False,True):
             s,g=start(q);f(g);ph=math.radians(P)

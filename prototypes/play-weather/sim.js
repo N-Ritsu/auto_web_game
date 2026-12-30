@@ -16,16 +16,17 @@ export function terrain() {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const d = Math.abs(y - valley(x)), side = y < valley(x) ? 1.08 : .92; let z = 10 - x * .14 + Math.max(0, d - 2.6) * .56 * side + .12 * Math.sin(x * 1.7 + y * .9) * Math.sin(y * 1.3 - x * .4);
     if (d > 11) z -= (d - 11) * .3;
-    for (const [cx, cy, r, k] of [[12, 6, 4.4, 2.5], [25, 29, 4.4, 2.2], [36, 6, 4, 2.2], [49, 23, 2.8, 1.1]]) { const q = Math.hypot(x - cx, y - cy); if (q < r) z -= k * (1 - (q / r) ** 2); }
+    { const t = cl((x - 42) / 2.5, 0, 1) * cl((y - 20.2) / 1.2, 0, 1) * cl((30 - y) / 2, 0, 1); z += (10 - 46 * .14 + 1.0 - (x - 46) * .06 - z) * t; } // 里の台地
+    for (const [cx, cy, r, k] of [[12, 6, 4.4, 2.5], [25, 29, 4.4, 2.2], [36, 6, 4, 2.2], [48.5, 25.5, 2.8, 1]]) { const q = Math.hypot(x - cx, y - cy); if (q < r) z -= k * (1 - (q / r) ** 2); }
     h[I(x, y)] = z;
   } return h;
 }
-const HOME = [[50, 17.5], [48, 20], [51.5, 20.5]];
+const HOME = [[45.5, 23], [49.5, 22], [52, 24.5]];
 export const ENTRY = [{ ja: '西の谷', at: [1, Math.round(valley(1))] }, { ja: '北の尾根', at: [26, 1] }, { ja: '南の尾根', at: [38, 32] }, { ja: '北西の高み', at: [3, 4] }];
 export function make(seed = 1) {
   const f = () => new Float32Array(N), g = { h: terrain(), h0: terrain(), w: f(), ice: f(), snow: f(), sed: f(), M: f(), P: f(), B: f(), warm: f(), fx: f(), fy: f(), way: f(), t: 0, ring: { x: 12, y: 8, r: C.r, sun: 0 }, foes: [], homes: HOME.map(([x, y]) => ({ x, y, hp: 1, born: 0 })), year: 1, wave: 0, spawn: [], rest: C.calm, rand: rng(seed), killed: 0, lost: 0, washed: 0, over: false, ev: [], log: [], wind: [0, 0], phase: 'calm', wayT: -9 };
   // はじめの緑：谷底の草と、斜面の林。里のくぼ地には水が少し
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = I(x, y), d = Math.abs(y - valley(x)); g.M[i] = d < 3 ? .45 : .2; g.P[i] = cl(.32 + .3 * Math.sin(x * .55 + 1) * Math.sin(y * .7 + x * .2), 0, 1) * (d < 1.5 ? .4 : 1); if (Math.hypot(x - 49, y - 23) < 2.2) { g.w[i] = .45; g.P[i] = 0; } }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = I(x, y), d = Math.abs(y - valley(x)); g.M[i] = d < 3 ? .45 : .2; g.P[i] = cl(.32 + .3 * Math.sin(x * .55 + 1) * Math.sin(y * .7 + x * .2), 0, 1) * (d < 1.5 ? .4 : 1); if (Math.hypot(x - 48.5, y - 25.5) < 2) { g.w[i] = .45; g.P[i] = 0; } }
   return g;
 }
 // 年ごとの火。[入口, 大きい火か, 数, 間隔, 遅れ]

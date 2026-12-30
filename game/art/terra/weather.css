@@ -41,3 +41,9 @@
 
 /* ためた山の印 */
 #piles{position:fixed;inset:0;pointer-events:none}#piles img{position:absolute;left:-20px;top:-20px;width:40px;height:40px;filter:drop-shadow(0 2px 4px #000a) drop-shadow(0 0 8px #8fdcff);animation:pop .4s cubic-bezier(.2,1.8,.4,1)}@media(max-height:480px),(max-aspect-ratio:1/1){#piles img{width:28px;height:28px;left:-14px;top:-14px}}
+
+/* 備える時間は青、放つ時間は橙 */
+#lvl{background:radial-gradient(circle,#1a120c 0 46%,#0000 47%),conic-gradient(#6fc4ff calc(var(--f)*360deg),#2b3b4c 0)}.rush #lvl{background:radial-gradient(circle,#1a120c 0 46%,#0000 47%),conic-gradient(#ff9a3a calc(var(--f)*360deg),#4a2c1c 0)}
+#heat{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity 1.2s;background:radial-gradient(ellipse at 50% 50%,#0000 58%,#c2410c55 100%)}.rush #heat{opacity:1}
+#ann{position:fixed;left:50%;top:25%;transform:translate(-50%,-50%);padding:26px 110px 30px;text-align:center;white-space:nowrap;pointer-events:none;opacity:0;background:radial-gradient(closest-side,#0e1826e0 0,#0e1826a8 55%,#0e182600 100%)}#ann b{display:block;font-size:44px;line-height:1.3;letter-spacing:.06em;color:#e9f6ff;text-shadow:0 2px 4px #000a,0 0 24px #6fc4ffaa}#ann span{font-size:20px}#ann.hot{background:radial-gradient(closest-side,#2a0f06e0 0,#2a0f06a8 55%,#2a0f0600 100%)}#ann.hot b{color:#ffe2b0;text-shadow:0 2px 4px #000a,0 0 24px #ff7a2a}#ann.go{animation:ann 2.8s ease-out both}@keyframes ann{0%{opacity:0;transform:translate(-50%,-50%) scale(1.12)}10%{opacity:1;transform:translate(-50%,-50%)}78%{opacity:1}100%{opacity:0}}
+@media(max-height:480px),(max-aspect-ratio:1/1){#ann{padding:16px 56px 18px}#ann b{font-size:28px}#ann span{font-size:15px}}

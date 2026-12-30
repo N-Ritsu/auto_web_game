@@ -38,3 +38,6 @@
 /* 白い雪山の上でも読めるように、字の後ろだけ暗くする */
 #info::before,#homes::before,#clock::before{content:"";position:absolute;z-index:-1;inset:-22px -40px -18px -46px;background:radial-gradient(closest-side,#0e1826c8 0,#0e182690 52%,#0e182600 100%);pointer-events:none}#clock::before{inset:78px -34px -44px -34px}#homes::before{inset:-14px -30px -14px -26px}
 #top{z-index:1}#lands span{text-shadow:0 1px 2px #120a04,0 0 6px #120a04,0 0 10px #120a04}
+
+/* ためた山の印 */
+#piles{position:fixed;inset:0;pointer-events:none}#piles img{position:absolute;left:-20px;top:-20px;width:40px;height:40px;filter:drop-shadow(0 2px 4px #000a) drop-shadow(0 0 8px #8fdcff);animation:pop .4s cubic-bezier(.2,1.8,.4,1)}@media(max-height:480px),(max-aspect-ratio:1/1){#piles img{width:28px;height:28px;left:-14px;top:-14px}}

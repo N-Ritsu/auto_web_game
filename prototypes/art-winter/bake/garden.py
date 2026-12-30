@@ -272,17 +272,24 @@ class Garden:
             for q,(p,r) in zip(sp.points,pts): q.co=(*p,1);q.radius=max(r,.007)
         o=bpy.data.objects.new('tr',cu);bpy.context.collection.objects.link(o);cu.materials.append(g.M['bark'])
         for a in range(4): # 根
-            t=a*1.57+rnd.random(); tube([(x+math.cos(t)*.02,-y+math.sin(t)*.02,z0+.16*s),(x+math.cos(t)*.13*s,-y+math.sin(t)*.13*s,z0+.06),(x+math.cos(t)*.24*s,-y+math.sin(t)*.24*s,z0)],.03*s,g.M['bark'])
+            t=a*1.57+rnd.random(); tube([(x+math.cos(t)*.02,-y+math.sin(t)*.02,z0+.16*s),(x+math.cos(t)*.11*s,-y+math.sin(t)*.11*s,z0+.065),(x+math.cos(t)*.19*s,-y+math.sin(t)*.19*s,z0+.015)],.026*s,g.M['bark'])
         if g.winter:
             cu=bpy.data.curves.new('ts','CURVE');cu.dimensions='3D';cu.bevel_depth=1;cu.bevel_resolution=2
             for pts in segs:
                 d=(pts[-1][0]-pts[0][0]).normalized()
                 if d.z>.9: continue
                 sp=cu.splines.new('POLY');sp.points.add(len(pts)-1)
-                for q,(p,r) in zip(sp.points,pts): rr=max(r,.009); q.co=(p.x,p.y,p.z+rr*.9,1);q.radius=rr*.95+.007
+                for q,(p,r) in zip(sp.points,pts): rr=max(r,.009); q.co=(p.x,p.y,p.z+rr*.75,1);q.radius=rr*.72+.004
             o=bpy.data.objects.new('ts',cu);bpy.context.collection.objects.link(o);cu.materials.append(g.M['snow'])
+            # 霧氷：枝先に細い小枝を出し、氷の粒をまとわせる
+            tw=bpy.data.curves.new('tw','CURVE');tw.dimensions='3D';tw.bevel_depth=1;tw.bevel_resolution=1;V=[];F=[]
             for p,l in tips:
-                if rnd.random()<.35: ball((p.x,p.y,p.z+.01),rnd.uniform(.025,.05)*s,g.M['snow'],scale=(1.3,1.1,.8),sub=2)
+                for i in range(5):
+                    d=Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(.5,.6))).normalized();L=rnd.uniform(.08,.19)*s;q=p.copy();sp=tw.splines.new('POLY');sp.points.add(3)
+                    for k in range(4):
+                        sp.points[k].co=(*q,1);sp.points[k].radius=.0055*(1-.2*k);q=q+d*L/3+Vector((0,0,-.006*k))
+                        for e in range(5): c=q+Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(0,1)))*.016*s;leaf(V,F,c,Vector((rnd.gauss(0,1),rnd.gauss(0,1),rnd.gauss(.8,1))).normalized(),.013*rnd.uniform(.6,1.4),rnd,round_=True)
+            o=bpy.data.objects.new('tw',tw);bpy.context.collection.objects.link(o);tw.materials.append(g.M['snow']);mesh('rime',V,F,g.M['snow'])
             return
         mats=[g.M['cherry'],g.M['cherry2']] if kind=='cherry' else [g.M['leaf'],g.M['leaf2']]
         N=int((150 if kind=='cherry' else 170)*(1 if g.q>.6 else 2))

@@ -41,6 +41,13 @@ def ember(on):
 def gift(kind): # 里ができると使える力の玉
     def f():
         b=brass();tube(ringpts(1.0),.13,b,True);cyl((0,0,-.12),.95,.1,mat('dk',['#0d2f3a','#1f5f6a'] if kind!='cloud' else ['#22304a','#4a6186'],rough=.5),seg=48);w=mat('w',['#a9dcec','#f4fdff'],rough=.25,scale=3,bump=.2,emit='#8fd8f0',estr=.4)
+        if kind=='cloud': # 同時どけ：2つの日が、弧で結ばれて同時に照る
+            y=mat('su',['#f0a030','#ffe08a'],rough=.35,scale=3,bump=.2,emit='#ffb040',estr=.9)
+            for cx,cy,q in ((-.38,-.22,1.0),(.38,-.22,1.0)):
+                ball((cx,cy,.10),.17*q,y,scale=(1,1,.7),sub=4)
+                for k in range(8): a=k*.7854;tube([(cx+math.cos(a)*.24,cy+math.sin(a)*.24,.10),(cx+math.cos(a)*.33,cy+math.sin(a)*.33,.10)],.028,y)
+            tube([(math.cos(t)*.40,.10+math.sin(t)*.40,.10) for t in [math.pi*(.90-.80*k/16) for k in range(17)]],.040,w)
+            return
         if kind=='ring':
             gr=mat('gr',['#3f6d78','#6a9aa4'],rough=.6);mesh('m1',[(-.80,-.50,.02),(.62,-.50,.02),(-.14,.62,.02)],[(0,1,2)],gr,solid=.08);mesh('m2',[(-.62,-.24,.10),(-.40,-.32,.10),(-.24,-.18,.10),(-.06,-.34,.10),(.12,-.20,.10),(.34,-.30,.10),(.43,-.22,.10),(-.14,.62,.10)],[tuple(range(8))],w,solid=.05)
             tube([(.60,.42,.12),(.60,-.02,.12)],.055,w);mesh('ar',[(.60,-.24,.14),(.42,.04,.14),(.78,.04,.14)],[(0,2,1)],w,solid=.06) # 雪の積もる高さが、下がる

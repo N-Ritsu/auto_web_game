@@ -1,0 +1,9 @@
+// 計算の遊び手の道のりを、節目ごとに絵で見る： node strip.mjs <play-world2 などのフォルダ> <出力の場所> <行き方の名前（routes.mjs の export）>
+import http from 'node:http';import{readFile}from'node:fs/promises';import{createRequire}from'node:module';import{extname}from'node:path';
+const[,,game,dir,route]=process.argv;process.argv[2]='＿';const R=await import(`../${game}/routes.mjs`),B=await import(`../${game}/bot.mjs`),w=B.fresh(),shots=[];
+const enc=o=>JSON.stringify(o,(k,v)=>v instanceof Float32Array||v instanceof Uint8Array||v instanceof Int32Array?{$:Array.from(v,q=>+q.toFixed(4)),u:v.constructor.name}:v);
+R[route](w,s=>shots.push([s,enc({...w,map:undefined,show:undefined})]));console.log(shots.map(s=>s[0]).join(' / '));
+const{chromium}=createRequire(import.meta.url)('playwright');const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff2':'font/woff2'},root=new URL('../../',import.meta.url).pathname;
+const s=http.createServer(async(q,r)=>{try{const u=q.url.split('?')[0],b=await readFile(root+u);r.writeHead(200,{'content-type':T[extname(u)]||'application/octet-stream'});r.end(b)}catch{r.writeHead(404);r.end()}}).listen(0);
+const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:720}});p.on('pageerror',e=>console.log('ERR',e.message));await p.goto(`http://localhost:${s.address().port}/prototypes/${game}/art.html`);await p.waitForFunction(()=>window.READY,null,{timeout:60000});
+for(let i=0;i<shots.length;i++){await p.evaluate(j=>{G.manual=true;const o=JSON.parse(j,(k,v)=>v&&v.$?new globalThis[v.u](v.$):v),w=G.w;for(const k in o)if(k!=='map'&&k!=='show')w[k]=o[k];w.show=undefined;w.events=[];G.follow(1);const r=G.T.render;G.T.render=()=>{};for(let n=0;n<70;n++)G.draw();G.T.render=r;G.tick();G.draw()},shots[i][1]);await p.waitForTimeout(700);await p.screenshot({path:`${dir}/s${i}.png`})}await b.close();s.close();process.exit();

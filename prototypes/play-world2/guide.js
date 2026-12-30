@@ -2,15 +2,26 @@
 import { at, R, SEA, open } from './sim.js';
 export const WHY = { fall: '落ちてくる水が、火を消してしまう', reach: '遠くて届かない', full: '体の熱はいっぱい。冷やすことはできる', sunk: '水か氷に沈んでいる', far: 'もっと近づく', low: '高くて届かない。もっと高い所から', cold: '体に熱がない', empty: '体に熱がない', flow: '流れが強くて、氷が割れる', sea: '海の氷が薄くて、割れる', old: '古い氷は、まだ溶かせない' };
 export const POWER = {
-  cold: [, '<b>冷やす力を強くする</b>大きな川の、速い流れも凍る', '<b>冷やす力をさらに強くする</b>海も厚く凍る'],
-  warm: [, '<b>温める力を強くする</b>長い年月で青くなった氷も溶ける。湯気で、今より高く上がれる', '<b>温める力をさらに強くする</b>海からも湯気が立つ。湯気で、今より高く上がれる'],
+  cold: [, '<b>冷やす力を強くする</b>速い川の水も凍る。東の川を、せき止められる', '<b>冷やす力をさらに強くする</b>海も厚く凍る'],
+  warm: [, '<b>温める力を強くする</b>長い年月で青くなった氷も溶ける。水の湯気で、今より高く上がれる', '<b>温める力をさらに強くする</b>海からも湯気が立つ。湯気で、今より高く上がれる'],
 };
-const lamp = (w, id) => w.lamps.find((l) => l.id === id), level = (w, x, y) => { const i = at(x, y); return w.G[i] + w.W[i] + w.I[i]; };
+const lamp = (w, id) => w.lamps.find((l) => l.id === id), level = (w, x, y) => { const i = at(x, y); return w.G[i] + w.P[i] + w.W[i] + w.I[i]; };
+// いま目指す灯籠（画面の外にある時、絵の係が向きを示す）
+export function next(w) {
+  const g = (id) => lamp(w, id).given; if (w.won) return w.lamps.filter((l) => !l.camp && !l.got).map((l) => l.id);
+  if (!g('home')) return ['home']; if (!g('view')) return ['view'];
+  if (!g('river') && !g('vale')) return [w.pow.cold > 1 ? 'river' : 'vale'];
+  return ['tower'];
+}
+// 「次にすること」。行き先だけを書き、しばらく進めない時だけ、考える手がかりを足す
 export function goal(w) {
-  const late = w.t - Math.max(0, ...w.lamps.map((l) => l.litAt || 0));
-  if (!lamp(w, 'home').given) return '次：崖の上の灯籠に、火をともす';
-  if (!lamp(w, 'view').given) return '次：北の高台の灯籠に、火をともす' + (late > 150 ? '。湖の水は、最初に氷を溶かした口から池へ流れている。そこを凍らせると、湖の水が北の縦穴へ落ちる' : late > 70 ? '。灯籠の手前の縦穴に水をためれば、水面といっしょに上がれる' : '');
-  return 'ここまでが、いま遊べる所です';
+  const id = next(w)[0], t = w.t - Math.max(0, ...w.lamps.map((l) => l.litAt || 0)), how = (sec, a) => t > sec ? '。' + a : '';
+  if (w.won) return id ? `夜が明けた。まだ暗い灯籠が、あと${next(w).length}つある` : '夜が明けた。この土地の灯りは、すべてともった';
+  if (id === 'home') return '次：崖の上の灯籠に、火をともす';
+  if (id === 'view') return '次：北の高台の灯籠に、火をともす' + (how(170, '湖の水は、最初に氷を溶かした口から池へ流れている。そこを凍らせると、湖の水が北の縦穴へ落ちる') || how(80, '高台の手前の縦穴に水をためれば、水面といっしょに上がれる'));
+  if (id === 'river') return '次：東の川の、滝つぼの灯籠に、火をともす' + (w.doused?.id === 'river' && !lamp(w, 'river').got ? '。灯籠の暖かさで、せきが溶けて水が戻った。光の届かない所で、川を止める' : how(70, '落ちる水が火を消す。滝の上の川を凍らせて止める'));
+  if (id === 'vale') return '次：東の谷の、水に沈んだ灯籠に、火をともす' + (level(w, 57, 24) < 1.9 ? '。灯籠の岩が高い。凍らせた水か、湯気で上がる' : how(70, '谷の南の口を、青い古い氷がふさいでいる。溶かした分だけ、水面が下がる'));
+  return '次：谷の東の丘の大灯台に、火をともす' + how(70, '谷の南の口をせき止めれば、谷に水がたまり、水面が丘に近づく');
 }
 // 操作だけを先に教える。解き方は、しばらく進めない時にだけ足す
 export function guide(w, s) {
@@ -32,7 +43,7 @@ export function guide(w, s) {
   if (s.step === 4) return s.idle > 40 ? (pond > 1 ? '池の水を左ボタンで冷やし、氷の上を歩いて、崖の上へ' : 'からの池に水がたまれば、水面が高くなる') : '';
   if (s.step === 5) return Math.hypot(home.x - m.x, home.y - m.y) < 7 || s.idle > 12 ? '灯籠に輪を合わせ、右ボタンを押し続ける。火をともすには、熱が10いる' : '';
   if (w.t - s.at < 9) return '灯籠のまわりがあたたまった。明るい地面からは熱を吸える。そのかわり、氷は溶けていく';
-  if (w.gift && w.t - w.gift.t < 7) return w.gift.kind === 'cold' ? '冷やす力が強くなった。大きな川も凍る' : '温める力が強くなった。青い古い氷も溶け、湯気で高く上がれる';
+  if (w.gift && w.t - w.gift.t < 7) return w.gift.kind === 'cold' ? '冷やす力が強くなった。速い川も凍る' : w.gift.kind === 'warm' ? '温める力が強くなった。青い古い氷も溶け、湯気で高く上がれる' : '輪が大きくなった。一度に広く、冷やし、温められる';
   return lesson(w, s);
 }
 // そばに来た時に、使い方を1度だけ教える。使ったら、もう出さない
@@ -42,5 +53,6 @@ function lesson(w, s) {
   if (s.push > .8) return (wet ? 'あと少し高ければ上がれる。足もとの水を凍らせると、氷に乗って高くなる' : '段が高い。水がたまって水面が高くなれば、凍らせて歩ける');
   return (wet && say('swim', '冷たい水の中では、体の熱がどんどん逃げる。足もとを凍らせれば、氷に乗れる')) || (wet && w.heat > 4 && say('steam', '足もとの水に熱を吐くと、湯気で体が持ち上がる。水が深いほど、高く上がる', w.used.steam > 1)) ||
     (near && say('crate', '木箱は、押すと動く。水に浮き、上に乗れる。熱を吐くと燃えて、大きな熱のもとになる', w.used.burn)) ||
+    (w.doused && w.t - w.doused.t < 6 && '水をかぶって、灯籠の火が消えた') ||
     (w.A[i] < .4 && say('dark', '暗い土地では、体の熱が少しずつ逃げる。そのかわり、作った氷は溶けずに残る')) || '';
 }

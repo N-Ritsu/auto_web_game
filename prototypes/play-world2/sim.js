@@ -1,14 +1,14 @@
 // 「熱を運ぶ」水の版。計算だけ。高くなれるのは水だけ：溶かす → ためる → 凍らせて歩く
 // 熱はなくならず、移るだけ。水を凍らせると、その熱が体に入る。氷を溶かすと、同じだけ体から出る
-export const GW = 48, GH = 44, N = GW * GH, SEA = -1;
+export const GW = 84, GH = 44, N = GW * GH, SEA = -1;
 export const at = (x, y) => Math.max(0, Math.min(GH - 1, y | 0)) * GW + Math.max(0, Math.min(GW - 1, x | 0));
 export const R = {
   r: 2.3, wide: 2.9, reach: 9, step: 1.2, grav: 9, max: 20,
   ground: .3, regrow: .03,           // 明るい地面1升が持つ熱と、戻る速さ
-  cSnow: .25, cIce: .5, cSteam: 1.5, cOld: .22, cSea: .45,
+  cSnow: .25, cIce: .5, cSteam: 1.5, cOld: .45, cSea: .45,
   freeze: .85, melt: 1.8,            // 1秒に凍る・溶ける厚み
   thick: .12,                        // これより厚い氷に乗れる
-  snowMelt: .05, iceMelt: .07,       // 明るい土地で溶ける速さ
+  snowMelt: .05, iceMelt: .1,       // 明るい土地で溶ける速さ
   lift: [0, 2.3, 3.8, 5.2],          // 温める強さごとの、湯気が持ち上げる高さの上限
   flow: [0, 3, 9, 99],               // 冷やす強さごとの、凍らせられる流れの強さ
   seaIce: [0, .03, .05, .32],
@@ -87,7 +87,7 @@ function season(w, dt) {
     } else {
       if (G[i] <= SEA) { const f = Math.min(I[i], 3 * dt); if (f > 0) { list.push([i, 1, f]); use += f * .6; } else if (h > 2 && V[i] < R.lift[h]) { const e = .2 * dt; list.push([i, 6, e]); use += e * R.cSteam; } continue; }
       const s = Math.min(S[i], 5 * dt), k = Math.min(I[i], R.melt * dt); if (s) { list.push([i, 2, s]); use += s * R.cSnow; if (S[i] > .3) continue; } if (k) { list.push([i, 3, k]); use += k * R.cIce; if (I[i] > .1) icy++; continue; }
-      if (P[i] > 0) { if (h < 2) { w.weak = 'old'; if (Math.random() < dt * 2) say(w, 'sweat', i); use += .25 * dt; } else { const p = Math.min(P[i], 3.2 * (h - 1) * dt); list.push([i, 5, p]); use += p * R.cOld; } continue; }
+      if (P[i] > 0) { if (h < 2) { w.weak = 'old'; if (Math.random() < dt * 2) say(w, 'sweat', i); use += .25 * dt; } else { const p = Math.min(P[i], 1.3 * (h - 1) * dt); list.push([i, 5, p]); use += p * R.cOld; } continue; }
       if (W[i] > .05) { if (V[i] < Math.min(R.lift[h], .4 + 1.8 * W[i])) { const e = Math.min(W[i], .9 * dt); list.push([i, 6, e]); use += e * R.cSteam; } continue; } // 深い水ほど、湯気が高く立つ
       if (T[i] < 1 && W[i] < .02) { const q = Math.min(1 - T[i], .15 * dt); list.push([i, 4, q]); use += q * R.ground; }
     }
@@ -105,7 +105,7 @@ export function water(w, dt) {
   const { W, fx, fy, G, A } = w;
   for (const s of w.springs) { const i = at(s.x, s.y); if ((s.always || A[i] > .5) && head(w, i) < (s.top ?? 99)) W[i] += s.q * dt; }
   for (let i = 0; i < N; i++) { HD[i] = head(w, i); BD[i] = G[i] <= SEA ? -9 : bed(w, i); }
-  const damp = Math.max(0, 1 - .6 * dt), pipe = (i, j, f) => { const a = HD[i], b = HD[j]; f = f * damp + (a - b) * R.grav * dt; if (f > 0 && BD[j] >= a - .001) f = 0; if (f < 0 && BD[i] >= b - .001) f = 0; return Math.max(-7, Math.min(7, f)); };
+  const damp = Math.max(0, 1 - .25 * dt), pipe = (i, j, f) => { const a = HD[i], b = HD[j]; f = f * damp + (a - b) * R.grav * dt; if (f > 0 && BD[j] >= a - .001) f = 0; if (f < 0 && BD[i] >= b - .001) f = 0; return Math.max(-7, Math.min(7, f)); };
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; if (x < GW - 1) fx[i] = pipe(i, i + 1, fx[i]); if (y < GH - 1) fy[i] = pipe(i, i + GW, fy[i]); }
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; let o = Math.max(0, fx[i]) + Math.max(0, fy[i]) + (x ? Math.max(0, -fx[i - 1]) : 0) + (y ? Math.max(0, -fy[i - GW]) : 0); o *= dt; if (o > W[i] && o > 0) { const k = W[i] / o; if (fx[i] > 0) fx[i] *= k; if (fy[i] > 0) fy[i] *= k; if (x && fx[i - 1] < 0) fx[i - 1] *= k; if (y && fy[i - GW] < 0) fy[i - GW] *= k; } }
   for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) { const i = y * GW + x; if (G[i] <= SEA) { W[i] = 0; continue; } W[i] += dt * ((x ? fx[i - 1] : 0) - fx[i] + (y ? fy[i - GW] : 0) - fy[i]); if (W[i] < 0) W[i] = 0; }
@@ -118,7 +118,7 @@ export function stand(w, x, y, skip, dry) { // dry：湯気を数えない
 }
 const current = (w, x, y) => { const i = at(x, y), d = Math.max(.3, w.W[i]); return [((w.fx[i] || 0) + (w.fx[i - 1] || 0)) / 2 / d, ((w.fy[i] || 0) + (w.fy[i - GW] || 0)) / 2 / d]; };
 const base = (w, t) => { const i = at(t.x, t.y), q = open(w, i); return solid(w, i) + (w.V[i] > .25 ? Math.min(3.5, w.V[i]) : 0) + (q > .3 ? q - .25 : 0); };
-export function whyNot(w, l) { const i = at(l.x, l.y), m = w.me; return w.W[i] + w.I[i] > 1.8 ? 'sunk' : flux(w, i) > .9 && !l.camp ? 'fall' : Math.hypot(l.x - m.x, l.y - m.y) > 4.5 ? 'far' : w.G[i] - m.h > 2.2 ? 'low' : w.heat <= 0 ? 'cold' : ''; }
+export function whyNot(w, l) { const i = at(l.x, l.y), m = w.me; return w.W[i] + w.I[i] > .5 ? 'sunk' : flux(w, i) > 1.5 && !l.camp ? 'fall' : Math.hypot(l.x - m.x, l.y - m.y) > 4.5 ? 'far' : w.G[i] - m.h > 1.25 ? 'low' : w.heat <= 0 ? 'cold' : ''; }
 export const can = (w, kind) => w.pow[kind] < (w.ring.r > R.r ? 3 : 2);
 function gift(w, l) { if (!l.gift) return; const c = can(w, 'cold'), h = can(w, 'warm'); if (c && h) w.choice = l; else if (c || h) grow(w, c ? 'cold' : 'warm'); else if (w.ring.r === R.r) { w.ring.r = R.wide; w.gift = { kind: 'wide', t: w.t }; } }
 function grow(w, kind) { w.pow[kind]++; w.gift = { kind, t: w.t }; say(w, 'power', at(w.me.x, w.me.y)); }
@@ -133,12 +133,18 @@ export function step(w, dt, dir) {
   const l = w.aim; w.why = l && l.need && !l.got ? whyNot(w, l) : ''; let hold = false;
   if (l && g.on) hold = l.need ? (g.on === 2 ? l.fire < l.need && (!w.why || w.why === 'far' && w.W[at(l.x, l.y)] < .05 && w.I[at(l.x, l.y)] < .05) : l.fire > .02) : true;
   w.weak = ''; if (w.out && g.on) w.weak = 'reach'; else if (hold) store(w, l, g.on, dt); else season(w, dt);
-  warmth(w, dt); nature(w, dt); water(w, dt / 2); water(w, dt / 2); walk(w, dt, dir); body(w, dt); for (const t of w.things) thing(w, t, dt);
+  lamps(w, dt); warmth(w, dt); nature(w, dt); water(w, dt / 2); water(w, dt / 2); walk(w, dt, dir); body(w, dt); for (const t of w.things) thing(w, t, dt);
+}
+// 灯籠は、水に沈むか、強い流れをかぶると消える。光が広がりきると、力をくれる
+function lamps(w, dt) {
+  for (const l of w.lamps) { if (!l.got || l.camp) continue; const i = at(l.x, l.y), wet = w.W[i] + w.I[i] > .5 || flux(w, i) > 1.5;
+    if (wet && !l.last) { l.fire -= 5 * dt; if (l.fire <= 0) { l.fire = 0; l.got = false; w.doused = { id: l.id, t: w.t }; say(w, 'out', i); } continue; } l.fire = Math.min(l.need, l.fire + 3 * dt);
+    if (!l.given && w.t - l.litAt > (l.hold || .8)) { l.given = true; gift(w, l); } }
 }
 function store(w, l, on, dt) {
   if (l.need) {
     if (on === 1) { const f = Math.min(w.max - w.heat, 10 * dt, l.fire); l.fire -= f; w.heat += f; }
-    else if (!w.why) { const f = Math.min(w.heat, 9 * dt, l.need - l.fire); l.fire += f; w.heat -= f; if (!l.got && l.fire >= l.need - .01) { l.got = true; l.litAt = w.t; say(w, 'lit', at(l.x, l.y)); if (l.last) w.won = true; if (!l.camp && !l.given) { l.given = true; gift(w, l); } } }
+    else if (!w.why) { const f = Math.min(w.heat, 9 * dt, l.need - l.fire); l.fire += f; w.heat -= f; if (!l.got && l.fire >= l.need - .01) { l.got = true; l.litAt = w.t; say(w, 'lit', at(l.x, l.y)); if (l.last) w.won = true; } }
   } else if (l.burn > 0) { if (on === 1) { const f = Math.min(w.max - w.heat, 10 * dt, l.fire); l.fire -= f; w.heat += f; if (l.fire < .1) l.burn = Math.min(l.burn, .3); } }
   else if (on === 2) { const f = Math.min(w.heat, 5 * dt); w.heat -= f; l.fire += f; if (l.fire > 1.5) { l.burn = 40; l.fire = 13; w.used.burn++; say(w, 'burn', at(l.x, l.y)); } } // 木箱は、1.5 の熱で燃えだし、13 の熱を出す
 }
@@ -179,12 +185,12 @@ function move(w, m, dx, dy) {
 // 進み具合の保存と再開。土地の変化も、そのまま残す
 const FIELDS = 'S I P W M T'.split(' ');
 export function save(w) {
-  const o = { v: 4, t: w.t, heat: w.heat, pow: w.pow, r: w.ring.r, won: w.won, me: [w.me.x, w.me.y], used: w.used, lamps: w.lamps.map((l) => [l.fire, l.got, l.given, l.grow, l.litAt || 0]), things: w.things.map((t) => [t.x, t.y, t.fire, t.burn, t.gone]), choice: w.choice ? w.lamps.indexOf(w.choice) : -1, B: [...w.B].join('') };
+  const o = { v: 5, t: w.t, heat: w.heat, pow: w.pow, r: w.ring.r, won: w.won, me: [w.me.x, w.me.y], used: w.used, lamps: w.lamps.map((l) => [l.fire, l.got, l.given, l.grow, l.litAt || 0]), things: w.things.map((t) => [t.x, t.y, t.fire, t.burn, t.gone]), choice: w.choice ? w.lamps.indexOf(w.choice) : -1, B: [...w.B].join('') };
   for (const k of FIELDS) { const q = new Uint16Array(N); for (let i = 0; i < N; i++) q[i] = Math.min(65535, w[k][i] * 6000); const b = new Uint8Array(q.buffer); let s = ''; for (let i = 0; i < b.length; i += 4096) s += String.fromCharCode(...b.subarray(i, i + 4096)); o[k] = btoa(s); }
   return JSON.stringify(o);
 }
 export function restore(w, text) {
-  const o = JSON.parse(text); if (o.v !== 4 || o.B.length !== N || o.lamps.length !== w.lamps.length || o.things.length !== w.things.length) return false;
+  const o = JSON.parse(text); if (o.v !== 5 || o.B.length !== N || o.lamps.length !== w.lamps.length || o.things.length !== w.things.length) return false;
   for (const k of FIELDS) { const s = atob(o[k]), b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i); const q = new Uint16Array(b.buffer); if (q.length !== N) return false; for (let i = 0; i < N; i++) w[k][i] = q[i] / 6000; }
   for (let i = 0; i < N; i++) w.B[i] = +o.B[i];
   o.lamps.forEach((a, i) => { const l = w.lamps[i]; [l.fire, l.got, l.given, l.grow, l.litAt] = a; }); o.things.forEach((a, i) => { const t = w.things[i]; [t.x, t.y, t.fire, t.burn, t.gone] = a; });

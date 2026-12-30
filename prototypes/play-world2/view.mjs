@@ -1,0 +1,7 @@
+// 絵の画面で、好きな場面を撮る： node view.mjs 出力先 "x,y[,秒]" ...   行き方の関数名を ROUTE=dam などで渡すと、その後の土地を撮る
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
+const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright'), [out, ...at] = process.argv.slice(2);
+const b = await chromium.launch(), p = await b.newPage({ viewport: { width: +process.env.W || 1280, height: +process.env.H || 720 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
+await p.goto(process.env.GAME || 'http://localhost:8123/prototypes/play-world2/art.html'); await p.waitForFunction('window.READY', null, { timeout: 90000 }); await p.evaluate('G.manual = true');
+if (process.env.ROUTE) { const S = await import('./sim.js'), B = await import('./bot.mjs'), Q = await import('./routes.mjs'); const w = B.fresh(), stop = process.env.STOP; try { Q[process.env.ROUTE](w, (s) => { if (stop && s.includes(stop)) throw 0; }); } catch (e) { if (e) throw e; } const t = S.save(w); await p.evaluate((t) => { G.S.restore(G.w, t); }, t); }
+let n = 0; for (const a of at) { const [x, y, sec] = a.split(',').map(Number); await p.evaluate(([x, y, sec]) => { const w = G.w; if (x >= 0) { w.me.x = x; w.me.y = y; w.me.h = G.S.stand(w, x, y); } for (let i = 0; i < 60 * (sec || 1.5); i++) G.tick([0, 0], x >= 0 ? x : w.me.x, (x >= 0 ? y : w.me.y) - 3, 0); for (let i = 0; i < 30; i++) G.follow(.3); G.draw(); }, [x, y, sec]); await p.screenshot({ path: `${out}${n++}.png` }); } await b.close();

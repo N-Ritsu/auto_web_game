@@ -39,7 +39,7 @@ export function make(seed = 1) {
 }
 // 年ごとの火。[入口, 大きい火か, 数, 間隔, 遅れ]
 export function plan(year, sky) {
-  if (sky === 'last') return [[[0, 0, 9, .35, 0], [1, 0, 9, .35, 1], [2, 1, 1, 1, 6]], [[2, 0, 10, .35, 0], [3, 0, 8, .35, 2], [0, 1, 2, 3, 5]], [[0, 0, 12, .3, 0], [1, 0, 10, .3, 2], [2, 0, 10, .3, 4], [3, 1, 1, 1, 8], [0, 1, 2, 2, 10]]];
+  if (sky === 'last') return [[[0, 0, 16, .3, 0], [1, 0, 14, .3, 2], [2, 1, 2, 2, 6]], [[2, 0, 18, .3, 0], [3, 0, 14, .3, 2], [0, 1, 3, 2, 5]], [[0, 0, 20, .25, 0], [1, 0, 16, .25, 2], [2, 0, 18, .25, 4], [3, 1, 2, 2, 8], [0, 1, 3, 2, 10]]];
   const n = Math.round(4 + Math.min(year, 6) * 2.4), big = Math.floor(year / 2), A = { 1: [[0], [0], [0]], 2: [[1], [0], [0, 1]], 3: [[2], [1, 2], [0, 3]], 4: [[3, 0], [2, 1], [0, 1, 3]] }[Math.min(4, year)];
   return A.map((es, k) => { const m = Math.ceil((n + k * 3) / es.length), o = es.map((e, i) => [e, 0, m, .4, i * 1.5]); if (big && k) o.push([es[0], 1, big, 2.5, 3]); return o; });
 }
@@ -134,7 +134,7 @@ function newYear(g) {
 export function step(g, dt) {
   if (g.over) return; g.t += dt; g.ev.length = 0; weather(g, dt); springs(g, dt); water(g, dt); lands(g, dt); fires(g, dt);
   if (!g.homes.length) { g.over = 'lose'; return; }
-  if (g.wave < C.year) { g.rest -= dt; if (g.rest <= 0) { for (const [e, k, n, gap, d] of plan(g.year, g.sky)[g.wave]) for (let i = 0; i < n; i++) g.spawn.push([g.t + d + i * gap, e, k]); g.spawn.sort((a, b) => a[0] - b[0]); g.wave++; g.rest = C.every; g.phase = 'fire'; } } else { g.rest -= dt; if (!g.spawn.length && !g.foes.length) g.rest = Math.min(g.rest, 5); if (g.rest <= 0 && !g.spawn.length) newYear(g); }
+  if (g.wave < C.year) { g.rest -= dt; if (g.rest <= 0) { for (const [e, k, n, gap, d] of plan(g.year, g.sky)[g.wave]) for (let i = 0; i < n; i++) g.spawn.push([g.t + d + i * gap, e, k]); g.spawn.sort((a, b) => a[0] - b[0]); g.wave++; g.rest = C.every; g.phase = 'fire'; } } else { g.rest -= dt; if (!g.spawn.length && !g.foes.length) g.rest = Math.min(g.rest, 5); if (g.rest <= 0 && !g.spawn.length && (g.sky !== 'last' || !g.foes.length)) newYear(g); }
 }
 // 負けても、谷の形と林は残る。家3つから、同じ年をやり直す
 export function again(g) { g.homes = HOME.map(([x, y]) => ({ x, y, hp: 1, born: g.t })); g.foes = []; g.spawn = []; g.wave = 0; g.rest = C.calm; g.over = false; g.lost = g.washed = 0; ringSize(g); g.wayT = -9; g.phase = 'calm'; }

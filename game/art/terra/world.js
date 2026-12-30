@@ -27,7 +27,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
   const src = new Int32Array(NX * NY), mapSrc = () => { const G = w.map.G, P = w.map.P, eq = (p, q) => Math.abs(G[p] + P[p] - G[q] - P[q]) < .12; for (let y = 0, k = 0; y < NY; y++) for (let x = 0; x < NX; x++, k++) { const X = x >> 1, Y = y >> 1, i = Y * GW + X, at = (p, q) => Math.max(0, Math.min(GH - 1, q)) * GW + Math.max(0, Math.min(GW - 1, p)), sx = x & 1 ? 1 : -1, sy = y & 1 ? 1 : -1, h = at(X + sx, Y), v = at(X, Y + sy), h0 = at(X - sx, Y), v0 = at(X, Y - sy); src[k] = eq(h, v) && !eq(h, v0) && !eq(v, h0) ? h : i; } };
 
   function follow(k) { const m = w.me, asp = innerWidth / innerHeight, tall = asp < 1, a = T.cam, e = smooth(0, 1, dawn); a.dist = tall ? 14.5 : 21 + 5 * e; const vw = tall ? 4.9 : Math.min(MW / 2, 10.6 * Math.min(1.25, asp / 1.78)), cl = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi), lead = [look[0] * .7, look[1] * .5];
-    a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - 1.1 + lead[1], 6.6, MH - 6.0) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
+    a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - 1.1 + lead[1], 6.6, MH - (tall ? 8.4 : 6.0)) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
 
   const INTRO = [1.5, 4.0]; function opening(d) { if (intro >= INTRO[1]) return false; if (w.t > .3 || manual) { intro = 9; return false; } intro += d; const l = w.lamps.find((q) => q.tower); if (!l) return false; follow(1); const a = T.cam, q = 1 - smooth(INTRO[0], INTRO[1], intro), k = (u, v) => u + (v - u) * q; a.x = k(a.x, l.x * K - .6); a.y = k(a.y, l.y * K - .2); a.z = k(a.z, 2.6); a.dist = k(a.dist, 19); return true; }
   // ── 操作

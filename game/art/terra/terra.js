@@ -14,7 +14,7 @@ float hill(vec2 p){float a=0.,k=1.;for(int i=0;i<4;i++){a+=k*(textureLod(tile,p*
 // 升目の外は、遠くの山なみへ続く
 float far2(vec2 g,vec2 c,vec2 k,float t){float d=length((g-c)*k)+hill(g*1.5+c)*.22;float h=t*smoothstep(1.,.12,d);float q=h*.95,f=fract(q);return d>1.15?0.:(floor(q)+smoothstep(.55,.95,f))/.95+smoothstep(1.12,.96,d)*1.15;}
 float outer(vec2 g){if(sea>.5)return isle>0.&&g.y<-3.?max(far2(g,vec2(3.5,-14.),vec2(.125,.24),3.9),far2(g,vec2(23.,-20.),vec2(.12,.24),2.7)):0.;vec2 o=max(max(-g,g-size),0.);float back=max(-g.y,0.),side=o.x,front=max(g.y-size.y,0.);float d=length(vec2(side,back));
- return smoothstep(0.,9.,d)*(4.6+9.*hill(g*.55))*(.35+.65*smoothstep(0.,10.,back+side*.7))+back*.16-front*.35+smoothstep(0.,3.,side)*.6;}
+ return smoothstep(0.,9.,d)*(4.6+9.*hill(g*.55))*(.35+.65*smoothstep(0.,10.,back+side*.7))+back*.16-front*.35+smoothstep(0.,7.,side)*.6;}
 float away(vec2 g){return (1.-sea)*smoothstep(0.,2.4,length(max(max(-g,g-size),0.)));}
 `;
 const LIGHT = `
@@ -47,7 +47,7 @@ float TLD;vec4 tl(vec2 uv,float s){return textureLod(tile,uv,max(0.,TLD+s));}
 void main(){float fwY=fwidth(P.y);if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  vec2 g=P.xz,q=(g-win.xy)/win.zw;vec2 px=max(abs(dFdx(g)),abs(dFdy(g)));float LD=log2(max(px.x,px.y)*512./3.+.0001)-.6;TLD=log2(max(px.x,px.y)*256.+.0001)-.5;
  vec4 a,b,n0,ns,gl4=vec4(0),ex=vec4(1.,0.,0.,0.);
- if(far>.5){vec2 q1=clamp(g/size,.004,.996);a=texture(A,q1);b=texture(B,q1);float aw=away(g);if(sea<.5)a.gba=vec3(0);b.w*=1.-aw;b.z=mix(b.z,.75,aw);vec3 N=normalize(vec3(fN.x,1.,fN.z));n0=vec4(N.xz,1.,0.);ns=n0;}
+ if(far>.5){vec2 q1=clamp(g/size,.004,.996);a=texture(A,q1);b=texture(B,q1);float aw=away(g);if(sea<.5)a.gba=vec3(0);b.w*=1.-aw;b.z=mix(b.z,ash>.5?.52:.75,aw);vec3 N=normalize(vec3(fN.x,1.,fN.z));n0=vec4(N.xz,1.,0.);ns=n0;}
  else{a=texture(P0,q);b=texture(P3,q);n0=texture(P1,q);ns=texture(P2,q);gl4=texture(P4,q);ex=texture(P5,q);}
  float Lt=mix(ex.r,1.,ash),chr=ash*(1.-ex.r);if(ash>.5&&far>.5)ex=vec4(1.,0.,0.,0.);vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);
  vec3 N0=vec3(n0.x,sqrt(max(.01,1.-dot(n0.xy,n0.xy))),n0.y),Ns=vec3(ns.x,sqrt(max(.01,1.-dot(ns.xy,ns.xy))),ns.y);float sh=n0.z,cav=n0.w;if(sea<.5&&far<.5){vec2 bd=min(g,size-g);float ie=smoothstep(0.,2.2,min(bd.x,bd.y));sh=mix(1.,sh,ie);cav*=ie;}
@@ -80,7 +80,7 @@ void main(){float fwY=fwidth(P.y);if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);ret
  c*=lit;if(sn>0.)c+=sn*sC*.55*pow(max(0.,dot(N,normalize(sun+normalize(eye-P)))),24.)*sh*smoothstep(.62,.9,tl(g*3.1,1.63).a);
  if(rk<1.)c+=(1.-rk)*(1.-sn)*gr*sC*.35*pow(max(0.,dot(normalize(P-eye),sun)),2.)*sh; // 逆光で草が透ける
  if(edgeL>0.){float e=(Lt-.45)/.16;c+=vec3(1.,.50,.16)*exp(-e*e)*edgeL*(1.-.75*rk)*(.25+.75*n2.b)*(.6+.4*sh);} // 明るい土地のふち
- c+=wl*(sC*.16+kC*.50)*vec3(.75,.92,1.);vec3 mk=vec3(0);if(ash>.5&&a.g>.01)mk+=vec3(.25,.55,.85)*.30*smoothstep(.02,.07,a.g)*smoothstep(.34,.10,a.g);if(abs(hl)<.6){float h3=hl/max(fwY,.004);mk+=vec3(.55,.72,.85)*.30*exp(-h3*h3*.10)*(1.-sn);}if(ash>.5&&ex.a>.01&&far<.5){float ed=smoothstep(.08,.30,ex.a),core=smoothstep(.50,.85,ex.a),w1=tl(g*.33+vec2(-T*.09,T*.03),-1.60).b,w2=tl(g*.61+vec2(-T*.15,-T*.05)+w1*.2,-0.71).b,ln=1.-smoothstep(.0,.055,abs(w2-.5+.25*(w1-.5))),rim=smoothstep(.08,.16,ex.a)*smoothstep(.34,.20,ex.a);mk+=markC*(ed*(.10+.16*ln)+core*(.13+.26*ln)+rim*.22);c*=1.-.45*ed-.2*core;} // 先読みの水：ふちと、流れの筋
+ c+=wl*(sC*.16+kC*.50)*vec3(.75,.92,1.);vec3 mk=vec3(0);if(ash>.5&&a.g>.01)mk+=vec3(.25,.55,.85)*.30*smoothstep(.02,.07,a.g)*smoothstep(.34,.10,a.g);if(abs(hl)<.6){float h3=hl/max(fwY,.004);mk+=vec3(.55,.72,.85)*.30*exp(-h3*h3*.10)*(1.-sn);}if(ash>.5&&ex.a>.01&&far<.5){float ed=smoothstep(.08,.30,ex.a),core=smoothstep(.50,.85,ex.a),w1=tl(g*.33+vec2(-T*.09,T*.03),-1.60).b,w2=tl(g*.61+vec2(-T*.15,-T*.05)+w1*.2,-0.71).b,ln=1.-smoothstep(.0,.055,abs(w2-.5+.25*(w1-.5))),rim=smoothstep(.08,.16,ex.a)*smoothstep(.34,.20,ex.a);mk+=markC*(1.-.72*sn)*(ed*(.10+.16*ln)+core*(.13+.26*ln)+rim*.22);c*=1.-.45*ed-.2*core;} // 先読みの水：ふちと、流れの筋
  vec3 c0=c;rings(c,g,2.6);c=mix(c,c0,.72*smoothstep(.75,.35,N0.y));o=vec4(fin(c,P)+mk,1.);}`;
 const FS_W = V + LIGHT + `in vec3 P;out vec4 o;uniform float far;uniform sampler2D crackT,A,B,C,P0,P1,P2,P3,P4,P5;
 float TLD;vec4 tl(vec2 uv,float s){return textureLod(tile,uv,max(0.,TLD+s));}

@@ -7,7 +7,7 @@ export const C = {
   snow: .55, cap: 2.6, melt: .1, flash: 7, r: 4.2,          // 雪：積もる速さ、上限、ひとりでに溶ける速さ、日照りで溶ける速さ
   dry: .16, evap: .006, soak: .5, parch: .012,              // 日照りで水が減る速さ、ふだんの蒸発、土が湿る速さ、乾く速さ
   cut: .014, drop: .5, depth: 3.2, root: .93,               // 削る強さ、積もる速さ、削れる深さの限り、根が守る割合
-  line: 7.2, rise: .45, grow: .22, deep: .5, year: 3, every: 23, calm: 18,
+  line: 7.2, rise: .32, grow: .22, deep: .5, year: 3, every: 23, calm: 18,
 };
 export const valley = (x) => 17 + 4 * Math.sin(x * .13 + .3) - 1.6 * Math.sin(x * .3);
 // 谷：左の高い所から右の里へ下る。北と南に、水をためられる高いくぼ地が3つ

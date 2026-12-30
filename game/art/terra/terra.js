@@ -83,7 +83,7 @@ void main(){float fwY=fwidth(P.y);if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);ret
  vec3 c0=c;rings(c,g,2.6);c=mix(c,c0,.72*smoothstep(.75,.35,N0.y));o=vec4(fin(c,P)+mk,1.);}`;
 const FS_W = V + LIGHT + `in vec3 P;out vec4 o;uniform float far;uniform sampler2D crackT,A,B,C,P0,P1,P2,P3,P4,P5;
 float TLD;vec4 tl(vec2 uv,float s){return textureLod(tile,uv,max(0.,TLD+s));}
-void main(){vec2 g=P.xz,q=(g-win.xy)/win.zw;{vec2 px=max(abs(dFdx(g)),abs(dFdy(g)));TLD=log2(max(px.x,px.y)*256.+.0001)-.5;}float Lt=far>.5?texture(C,clamp(g/size,.004,.996)).r:texture(P5,q).r;vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);vec4 a,b,ns,n0=vec4(0.,0.,1.,0.);if(far>.5){if(sea<.5){o=vec4(0);return;}a=vec4(-1.,0.,0.,0.);b=vec4(.12,.08,0.,0.);ns=vec4(0);}else{a=texture(P0,q);b=texture(P3,q);ns=texture(P2,q);n0=texture(P1,q);}
+void main(){vec2 g=P.xz,q=(g-win.xy)/win.zw;{vec2 px=max(abs(dFdx(g)),abs(dFdy(g)));TLD=log2(max(px.x,px.y)*256.+.0001)-.5;}float Lt=far>.5?max(clear,texture(C,clamp(g/size,.004,.996)).r*smoothstep(5.,0.,length(max(max(-g,g-size),0.)))):texture(P5,q).r;vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);vec4 a,b,ns,n0=vec4(0.,0.,1.,0.);if(far>.5){if(sea<.5){o=vec4(0);return;}a=vec4(-1.,0.,0.,0.);b=vec4(.12,.08,0.,0.);ns=vec4(0);}else{a=texture(P0,q);b=texture(P3,q);ns=texture(P2,q);n0=texture(P1,q);}
  float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a,os=0.;if(sea>.5&&(D<.012||a.r+a.g+D<SEAZ)){os=1.;w=SEAZ-a.r-a.g;D=w;ic*=step(a.r,-.6);}if(D<.010){o=vec4(0);return;}
  float sh=n0.z,open=os*smoothstep(.35,.75,w),sp=length(b.xy)*(1.-open);vec4 n1,n2,n3;
  if(open>.99&&ic<=0.){n1=tl(g*.16-vec2(T*.012,T*.007),-2.64);n2=tl(g*.42+vec2(.21-T*.017,T*.011),-1.25);n3=tl(g*1.05+vec2(T*.02,.6),0.07);}

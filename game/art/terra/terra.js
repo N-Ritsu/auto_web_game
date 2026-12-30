@@ -87,7 +87,7 @@ void main(){vec2 g=P.xz,q=(g-win.xy)/win.zw;{vec2 px=max(abs(dFdx(g)),abs(dFdy(g
  float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a,os=0.;if(sea>.5&&(D<.012||a.r+a.g+D<SEAZ)){os=1.;w=SEAZ-a.r-a.g;D=w;ic*=step(a.r,-.6);}if(D<.010){o=vec4(0);return;}
  float sh=n0.z,open=os*smoothstep(.35,.75,w),sp=length(b.xy)*(1.-open);vec4 n1,n2,n3;
  if(open>.99&&ic<=0.){n1=tl(g*.16-vec2(T*.012,T*.007),-2.64);n2=tl(g*.42+vec2(.21-T*.017,T*.011),-1.25);n3=tl(g*1.05+vec2(T*.02,.6),0.07);}
- else{vec2 dv=b.xy*.55;float ph=fract(T*.55),ph2=fract(T*.55+.5),mx=abs(ph*2.-1.);
+ else{vec2 dv=b.xy*.55*min(1.,1.0/max(.01,length(b.xy)*.55*1.8));float ph=fract(T*.8),ph2=fract(T*.8+.5),mx=abs(ph*2.-1.);
  #define FL(s,o1) mix(tl((g-dv*ph*1.8)*s+o1,log2(s)),tl((g-dv*ph2*1.8)*s+o1+.37,log2(s)),mx)
   n1=FL(.16,.0);n2=FL(.42,.21);n3=FL(1.05,.6);if(far<.5){vec2 sr=vec2(.30)/win.zw;sh=(sh*2.+texture(P1,q+sr*vec2(1.,.4)).z+texture(P1,q-sr*vec2(1.,.4)).z)/4.;}}
  if(sea>.5&&far<.5){vec2 bd=min(g,size-g);sh=mix(1.,sh,smoothstep(0.,2.6,min(bd.x,bd.y)));} vec2 gr=ns.zw*(1.-os);float rough=smoothstep(.55,2.6,sp),drop=smoothstep(.16,.75,-dot(gr,b.xy)/max(sp,.05))*smoothstep(.2,.8,sp);

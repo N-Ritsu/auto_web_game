@@ -42,3 +42,8 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--
 #marks i{position:absolute;inset:0}#marks i::after{content:"";position:absolute;left:calc(100% - 1px);top:50%;margin-top:-8px;border:8px solid #0000;border-left:12px solid #dcb869;border-right:0}
 @media(max-height:480px),(max-aspect-ratio:1/1){#marks div{scale:.8}}
 #marks img{filter:brightness(1.7) contrast(1.05)}
+/* やり直しの確かめ */
+#ask{position:fixed;inset:0;display:grid;place-content:center;background:#0a1420b0;z-index:4}#ask>div{width:min(84vw,400px);padding:34px 30px 32px;text-align:center;color:#4b3323;background:url(../ui/paper.webp) center/100% 100% no-repeat}#ask p{margin:0 0 20px;font-size:20px}
+#ask button{margin:0 6px;padding:7px 22px;font:inherit;color:#fff4dc;background:#8a4a24;border:0;border-radius:5px;box-shadow:inset 0 0 0 1px #fff4dc55,0 2px 3px #3a281866;cursor:pointer}#ask #no{background:#2f5f86}#ask button:hover{filter:brightness(1.15)}
+/* 始まりに大灯台を見せる間は、計器と案内をしまう */
+#ember,#pows,#say,#mode{transition:opacity .5s}.opening #ember,.opening #pows,.opening #say.on,.opening #mode,.opening #marks{opacity:0}.opening #goal{left:0;right:0;top:calc(100vh - 120px);max-width:none;text-align:center;font-size:24px}

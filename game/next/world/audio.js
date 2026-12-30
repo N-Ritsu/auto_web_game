@@ -1,0 +1,20 @@
+// 短い効果音だけ。音はすべてその場で作る。M で消せる
+let ac, out, on = true; try { on = localStorage.getItem('sound') !== 'off'; } catch {}
+export const wake = () => { if (ac) { if (ac.state === 'suspended') ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A(); out = ac.createGain(); out.gain.value = on ? .8 : 0; out.connect(ac.destination); loops(); };
+export const mute = () => { on = !on; try { localStorage.setItem('sound', on ? 'on' : 'off'); } catch {} if (out) out.gain.setTargetAtTime(on ? .8 : 0, ac.currentTime, .03); return on; };
+const buf = (dur, pow = 0) => { const n = ac.sampleRate * dur | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); let q = 0; for (let i = 0; i < n; i++) { q = q * .6 + (Math.random() * 2 - 1) * .4; d[i] = q * 1.6 * (pow ? (1 - i / n) ** pow : 1); } return b; };
+const noise = (dur, f, q, v, to = f, at = 0) => { if (!ac) return; const t = ac.currentTime + at, s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf(dur, 2); l.type = 'bandpass'; l.Q.value = q; l.frequency.setValueAtTime(f, t); l.frequency.exponentialRampToValueAtTime(to, t + dur); g.gain.value = v; s.connect(l).connect(g).connect(out); s.start(t); };
+const tone = (f, dur, v, at = 0, type = 'sine') => { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .01); g.gain.exponentialRampToValueAtTime(.0004, t + dur); o.connect(g).connect(out); o.start(t); o.stop(t + dur + .02); };
+const L = {}; // 鳴り続ける音：吸う・吐く・水の流れ
+function loops() { for (const [k, type, f, q] of [['take', 'bandpass', 900, 1.4], ['give', 'lowpass', 420, .8], ['fall', 'bandpass', 520, .5]]) { const s = ac.createBufferSource(), l = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = buf(2.3); s.loop = true; l.type = type; l.frequency.value = f; l.Q.value = q; g.gain.value = 0; s.connect(l).connect(g).connect(out); s.start(); L[k] = { l, g }; } }
+const one = { lit: () => [392, 523, 659, 784].forEach((f, i) => tone(f, 1.6, .06, i * .09)), out: () => { noise(.5, 700, 1, .4, 250); tone(196, .5, .05); }, burn: () => noise(.5, 500, 1, .5, 1400), splash: () => { noise(.5, 900, .8, .6, 300); noise(.25, 2400, 1, .3, 900, .03); }, faint: () => { tone(330, .6, .05); tone(220, .9, .05, .15); }, power: () => [523, 698, 880, 1047, 1319].forEach((f, i) => tone(f, 1.4, .05, i * .08)), crack: () => noise(.05, 3200 + Math.random() * 1500, 6, .35, 1800) };
+let was = {}, tick = 0, near = 0, foot = 0;
+export function hear(w, S, dt, from) { // 1コマぶんの変化から、鳴らす音を決める
+  if (!ac) return; const t = ac.currentTime, set = (k, v, f) => { L[k].g.gain.setTargetAtTime(v, t, .06); if (f) L[k].l.frequency.setTargetAtTime(f, t, .1); }, dh = w.heat - (was.heat ?? w.heat), ice = w.used.ice - (was.ice ?? w.used.ice);
+  const taking = w.ring.on === 1 && (dh > .001 || ice > .002), giving = w.ring.on === 2 && dh < -.02; set('take', taking ? .16 : 0, 700 + 60 * w.heat); set('give', giving ? .5 : 0, 380 + 20 * w.heat);
+  tick -= dt; if (ice > .01 && tick < 0) { noise(.03 + Math.random() * .04, 3000 + Math.random() * 3500, 9, .4, 5200); tick = .05 + Math.random() * .09; }
+  for (const e of w.events.slice(from)) if (one[e.kind]) one[e.kind]();
+  near -= dt; if (near < 0) { near = .2; const m = w.me; let s = 0; for (let y = Math.max(1, m.y - 12 | 0); y < Math.min(S.GH - 1, m.y + 9); y++) for (let x = Math.max(1, m.x - 11 | 0); x < Math.min(S.GW - 1, m.x + 11); x++) { const i = y * S.GW + x, q = Math.abs(w.fy[i]); if (q > .15 && Math.abs(w.G[i] - w.G[i + S.GW]) > .7) s += q / (1 + .12 * ((x - m.x) ** 2 + (y - m.y) ** 2)); } set('fall', Math.min(.34, s * .11), 480 + Math.min(500, s * 90)); }
+  const v = Math.hypot(w.me.vx, w.me.vy); foot -= v * dt; if (foot < 0) { foot = 1.5; const i = S.at(w.me.x, w.me.y); if (S.open(w, i) > .1) noise(.12, 1100, 1.2, .12, 600); else if (w.I[i] > .1) noise(.04, 2600, 2, .07, 1900); else noise(.07, w.S[i] > .05 ? 900 : 420, 1.2, .1, w.S[i] > .05 ? 500 : 260); }
+  was = { heat: w.heat, ice: w.used.ice };
+}

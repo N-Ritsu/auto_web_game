@@ -148,3 +148,22 @@ export function forecast(g, out, cut, sec = 3.6) { if (!fc) { fc = {}; for (cons
   for (let n = 0; n < sec * 16; n++) { q.ring.sun = n < 14 ? 1 : 0; if (n >= 14) { q.ring.x = -99; q.px = -99; } weather(q, dt); springs(q, dt); water(q, dt); for (let i = 0; i < N; i++) if (q.w[i] > .1) { out[i] = Math.max(out[i], .01) + dt * (Math.max(0, q.w[i] - C.deep) * 2.2 + Math.min(4, speed(q, i)) * Math.max(0, q.w[i] - .22) * 3.4); } for (const o of g.homes) { const i = cell(o.x, o.y); if (q.w[i] > .45 && speed(q, i) > .9) risk.set(o, (risk.get(o) || 0) + dt); } }
   if (cut) for (let i = 0; i < N; i++) cut[i] = g.h[i] - q.h[i]; return [...risk].filter(([, t]) => t > .5).map(([o]) => o); }
 export const KILL = 1.7; // forecast の値がこれを超えた升では、小さい火が消える
+
+// 画面の下に出す案内。1度に1つ、いま要ることだけ
+export function say(g) {
+  const near = (e, s) => e !== undefined && g.t - e < s, i = cell(g.ring.x, g.ring.y), low = g.h[i] < g.line - (has(g, 'cloud') ? 1.2 : 0); if (g.snow[i] > 1.2) g.piled = 1; if (g.ring.sun && g.piled) g.freed ??= g.t;
+  if (g.over) return '里が燃えた。押すと、同じ谷で、もう一度守る';
+  if (near(g.full, 10)) return '谷のすべての土地に、水が届いた';
+  if (g.news && near(g.news.t, 8)) return `水が来て、里ができた。${GIFT[g.news.gift].ja}：${GIFT[g.news.gift].d}`;
+  if (near(g.wash, 5)) return '家が、速い水に流された。赤い印の家は、いま押すと流される';
+  if (g.bad && near(g.bad.t, 6)) return '里が1つ焼けた。土地に水が残っていれば、次の年に建て直せる。力はなくならない';
+  if (soon(g)) return 'もうすぐ、どしゃ降りが来る。削れた所に、水があふれる';
+  if (pour(g)) return 'どしゃ降り。里へ向かう流れに輪を置くと、凍ってせきになる';
+  if (g.year > 1 && !g.wave) return g.rest > C.calm - 5 ? '光っている所が、去年の水で削れた谷' : `${SKY[g.sky].ja}。${SKY[g.sky].d || '山の池の水を、ひび割れた土地へ引こう'}`;
+  if (g.year > 1) return '';
+  if (g.foes.length) return '橙の点が、火の通る道。水色の明るい所が、いま押すと火を消せる水。重なったら押す';
+  if (low) return g.w[i] > .1 || g.ice[i] > .1 ? '低い所の水は、輪を置くと凍って、せきになる' : 'ここは低くて、雪は積もらない。雪は、白い山に積もる';
+  if (!g.piled) return '白い山の上で、輪を止める。雪が積もる';
+  if (!g.freed) return '押すと日が照り、雪が一気に溶ける。水は、明るい所を流れる';
+  return '水の通った所は、削れて低くなる。山の池から、ひび割れた土地まで、流れを通そう';
+}

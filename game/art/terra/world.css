@@ -50,3 +50,9 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--
 /* 力を得た時の玉 */
 #gain{position:fixed;left:50%;top:42%;width:0;height:0;pointer-events:none;opacity:0}#gain img{position:absolute;left:-75px;top:-75px;width:150px;height:150px;object-fit:contain}#gain.go{animation:gain 2.3s cubic-bezier(.5,0,.4,1) forwards}#gain::before{content:"";position:absolute;left:-190px;top:-190px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,#8fd4ffaa 0,#3aa0e844 36%,#0000 68%)}#gain.warm::before{background:radial-gradient(circle,#ffc46aaa 0,#ff6a1a44 36%,#0000 68%)}
 @keyframes gain{0%{opacity:0;transform:scale(.2)}14%{opacity:1;transform:scale(1.12)}22%{transform:scale(1)}62%{opacity:1;transform:scale(1)}94%{opacity:1;transform:translate(var(--x),var(--y)) scale(.2)}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(.2)}}
+
+/* 目標：1行目が目標、下に小さく手がかり */
+#goal{padding:6px 14px 8px 46px;margin:-6px -14px 0 0;background:radial-gradient(closest-side,#0b1424c0 0,#0b142488 50%,#0b142400 100%);text-shadow:0 1px 3px #000c}
+#goal small{display:block;max-width:23em;margin:2px 0 0 auto;font-size:14px;line-height:1.55;opacity:.92;text-wrap:balance;word-break:auto-phrase}
+.opening #goal{background:none;margin:0;padding:0}
+@media(max-aspect-ratio:1/1){#goal{max-width:52vw;padding-left:24px;text-wrap:balance;word-break:auto-phrase}#goal small{font-size:12px}}@media(max-height:480px){#goal small{font-size:12px}}

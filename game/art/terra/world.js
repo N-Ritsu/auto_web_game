@@ -10,7 +10,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
   const F = Object.fromEntries(['H', 'S', 'W', 'I', 'VX', 'VY', 'G', 'L'].map((k) => [k, f32(NX * NY)])), one = Object.fromEntries(['S', 'VX', 'VY', 'G', 'L'].map((k) => [k, f32(N)])), cold = f32(N), vw = f32(N), falls = [];
   const T = await createTerra(c, { w: MW, h: MH, nx: NX, ny: NY, sea: true, isle: false, shore: 0, cam: { x: MW / 2, y: MH / 2, z: .6, dist: 24.5, pitch: 41, fov: 30, light: 'frost', to: 'dawn', warm: 'spring', edge: .5, mix: 0, clear: 0 } });
   const h2 = (i, j) => { const s = Math.sin(i * 127.1 + j * 311.7) * 43758.5453; return s - Math.floor(s); }, clamp = (v, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, v)), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
-  let w, t = 0, intro = 0, /* 始まり：先に大灯台を見せてから、旅人へ戻る */ ptr = [innerWidth / 2, innerHeight * .4], btn = 0, face = 0, look = [0, -1], manual = false, dawn = 0, tipS = {}, fx = [], shown = [], slow = 0, warmup = 90, touch = matchMedia('(pointer: coarse)').matches, stick = null, mode = 1;
+  let stride = 0, lastAt = [0, 0], w, t = 0, intro = 0, /* 始まり：先に大灯台を見せてから、旅人へ戻る */ ptr = [innerWidth / 2, innerHeight * .4], btn = 0, face = 0, look = [0, -1], manual = false, dawn = 0, tipS = {}, fx = [], shown = [], slow = 0, warmup = 30, touch = matchMedia('(pointer: coarse)').matches, stick = null, mode = 1;
   const trees = [], tufts = [];
   const load = () => { w = S.make(land()); cold.fill(0); tipS = {}; fx = []; shown = []; dawn = 0; const m = w.me; T.cam.x = m.x * K; T.cam.y = m.y * K; plant(); follow(1); };
 
@@ -27,7 +27,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
   const src = new Int32Array(NX * NY), mapSrc = () => { const G = w.map.G, P = w.map.P, eq = (p, q) => Math.abs(G[p] + P[p] - G[q] - P[q]) < .12; for (let y = 0, k = 0; y < NY; y++) for (let x = 0; x < NX; x++, k++) { const X = x >> 1, Y = y >> 1, i = Y * GW + X, at = (p, q) => Math.max(0, Math.min(GH - 1, q)) * GW + Math.max(0, Math.min(GW - 1, p)), sx = x & 1 ? 1 : -1, sy = y & 1 ? 1 : -1, h = at(X + sx, Y), v = at(X, Y + sy), h0 = at(X - sx, Y), v0 = at(X, Y - sy); src[k] = eq(h, v) && !eq(h, v0) && !eq(v, h0) ? h : i; } };
 
   function follow(k) { const m = w.me, asp = innerWidth / innerHeight, tall = asp < 1, a = T.cam, e = smooth(0, 1, dawn); a.dist = tall ? 14.5 : 21 + 5 * e; const vw = tall ? 4.9 : Math.min(MW / 2, 10.6 * Math.min(1.25, asp / 1.78)), cl = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi), lead = [look[0] * .7, look[1] * .5];
-    a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - 1.1 + lead[1], 6.6, MH - 4.2) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
+    a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - 1.1 + lead[1], 6.6, MH - 6.0) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
 
   const INTRO = [1.5, 4.0]; function opening(d) { if (intro >= INTRO[1]) return false; if (w.t > .3 || manual) { intro = 9; return false; } intro += d; const l = w.lamps.find((q) => q.tower); if (!l) return false; follow(1); const a = T.cam, q = 1 - smooth(INTRO[0], INTRO[1], intro), k = (u, v) => u + (v - u) * q; a.x = k(a.x, l.x * K - .6); a.y = k(a.y, l.y * K - .2); a.z = k(a.z, 2.6); a.dist = k(a.dist, 19); return true; }
   // ── 操作
@@ -57,12 +57,13 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
 
   function draw() {
     fields(); T.set(F); const m = w.me, sp = Math.hypot(m.vx, m.vy), f = w.heat / w.max, fl = 1 + .06 * Math.sin(t * 9) + .04 * Math.sin(t * 23), V = w.V, e = smooth(0, 1, dawn); if (sp > .4) face = Math.round(Math.atan2(m.vx, m.vy) / (Math.PI / 4));
+    stride += Math.min(.5, Math.hypot(m.x - lastAt[0], m.y - lastAt[1])) * 1.6; lastAt = [m.x, m.y];
     const cx = T.cam.x, cy = T.cam.y, near = (x, y, r = 16) => Math.abs(x - cx) < r + 3 && y > cy - r && y < cy + 9, props = [], fires = [], lights = [], dots = [], dot = (x, y, z, r, a, b, d, k = 0) => dots.push({ x, y, z, r, c: [a, b, d, k] }), glow = (x, y, z, r, k) => { dot(x, y, z, r, .46 * k, .21 * k, .055 * k); dot(x, y, z, r * .22, k, .74 * k, .36 * k, .9 * k); };
-    const mx = m.x * K, my = m.y * K, mi = S.at(m.x, m.y), mz = stand(m.x, m.y, m.h) - (w.W[mi] > .55 ? .18 : 0) + (sp > .5 ? Math.abs(Math.sin(t * 10)) * .05 : 0);
+    const mx = m.x * K, my = m.y * K, mi = S.at(m.x, m.y), mz = stand(m.x, m.y, m.h) - (w.W[mi] > .55 ? .18 : 0) ;
     // 木：凍えた土地では雪をかぶり、あたたまると葉が出る。旅人を隠す木は、すける
     for (const q of trees) { if (!near(q.x, q.y) || w.W[q.i] > .8) continue; const dy = q.y - my, hide = dy > .1 && dy < 2.9 * q.s && Math.abs(q.x - mx) < 1.0 * q.s + .35; q.a += ((hide ? .28 : 1) - q.a) * .12; q.sn ??= 1; q.sn += (1 - smooth(.25, .8, Math.max(w.A[q.i], dawn)) - q.sn) * .04; props.push({ k: q.k, x: q.x, y: q.y, s: q.s, snow: q.sn, alpha: q.a }); }
     for (const q of tufts) if (near(q.x, q.y) && (q.v < .30 || q.v > .97 || w.A[q.i] > .4) && w.W[q.i] < .12 && w.S[q.i] < .3 && w.I[q.i] < .05) { const a = w.A[q.i], wet = w.M[q.i]; props.push({ x: q.x, y: q.y, s: q.s, low: 1, k: a > .4 && wet > .42 ? (q.v < .45 ? 'bloom' : q.v < .85 ? 'lush' : 'shrub') : a > .4 && q.v > .7 ? 'lush' : 'straw', snow: a > .4 ? 0 : .8 }); }
-    props.push({ k: 'walker', x: mx, y: my, z: mz, s: 1.28, f: face, warm: .03 + .13 * f, snow: 0, sway: 0, ghost: 1 });
+    props.push({ k: 'walker', x: mx, y: my, z: mz, s: 1.34, f: face, step: sp > .5 && w.W[mi] < .55 ? 1 + Math.floor(stride * 2.1) % 6 : 0, warm: .03 + .13 * f, snow: 0, sway: 0, ghost: 1 });
     for (const q of w.things) { if (q.gone) continue; const x = q.x * K, y = q.y * K, z = stand(q.x, q.y, q.h), hot = q.heavy ? q.fire / 12 : 0; props.push({ k: q.heavy ? 'stone' : 'crate', x, y, z, s: q.heavy ? .62 : .74, snow: q.heavy ? hot : q.burn > 0 ? 1 : 0, warm: 0 }); if (q.burn > 0) { fires.push({ x, y: y + .05, z: z + .2, s: .95, unlit: 1 }); lights.push({ x, y, z: z + .7, w: 4.5 * fl }); } else if (hot > .02) { lights.push({ x, y, z: z + .6, w: 3 * hot * fl }); dot(x, y + .05, z + .5, .9, .3 * hot, .11 * hot, .02 * hot); } }
     // 体が持つ熱：外套が光り、まわりの地面が照る
     lights.push({ x: mx, y: my + .1, z: mz + .55, w: (.3 + 3.0 * f) * fl }); dot(mx, my + .02, mz + .42, .5 + .7 * f, .24 * f, .078 * f, .014 * f);

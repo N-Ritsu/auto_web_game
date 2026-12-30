@@ -128,7 +128,7 @@ void main(){if(ghost>.5){float a=texture(atlas,v).a;vec2 e=vec2(.0016,.0016);flo
   if(f3.w>0.){float rd=smoothstep(.08,.30,cl.r-cl.g);k+=mix(cl*vec3(.8,.35,.12),vec3(2.6,.62,.10)*(.35+cl.r),rd)*f3.w*(.55+.6*smoothstep(1.,.3,w.y));}
   float ub=smoothstep(.03,-.03,P.y-f4.x);if(ub>0.){k=mix(k,k*vec3(.25,.6,.75)+skyC*vec3(.02,.12,.16),ub*.85);c*=1.-ub*.5;}
   o=vec4(fin(k,P),1.)*c.a;return;}
- vec2 u=vec2(w.x-.5,1.-w.y);float seed=f3.x;if(f0.w>1.5){float d=length(vec2(u.x,u.y-.5))*2.;float k=smoothstep(1.,0.,d);float nn=texture(tile,w*.30+vec2(seed,T*.09)).b*.65+texture(tile,w*.7+vec2(seed*3.,T*.16)).b*.35;k*=smoothstep(.22,.62,nn+k*.42-.12);o=vec4(mix(mix(vec3(.98,.80,.62),vec3(.66,.76,.88),f3.z),vec3(.80,.86,.94),smoothstep(.75,.2,w.y)),1.)*min(1.,k*f3.y*1.5);return;}
+ vec2 u=vec2(w.x-.5,1.-w.y);float seed=f3.x;if(f0.w>1.5){float d=length(vec2(u.x,u.y-.5))*2.;float k=smoothstep(1.,0.,d);float nn=texture(tile,w*.30+vec2(seed,T*.09)).b*.65+texture(tile,w*.7+vec2(seed*3.,T*.16)).b*.35;k*=smoothstep(.22,.62,nn+k*.42-.12);o=vec4(mix(f3.z>1.5?vec3(.17,.13,.12):mix(vec3(.98,.80,.62),vec3(.66,.76,.88),f3.z),f3.z>1.5?vec3(.28,.23,.22):vec3(.80,.86,.94),smoothstep(.75,.2,w.y)),1.)*min(1.,k*f3.y*1.5);return;}
  float t=T+seed*27.,n=texture(tile,vec2(u.x*.30+seed,u.y*.22-t*.55)).b,n2=texture(tile,vec2(u.x*.8+seed*2.,u.y*.62-t*1.05)).b;
  float y=u.y,wd=.30*sqrt(clamp(y*5.,0.,1.))*pow(clamp(1.-y,0.,1.),.75)+.02;float d=abs(u.x+(n-.5)*.55*y)/wd;float f=clamp(1.15-d+(n2-.5)*1.5*(.35+y),0.,1.)*smoothstep(.0,.07,y)*smoothstep(1.,.65,y+(n2-.5)*.5);
  float hot=clamp(f*1.25-y*.62,0.,1.);vec3 c=mix(vec3(.62,.05,.01),vec3(1.,.36,.04),smoothstep(.05,.45,hot));c=mix(c,vec3(1.,.80,.36),smoothstep(.42,.80,hot));c=mix(c,vec3(1.,.96,.80),smoothstep(.85,1.,hot));if(f3.z>.5)c=mix(c.bgr,c,.12)*vec3(1.35,.75,1.1)+vec3(.25,0.,.12)*f;float k=smoothstep(.02,.35,f);o=vec4(c*k,k*.72);}`;
@@ -160,6 +160,8 @@ export const LIGHTS = {
   storm: { sun: [-.60, .62, -.40], sunC: [.50, .60, .78], skyC: [.17, .23, .34], fogC: [.17, .23, .32] },
   drought: { sun: [-.70, .52, -.40], sunC: [3.35, 2.45, 1.16], skyC: [.40, .36, .30], fogC: [.86, .70, .46] },
   gale: { sun: [-.86, .30, -.30], sunC: [2.35, 2.15, 1.75], skyC: [.32, .46, .66], fogC: [.62, .74, .84] },
+  blaze: { sun: [-.84, .28, -.36], sunC: [2.7, 1.45, .85], skyC: [.36, .27, .31], fogC: [.50, .24, .18] },
+  peace: { sun: [-.80, .34, -.42], sunC: [3.3, 2.15, 1.25], skyC: [.34, .42, .60], fogC: [.86, .70, .58] },
   dusk: { sun: [-.86, .22, -.40], sunC: [3.4, 1.62, .84], skyC: [.27, .31, .52], fogC: [.52, .34, .38] },
 };
 
@@ -245,7 +247,7 @@ export async function createTerra(canvas, o) {
     const sl = Math.min(2.2, Math.hypot(sun[0], sun[2]) / sun[1] * .72), sd = norm([-sun[0], 0, -sun[2]]);
     for (const [, k, v, m] of list) {
       if (k === 0) { const [w, h, ft, n = 1] = SPR[v.k], s = v.s || 1, z = v.z ?? top(v.x, v.y), fr = v.k === 'walker' ? ((Math.round(v.f || 0) % 8) + 8) % 8 * 7 + (v.step || 0) : ((Math.round(v.f || 0) % n) + n) % n, a = m.uv[0][fr], b = m.uv[1][fr], tl = m.t, L2 = h * sl * s, ze = v.low || v.y < 0 ? z : top(v.x + sd[0] * L2, v.y + sd[2] * L2), wl = F && F.W && v.y > 0 ? at(F.W, v.x, v.y) : 0; if (v.ghost) ghostI = nI; put(v.x, z, v.y, 0, (tl[0] - .5) * w * s, (tl[1] - ft) * h * s, tl[2] * w * s, tl[3] * h * s, ...a, b[0] - a[0], b[1] - a[1], v.snow ?? Math.min(1, at(F.S, v.x, v.y) * 9), v.warm || 0, v.water ?? (wl > .04 ? at(F.H, v.x, v.y) + wl : -99), v.sway ?? (SWAY[v.k] || 0), Math.max(-1.2, Math.min(1.2, ze - z)) / (h * s), v.low || v.y < 0 || v.noshadow ? 0 : ze - z < -.7 ? .25 : 1, v.alpha ?? 1, 0, 0, 0); }
-      else if (k === 3) put(v.x, v.z, v.y, 3, -v.r, -(v.h || v.r), v.r * 2, (v.h || v.r) * 2, 0, 0, 0, 0, ...v.c, 0, 0, 0, 0, 0, 0, 0, 0); else { const s = v.s, z = v.z ?? top(v.x, v.y), ft = v.steam ? .3 : .06; put(v.x, z, v.y, k, -.75 * s, -ft * 1.7 * s, 1.5 * s, 1.7 * s, 0, 0, 0, 0, m * .137 % 1, v.steam || 0, v.violet || v.cool ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); } }
+      else if (k === 3) put(v.x, v.z, v.y, 3, -v.r, -(v.h || v.r), v.r * 2, (v.h || v.r) * 2, 0, 0, 0, 0, ...v.c, 0, 0, 0, 0, 0, 0, 0, 0); else { const s = v.s, z = v.z ?? top(v.x, v.y), ft = v.steam ? .3 : .06; put(v.x, z, v.y, k, -.75 * s, -ft * 1.7 * s, 1.5 * s, 1.7 * s, 0, 0, 0, 0, m * .137 % 1, v.steam || 0, v.smoke ? 2 : v.violet || v.cool ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); } }
     const n0 = nI; for (const v of soft) put(v.x, v.z, v.y, 3, -v.r, -v.r, v.r * 2, v.r * 2, 0, 0, 0, 0, ...v.c, 0, 0, 0, 0, 0, 0, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, inB); if (inB.cap !== cap) { gl.bufferData(gl.ARRAY_BUFFER, inst, gl.DYNAMIC_DRAW); inB.cap = cap; } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst, 0, nI * IN);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); if (n0) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-14, -4200); use('shadow', cm); gl.bindVertexArray(iV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n0); gl.disable(gl.POLYGON_OFFSET_FILL); }
     nearCh('water', 1, vis.filter((c) => c.wet)); if (o.sea) farMesh('water', 1);

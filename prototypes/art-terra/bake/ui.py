@@ -42,8 +42,8 @@ def gift(kind): # 里ができると使える力の玉
     def f():
         b=brass();tube(ringpts(1.0),.13,b,True);cyl((0,0,-.12),.95,.1,mat('dk',['#0d2f3a','#1f5f6a'] if kind!='cloud' else ['#22304a','#4a6186'],rough=.5),seg=48);w=mat('w',['#a9dcec','#f4fdff'],rough=.25,scale=3,bump=.2,emit='#8fd8f0',estr=.4)
         if kind=='ring':
-            tube(ringpts(.30,.05),.045,w,True);tube(ringpts(.62,.05),.065,w,True)
-            for k in range(4): a=k*1.5708+.7854;c,s=math.cos(a),math.sin(a);mesh('ar',[(c*.86,s*.86,.10),(c*.70-s*.12,s*.70+c*.12,.10),(c*.70+s*.12,s*.70-c*.12,.10)],[(0,1,2)],w,solid=.05)
+            gr=mat('gr',['#3f6d78','#6a9aa4'],rough=.6);mesh('m1',[(-.80,-.50,.02),(.62,-.50,.02),(-.14,.62,.02)],[(0,1,2)],gr,solid=.08);mesh('m2',[(-.62,-.24,.10),(-.40,-.32,.10),(-.24,-.18,.10),(-.06,-.34,.10),(.12,-.20,.10),(.34,-.30,.10),(.43,-.22,.10),(-.14,.62,.10)],[tuple(range(8))],w,solid=.05)
+            tube([(.60,.42,.12),(.60,-.02,.12)],.055,w);mesh('ar',[(.60,-.24,.14),(.42,.04,.14),(.78,.04,.14)],[(0,2,1)],w,solid=.06) # 雪の積もる高さが、下がる
         elif kind=='wind':
             for y0,L,r in((.32,.95,.17),(.02,1.25,.20),(-.30,.80,.15)):
                 P=[(-.62+L*i/12,y0+.03*math.sin(i*.8),.05) for i in range(13)];x1=P[-1][0];P+=[(x1+math.sin(a)*r,y0+r-math.cos(a)*r,.05) for a in [k*.35 for k in range(1,13)]];tube(P,.055,w)
@@ -53,7 +53,8 @@ def gift(kind): # 里ができると使える力の玉
             box((0,-.50,.03),(1.15,.12,.2),w,bevel=.04)
         else:
             for x0,y0,r in((-.34,.10,.25),(.0,.24,.33),(.36,.10,.24),(.0,.04,.28)): ball((x0,y0,0),r,w,scale=(1,1,.5),sub=4)
-            for x0,y0 in((-.34,-.36),(.02,-.46),(.36,-.34)):
+            tube([(math.cos(a)*.62,-.52+math.sin(a)*.17,.03) for a in [k*.1571 for k in range(40)]],.04,w,True) # 置いた所に残る
+            for x0,y0 in((-.26,-.26),(.24,-.26)):
                 for k in range(3): a=k*1.0472+.5236;c,s=math.cos(a)*.11,math.sin(a)*.11;tube([(x0-c,y0-s,.05),(x0+c,y0+s,.05)],.028,w)
     return f
 L={'orb':(orb,2.9,320),'cold1':(crystal(True),2.4,120),'cold0':(crystal(False),2.4,120),'warm1':(ember(True),2.4,120),'warm0':(ember(False),2.4,120),**{'gift_'+k:(gift(k),2.4,150) for k in('ring','wind','ice','cloud')}}

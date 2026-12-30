@@ -26,3 +26,4 @@
 @media(max-height:480px){#sunB{width:78px;height:78px;bottom:34px;right:16px}#say{width:min(60vw,560px)}}
 #sunB{background:url(../ui/orb.webp) center/contain no-repeat,url(img/sunny_spring.webp) 50% 48%/62% auto no-repeat,radial-gradient(circle,#3b5f86 0 38%,#1c3048 44%,#0000 45%)}
 @media(max-aspect-ratio:1/1){#homes i{display:none}#homes{top:0}}
+#combo{padding:2px 46px 6px;-webkit-text-stroke:7px #3a1206;paint-order:stroke fill;background:radial-gradient(ellipse at 50% 50%,#3a1206aa 0,#3a120655 48%,#0000 72%)}

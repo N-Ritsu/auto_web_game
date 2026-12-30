@@ -3,7 +3,7 @@
 #ember{--f:0;position:absolute;left:0;top:0;width:104px;height:104px}
 #ember::after{content:"";position:absolute;inset:0;background:url(../ui/orb.webp) center/contain no-repeat;filter:drop-shadow(0 3px 5px #0008)}
 #lvl{position:absolute;left:19px;top:19px;width:66px;height:66px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#16263c,#070d18)}
-#lvl::before{content:"";position:absolute;left:-20%;right:-20%;top:calc(100% - 100%*var(--f));height:120%;background:radial-gradient(ellipse at 50% 0,#fff0b4 0,#ffb644 22%,#f0691a 55%,#a92d0a);border-radius:46% 54% 0 0/9% 7% 0 0;transition:top .15s linear;animation:lap 2.6s ease-in-out infinite alternate}
+#lvl::before{content:"";position:absolute;left:-20%;right:-20%;top:calc(104% - 98%*var(--f));height:120%;background:radial-gradient(ellipse at 50% 0,#fff0b4 0,#ffb644 22%,#f0691a 55%,#a92d0a);border-radius:46% 54% 0 0/9% 7% 0 0;transition:top .15s linear;animation:lap 2.6s ease-in-out infinite alternate}
 #lvl::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fff9 0,#fff2 12%,#fff0 30%),radial-gradient(circle,#0000 58%,#0009)}
 @keyframes lap{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
 #heatn{font-weight:700;-webkit-text-stroke:.6px #fff8e4;position:absolute;left:19px;width:66px;top:37px;text-align:center;font-size:23px;line-height:30px;z-index:1;color:#fff8e4;text-shadow:0 1px 3px #000c,0 0 6px #0009}

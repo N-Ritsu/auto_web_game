@@ -133,7 +133,7 @@ export function step(w, dt, dir) {
   if (w.choice) return; w.t += dt; if (w.hurt > 0) { w.hurt -= dt; dir = [0, 0]; }
   const g = w.ring, m = w.me; { const dx = g.x - m.x, dy = g.y - m.y, d = Math.hypot(dx, dy); if (d > R.reach) { g.x = m.x + dx / d * R.reach; g.y = m.y + dy / d * R.reach; } }
   // 輪が灯籠・燃える箱・熱をためる石を囲んでいる間は、熱はそれとだけ行き来する
-  const to = (q) => Math.hypot(q.x - g.x, q.y - g.y);
+  const to = (q) => { const up = q.tower ? 4 : q.need && !q.camp ? 1.6 : .4, dy = q.y - g.y; return Math.hypot(q.x - g.x, dy > up ? dy - up : Math.min(0, dy)); }; // 台の根もとから先までの、どこを囲んでもよい
   w.aim = w.lamps.find((l) => to(l) < g.r * .9 && (g.on !== 1 || !l.got || l.camp || to(l) < 1)) || w.things.find((t) => !t.gone && to(t) < 1 && (t.heavy || g.on !== 1 || t.burn)) || null;
   const l = w.aim; w.why = l && l.need && !l.got ? whyNot(w, l) : ''; let hold = false;
   if (l && g.on) hold = l.need ? (g.on === 2 ? l.fire < l.need : l.fire > .02) : l.heavy ? (g.on === 2 ? l.fire < 12 : l.fire > .02) : true;

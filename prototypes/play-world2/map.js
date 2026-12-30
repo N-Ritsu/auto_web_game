@@ -23,7 +23,7 @@ export function land() {
   const lamps = [
     { id: 'camp', x: 24.5, y: 37, need: 14, fire: 14, camp: true, R: 6 },
     { id: 'home', x: 38.5, y: 21.5, need: 10, R: 7.5 },
-    { id: 'view', x: 37, y: 6, need: 10, R: 9, gift: true, last: true },
+    { id: 'view', x: 37, y: 6, need: 10, R: 9, last: true },
   ];
   const springs = [{ x: 15.5, y: 11.5, q: 3.4, always: true, top: 4.8 }];
   for (let i = 0; i < N; i++) if (G[i] > SEA) M[i] = G[i] < .5 ? .45 : .25;

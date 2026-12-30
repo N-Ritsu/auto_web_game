@@ -13,7 +13,7 @@ export async function start({ S, say = SAY, seed = 3 }) {
   // 林と草の苗。計算の草木の濃さ P が増えると、その場所の木が育つ
   const trees = [], tufts = []; for (let y = 0; y < H; y += 1.15) for (let x = 0; x < W; x += 1.15) { const k = Math.round(x * 97 + y * 1013), u = x + (h2(k, 1) - .5) * .95, v = y + (h2(k, 2) - .5) * .95; if (u < .5 || v < .5 || u > W - 1.5 || v > H - 1.5) continue; const q = h2(k, 3); trees.push({ i: ix(u, v), x: X(u), y: X(v), th: .30 + .42 * h2(k, 4), k: q < .62 ? 'pine' : q < .93 ? 'round' : 'cherry', s: .34 + .20 * h2(k, 5), g: 0 }); if (h2(k, 6) < .8) tufts.push({ i: ix(u + .5, v + .4), x: X(u + .5), y: X(v + .4), v: h2(k, 7), s: .30 + .22 * h2(k, 8), low: 1, th: .12 + .3 * h2(k, 9) }); }
   // 手前の、地図の外の林。画面の下を額縁のように締める
-  const frame = []; for (let k = 0; k < 34; k++) { const u = k / 33; frame.push({ k: h2(k, 81) < .72 ? 'pine' : 'round', x: -1.5 + 27 * u + .5 * h2(k, 82), y: H * K + .9 + 1.7 * h2(k, 83) + 1.2 * Math.sin(u * Math.PI), s: .62 + .4 * h2(k, 84), low: 1, snow: 0 }); }
+  const frame = []; for (let k = 0; k < 34; k++) { const u = k / 33; frame.push({ k: 'pine', x: -1.5 + 27 * u + .5 * h2(k, 82), y: H * K + .9 + 1.7 * h2(k, 83) + 1.2 * Math.sin(u * Math.PI), s: .62 + .4 * h2(k, 84), low: 1, snow: u < .9 ? .85 : 0 }); }
   for (let k = 0; k < 26; k++) frame.push({ k: h2(k, 86) < .75 ? 'pine' : 'round', x: W * K + .25 + 1.6 * h2(k, 87), y: 4.2 + 10.4 * k / 25, s: .40 + .22 * h2(k, 88), low: 1, snow: 0 }); // 右の端
   function fields() {
     for (let i = 0; i < N; i++) { const w = g.w[i], d = Math.max(.25, w), dh = g.h[i] - g.h0[i], P = g.P[i];

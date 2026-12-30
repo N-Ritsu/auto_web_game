@@ -32,7 +32,7 @@ vec4 r0;vec4 cub(sampler2D t,vec2 uv,vec2 n){vec2 p=uv*n-.5,f=fract(p);p-=f;vec2
 void main(){vec2 g=win.xy+gl_FragCoord.xy/pre*win.zw;{vec2 m=min(g,size-g);g+=(textureLod(tile,g*.11,0.).rg-.5)*.34*WARP*smoothstep(0.,1.2,min(m.x,m.y));}vec2 q=clamp(g/size,.004,.996);vec4 c=cub(A,q,grid);float k=CRISP*smoothstep(.16,.5,r0.r);if(k>0.){vec2 p=q*grid-.5,f=fract(p);c=mix(c,texture(A,(p-f+smoothstep(0.,1.,f)+.5)/grid),k);}o0=c;o3=cub(B,q,grid);o5=cub(C,q,grid);}`;
 // ①の2：傾き・影・明かり
 const FS_B = V + LIGHT + `uniform sampler2D P0;uniform vec2 pre;uniform vec4 fire[12];uniform float nfire;layout(location=0) out vec4 o1;layout(location=1) out vec4 o2;layout(location=2) out vec4 o4;
-float hgt(vec2 g){vec4 a=textureLod(P0,(g-win.xy)/win.zw,0.);float h=a.r+a.g;if(sea<.5&&(min(g.x,g.y)<0.||g.x>size.x||g.y>size.y))h=mix(h,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away(g))+outer(g);return h;}
+float hgt(vec2 g){vec4 a=textureLod(P0,(g-win.xy)/win.zw,0.);float h=a.r+a.g;if(sea<.5&&(min(g.x,g.y)<0.||g.x>size.x||g.y>size.y))h+=outer(g);return h;}
 float shade(vec3 P){float s=1.;for(int i=1;i<=12;i++){float d=.10*float(i)*(1.+.21*float(i));vec3 q=P+sun*d;float k=(q.y-hgt(q.xz))/d;s=min(s,.5+k*(1.6+5.4/(1.+float(i)*.35)));if(s<=0.)break;}return smoothstep(0.,1.,s);}
 void main(){vec2 q=gl_FragCoord.xy/pre,g=win.xy+q*win.zw,e=1./pre*1.3,E=e*win.zw*2.;vec4 a=texture(P0,q),l=texture(P0,q-vec2(e.x,0)),r=texture(P0,q+vec2(e.x,0)),u=texture(P0,q-vec2(0,e.y)),d=texture(P0,q+vec2(0,e.y));
  vec3 N0=normalize(vec3((l.r-r.r)/E.x,1.,(u.r-d.r)/E.y)),Ns=normalize(vec3((l.r+l.g-r.r-r.g)/E.x,1.,(u.r+u.g-d.r-d.g)/E.y));vec3 P=vec3(g.x,a.r+a.g+a.b*.6+a.a+.04,g.y);
@@ -40,7 +40,7 @@ void main(){vec2 q=gl_FragCoord.xy/pre,g=win.xy+q*win.zw,e=1./pre*1.3,E=e*win.zw
  vec3 c=vec3(0);float burn=0.;for(int i=0;i<int(nfire);i++){vec4 f=fire[i];vec3 D=f.xyz-P;float R=length(D);c+=vec3(1.,.36,.08)*abs(f.w)*.62*max(0.,dot(Ns,D/R)*.6+.4)/(1.+R*R*(f.w<0.?.22:1.6));if(f.w>0.)burn=max(burn,smoothstep(1.3,.25,length(f.xz-g)));}o4=vec4(c,burn);}`;
 // ②地面。見えている所は細かい網の束（1束ごとに io だけずらす）、升目の外は粗い網
 const VS_G = V + `in vec2 p;in vec2 io;uniform vec2 cs;uniform float water,far;uniform sampler2D A,P0;out vec3 P;out vec3 fN;
-void main(){vec2 g=io+p*cs;vec2 bd=min(g,size-g);vec4 a=far>.5||(sea<.5&&min(bd.x,bd.y)<.001)?textureLod(A,clamp(g/size,.004,.996),0.):textureLod(P0,(g-win.xy)/win.zw,0.);float ot=0.;if(far>.5){ot=outer(g);a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away(g));if(sea<.5&&(min(g.x,g.y)<-.001||g.x>size.x+.001||g.y>size.y+.001))a.gba=vec3(0);}
+void main(){vec2 g=io+p*cs;vec2 bd=min(g,size-g);vec4 a=far>.5||(sea<.5&&min(bd.x,bd.y)<.001)?textureLod(A,clamp(g/size,.004,.996),0.):textureLod(P0,(g-win.xy)/win.zw,0.);float ot=0.;if(far>.5){ot=outer(g);if(sea<.5&&(min(g.x,g.y)<-.001||g.x>size.x+.001||g.y>size.y+.001))a.gba=vec3(0);}
  float z=a.r+a.g+ot;if(water>.5){float zl=a.r+a.g+a.b+a.a;z=sea>.5?(a.b+a.a>.012?max(zl,SEAZ):SEAZ):zl-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06;}P=vec3(g.x,z,g.y);fN=vec3(0.,1.,ot);if(far>.5&&water<.5){float e=.2;fN=vec3((outer(g-vec2(e,0))-outer(g+vec2(e,0)))/(2.*e),ot,(outer(g-vec2(0,e))-outer(g+vec2(0,e)))/(2.*e));}gl_Position=VP*vec4(P,1.);}`;
 const FS_G = V + LIGHT + `in vec3 P;in vec3 fN;uniform float far,edgeL,ash,snowline;uniform vec3 markC;uniform vec4 land[6];uniform sampler2D crackT;uniform sampler2D grass,rock,earth,A,B,P0,P1,P2,P3,P4,P5;out vec4 o;
 float TLD;vec4 tl(vec2 uv,float s){return textureLod(tile,uv,max(0.,TLD+s));}
@@ -157,6 +157,9 @@ export const LIGHTS = {
   frost: { sun: [-.70, .40, -.52], sunC: [.66, .82, 1.24], skyC: [.145, .205, .37], fogC: [.165, .235, .40] },
   spring: { sun: [-.70, .40, -.52], sunC: [2.5, 1.98, 1.24], skyC: [.33, .42, .52], fogC: [.6, .55, .5] }, // 灯籠がともった、あたたかい土地
   valley: { sun: [-.82, .36, -.40], sunC: [2.55, 1.92, 1.16], skyC: [.25, .38, .60], fogC: [.44, .57, .76] },
+  storm: { sun: [-.60, .62, -.40], sunC: [.50, .60, .78], skyC: [.17, .23, .34], fogC: [.17, .23, .32] },
+  drought: { sun: [-.70, .52, -.40], sunC: [3.35, 2.45, 1.16], skyC: [.40, .36, .30], fogC: [.86, .70, .46] },
+  gale: { sun: [-.86, .30, -.30], sunC: [2.35, 2.15, 1.75], skyC: [.32, .46, .66], fogC: [.62, .74, .84] },
   dusk: { sun: [-.86, .22, -.40], sunC: [3.4, 1.62, .84], skyC: [.27, .31, .52], fogC: [.52, .34, .38] },
 };
 
@@ -242,7 +245,7 @@ export async function createTerra(canvas, o) {
     const sl = Math.min(2.2, Math.hypot(sun[0], sun[2]) / sun[1] * .72), sd = norm([-sun[0], 0, -sun[2]]);
     for (const [, k, v, m] of list) {
       if (k === 0) { const [w, h, ft, n = 1] = SPR[v.k], s = v.s || 1, z = v.z ?? top(v.x, v.y), fr = v.k === 'walker' ? ((Math.round(v.f || 0) % 8) + 8) % 8 * 7 + (v.step || 0) : ((Math.round(v.f || 0) % n) + n) % n, a = m.uv[0][fr], b = m.uv[1][fr], tl = m.t, L2 = h * sl * s, ze = v.low || v.y < 0 ? z : top(v.x + sd[0] * L2, v.y + sd[2] * L2), wl = F && F.W && v.y > 0 ? at(F.W, v.x, v.y) : 0; if (v.ghost) ghostI = nI; put(v.x, z, v.y, 0, (tl[0] - .5) * w * s, (tl[1] - ft) * h * s, tl[2] * w * s, tl[3] * h * s, ...a, b[0] - a[0], b[1] - a[1], v.snow ?? Math.min(1, at(F.S, v.x, v.y) * 9), v.warm || 0, v.water ?? (wl > .04 ? at(F.H, v.x, v.y) + wl : -99), v.sway ?? (SWAY[v.k] || 0), Math.max(-1.2, Math.min(1.2, ze - z)) / (h * s), v.low || v.y < 0 || v.noshadow ? 0 : ze - z < -.7 ? .25 : 1, v.alpha ?? 1, 0, 0, 0); }
-      else if (k === 3) put(v.x, v.z, v.y, 3, -v.r, -v.r, v.r * 2, v.r * 2, 0, 0, 0, 0, ...v.c, 0, 0, 0, 0, 0, 0, 0, 0); else { const s = v.s, z = v.z ?? top(v.x, v.y), ft = v.steam ? .3 : .06; put(v.x, z, v.y, k, -.75 * s, -ft * 1.7 * s, 1.5 * s, 1.7 * s, 0, 0, 0, 0, m * .137 % 1, v.steam || 0, v.violet || v.cool ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); } }
+      else if (k === 3) put(v.x, v.z, v.y, 3, -v.r, -(v.h || v.r), v.r * 2, (v.h || v.r) * 2, 0, 0, 0, 0, ...v.c, 0, 0, 0, 0, 0, 0, 0, 0); else { const s = v.s, z = v.z ?? top(v.x, v.y), ft = v.steam ? .3 : .06; put(v.x, z, v.y, k, -.75 * s, -ft * 1.7 * s, 1.5 * s, 1.7 * s, 0, 0, 0, 0, m * .137 % 1, v.steam || 0, v.violet || v.cool ? 1 : 0, 0, 0, 0, 0, 0, 0, 0, 0, 0); } }
     const n0 = nI; for (const v of soft) put(v.x, v.z, v.y, 3, -v.r, -v.r, v.r * 2, v.r * 2, 0, 0, 0, 0, ...v.c, 0, 0, 0, 0, 0, 0, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, inB); if (inB.cap !== cap) { gl.bufferData(gl.ARRAY_BUFFER, inst, gl.DYNAMIC_DRAW); inB.cap = cap; } else gl.bufferSubData(gl.ARRAY_BUFFER, 0, inst, 0, nI * IN);
     gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); if (n0) { gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-14, -4200); use('shadow', cm); gl.bindVertexArray(iV); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n0); gl.disable(gl.POLYGON_OFFSET_FILL); }
     nearCh('water', 1, vis.filter((c) => c.wet)); if (o.sea) farMesh('water', 1);

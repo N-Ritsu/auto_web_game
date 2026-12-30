@@ -1,0 +1,6 @@
+#top{display:block;left:26px;right:26px;top:18px}
+#ember{--f:0;position:absolute;left:0;top:0;width:74px;height:74px}
+#goal{position:absolute;right:0;top:4px;font-size:17px;text-align:right}
+#say{opacity:0;transition:opacity .3s}#say.on{opacity:1}
+#why{position:fixed;transform:translate(-50%,30px);padding:1px 14px;background:#0d1826d0;border-radius:14px;font-size:16px;white-space:nowrap;pointer-events:none}
+[hidden]{display:none!important}

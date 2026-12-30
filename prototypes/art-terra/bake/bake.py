@@ -136,7 +136,81 @@ def sprites():
             if kind=='straw':
                 for i in range(12): p0=(6+rnd.uniform(-.25,.25),-5+rnd.uniform(-.2,.2),rnd.uniform(.32,.5));ball(p0,.022,m,scale=(1,1,2.6),sub=2);tube([(p0[0]*.98+6*.02,p0[1]*.98-5*.02,0),p0],.006,m)
         return f
-    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.0,lambda g:lantern(g,6,5)),'camp':(1.5,1.3,lambda g:camp(g,6,5)),'crate':(1.5,1.9,lambda g:crate(g,6,5)),'stone':(1.7,2.9,lambda g:stone_(g,6,5)),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    def hexa(x,y,prof,m,n=6,rot=.26,bevel=.012,up=0,uw=1):
+        """多角形の輪を積んだ形。prof は（半径, 高さ）を下から。up は軒の角の反り"""
+        V=[];F=[];N=n*2
+        for r,z in prof:
+            for i in range(N): a=i/N*6.2832+rot;c=i%2==0;q=r if c else r*math.cos(math.pi/n);k=(r/prof[0][0])**3;V.append((x+math.cos(a)*q,-y+math.sin(a)*q,z+(up*k if c else 0)))
+        for j in range(len(prof)-1):
+            for i in range(N): F.append((j*N+i,j*N+(i+1)%N,(j+1)*N+(i+1)%N,(j+1)*N+i))
+        F.append(tuple(range(N))[::-1]);F.append(tuple((len(prof)-1)*N+i for i in range(N)));return mesh('hx',V,F,m,bevel=bevel)
+    def lantern2(lit):
+        def f(g,x=6,y=5):
+            W=g.winter;Sn=(lambda m:snow_mix(m)) if W else (lambda m:m);st=Sn(mat('ls',['#4d4a46','#7d776c','#a69c88'],rough=.88,scale=4,bump=.9,bscale=14,wear=.45));dk=Sn(mat('ld',['#3c3b3a','#5f5b54','#7d766a'],rough=.9,scale=5,bump=.9,bscale=16,wear=.35));ms=Sn(mat('mo',['#2f3d1c','#566b2c','#7d7a52'],rough=1,scale=9,bump=1,bscale=26))
+            hexa(x,y,[(.44,0),(.44,.10),(.40,.13)],ms);hexa(x,y,[(.33,.13),(.33,.22),(.24,.30)],dk);hexa(x,y,[(.135,.28),(.115,.52),(.125,.80)],st);hexa(x,y,[(.155,.50),(.155,.56)],dk);hexa(x,y,[(.13,.78),(.25,.88),(.31,.90),(.31,.96),(.27,.98)],st)
+            for i in range(6): a=i*1.0472+.26;box((x+math.cos(a)*.235,-y+math.sin(a)*.235,1.27),(.05,.05,.60),dk,bevel=.01,rot=(0,0,a))
+            if lit:
+                gl=mat('gl',['#ffb04a','#ffe2a0'],emit='#ff8a1c',estr=3.2);hexa(x,y,[(.18,.98),(.205,1.25),(.18,1.55)],gl,bevel=0);light('POINT',(x,-y-.45,1.2),7,'#ff9a35',.12);light('POINT',(x+.3,-y-.25,.75),5,'#ff9a35',.12)
+            else: hexa(x,y,[(.18,.98),(.205,1.25),(.18,1.55)],mat('gd',['#141b26','#26323f'],rough=.25),bevel=0)
+            hexa(x,y,[(.37,1.55),(.365,1.59),(.25,1.67),(.15,1.77),(.08,1.88)],st,up=.06,bevel=.015);hexa(x,y,[(.07,1.87),(.10,1.91),(.07,1.95)],dk);ball((x,-y,2.03),.085,st,scale=(1,1,1.25),sub=3)
+        return f
+    def lighthouse(lit):
+        def f(g,x=6,y=5):
+            W=g.winter;Sn=(lambda m:snow_mix(m)) if W else (lambda m:m);rnd=random.Random(9);wh=[Sn(mat('w%d'%i,c,rough=.85,scale=3,bump=.8,bscale=12,wear=.4)) for i,c in enumerate((['#8d8778','#b6ae9c','#d2c8b2'],['#7c776b','#a59d8d','#c2b8a4'],['#99907e','#c0b59f','#dacfb8']))];dk=Sn(mat('ld',['#4a4640','#6e685e','#8c8475'],rough=.9,scale=5,bump=.9,bscale=16,wear=.35));cu=Sn(mat('cu',['#2c4a44','#4d7c70','#7fa899'],rough=.6,scale=6,bump=.4,metal=.4));br=mat('br',['#7a5a2a','#c39a50'],rough=.35,metal=.9)
+            cyl((x,-y,.14),1.02,.28,dk,seg=16,bevel=.04);cyl((x,-y,.36),.86,.18,dk,seg=16,bevel=.03)
+            z=.46;j=0
+            while z<3.2:
+                R=.68-.26*(z-.46)/2.75;n=14;h=.20
+                for i in range(n):
+                    a=(i+.5*(j%2))/n*6.2832
+                    if j<5 and abs(math.atan2(math.sin(a+1.45),math.cos(a+1.45)))<.30: continue
+                    if j in(9,10) and abs(math.atan2(math.sin(a+1.75),math.cos(a+1.75)))<.18: continue
+                    box((x+math.cos(a)*R,-y+math.sin(a)*R,z+h/2),(.16,2*R*math.pi/n*.97,h*.97),wh[rnd.randrange(3)],bevel=.018,wob=.008,rot=(0,0,a))
+                z+=h;j+=1
+            cyl((x,-y,1.8),.45,2.6,mat('in',['#14110f','#201a16'],rough=1),r2=.28,seg=20,bevel=0)
+            for zz,r in((1.45,.66),(2.45,.555)): cyl((x,-y,zz),r,.07,dk,seg=28,bevel=.015)
+            cyl((x,-y,3.30),.42,.16,dk,r2=.62,seg=24,bevel=.02);cyl((x,-y,3.42),.64,.08,wh[0],seg=24,bevel=.02)
+            for i in range(14): a=i/14*6.2832;cyl((x+math.cos(a)*.58,-y+math.sin(a)*.58,3.58),.015,.26,br,seg=8,bevel=0)
+            for zz in(3.60,3.71): tube([(x+math.cos(i/40*6.2832)*.58,-y+math.sin(i/40*6.2832)*.58,zz) for i in range(40)],.016,br,True)
+            for i in range(8): a=i/8*6.2832+.2;cyl((x+math.cos(a)*.33,-y+math.sin(a)*.33,3.85),.028,.82,cu,seg=8,bevel=0)
+            if lit: gl=mat('gl',['#ffd98a','#fff2c4'],emit='#ffc060',estr=9);cyl((x,-y,3.85),.27,.76,mat('gg',['#ffb04a','#ffd080'],emit='#ff9426',estr=2.6),seg=24,bevel=0);light('POINT',(x,-y-.75,3.75),40,'#ffab45',.2)
+            else: cyl((x,-y,3.85),.27,.76,mat('gd',['#101824','#243444'],rough=.2),seg=24,bevel=0)
+            cyl((x,-y,4.30),.46,.08,cu,seg=24,bevel=.02);cyl((x,-y,4.53),.42,.40,cu,r2=.09,seg=24,bevel=.02);ball((x,-y,4.80),.085,br,sub=3);cyl((x,-y,4.98),.014,.32,br,seg=8,bevel=0)
+            for i in range(16): a=rnd.random()*6.283;r=rnd.uniform(1.0,1.3);rock((x+math.cos(a)*r,-y+math.sin(a)*r,.02),(.16,.13,.11),dk,seed=i,sub=3)
+        return f
+    def heatstone(g,x=6,y=5):
+        """熱をためる石：黒い玄武岩。winter の絵は、熱をためて割れ目が光った姿"""
+        hot=g.winter;m=mat('bs',['#23252b','#3d4149','#61656c'],rough=.75,scale=3,bump=1,bscale=10,wear=.5);o=rock((x,-y,.80),(.56,.50,.84),m,seed=5,sub=6,amp=.16);ca=mat('ca',['#ff7a1e','#ffc060'],emit='#ff7a1c',estr=3) if hot else mat('ca',['#0f1013','#1a1c20'],rough=1)
+        for r,z0 in((.13,1.02),(.24,1.02),(.35,1.02)): tube([(x+math.cos(a)*r,-y-.62+.55*r*r*1.6,z0+math.sin(a)*r) for a in [i*.1309 for i in range(5 if r>.3 else 0,48-(5 if r>.3 else 0))]],.024,ca,r<.3)
+        if hot: light('POINT',(x,-y-1.0,.9),14,'#ff7a22',.2)
+    def turned(f,a):
+        """少し斜めに向けて、奥行きが見えるようにする"""
+        def q(g):
+            b=set(bpy.data.objects);f(g);r=bpy.data.objects.new('r',None);bpy.context.collection.objects.link(r);r.location=(6,-5,0);bpy.context.view_layer.update()
+            for o in set(bpy.data.objects)-b-{r}: o.parent=r;o.matrix_parent_inverse=r.matrix_world.inverted()
+            r.rotation_euler=(0,0,a)
+        return q
+    def crate2(g,x=6,y=5):
+        """木箱：乾いた薪を組んだ箱。winter の絵は、燃えて炭になった姿"""
+        b=g.winter;w1=mat('c1',['#1b1310','#3a2216','#8a3a12'] if b else ['#7a5230','#a87843','#c99a5e'],rough=.8,scale=4,bump=.7,bscale=18,stretch=(1,1,6),wear=.3);w2=mat('c2',['#120d0b','#2a1a12'] if b else ['#54341d','#7c5230'],rough=.75,scale=4,bump=.6,wear=.3);ro=mat('ro',['#b99c63','#e2cc98'],rough=.95,bump=.8,bscale=70)
+        for k in range(5):
+            for s in(-1,1): box((x-.32+k*.16,-y+s*.33,.44),(.15,.05,.70),w1,bevel=.012,wob=.004);box((x+s*.35,-y-.28+k*.14,.44),(.05,.13,.70),w1,bevel=.012,wob=.004)
+        for k in range(5): box((x-.32+k*.16,-y,.80),(.15,.72,.05),w1,bevel=.012,wob=.004)
+        for z in(.12,.76):
+            for s in(-1,1): box((x,-y+s*.37,z),(.86,.07,.12),w2,bevel=.015);box((x+s*.40,-y,z),(.07,.80,.12),w2,bevel=.015)
+        for a in(-1,1):
+            for c in(-1,1): box((x+a*.40,-y+c*.37,.44),(.10,.10,.86),w2,bevel=.015)
+        if b: light('POINT',(x,-y-.8,.5),10,'#ff6a1a',.3)
+        else: tube([(x-.41,-y-.42,.50),(x-.1,-y-.435,.47),(x+.2,-y-.435,.49),(x+.41,-y-.42,.47)],.030,ro);tube([(x+.05,-y-.40,.82),(x+.05,-y-.44,.60),(x+.05,-y-.435,.10)],.030,ro);ball((x+.05,-y-.45,.49),.06,ro,sub=3)
+    def camp2(g,x=6,y=5):
+        rnd=random.Random(4);sd=[mat('s%d'%i,c,rough=.9,scale=4,bump=.9,bscale=14,wear=.4) for i,c in enumerate((['#4b4743','#757068'],['#5b5148','#8a7d6c'],['#3f3f42','#66666a']))]
+        for k in range(13): a=k/13*6.283;rock((x+math.cos(a)*.56,-y+math.sin(a)*.52,.07),(.15,.125,.12),sd[k%3],seed=k,sub=4,amp=.25)
+        ch=mat('ch',['#120d0a','#2e1d14','#6b4427'],rough=.95,scale=5,bump=1,bscale=20)
+        for k in range(7): a=k*.898+.3;cyl((x+math.cos(a)*.17,-y+math.sin(a)*.17,.24),.062,.66,ch,rot=(math.sin(a)*.95,-math.cos(a)*.95,0),seg=12,bevel=.01)
+        em=mat('em',['#3a0f05','#ff6a1a'],emit='#ff5a14',estr=2.2,scale=14)
+        for k in range(14): a=rnd.random()*6.28;r=rnd.uniform(0,.36);rock((x+math.cos(a)*r,-y+math.sin(a)*r,.04),(.06,.05,.04),em,seed=k,sub=2)
+        light('POINT',(x,-y,.45),9,'#ff7a22',.15)
+    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,1.5,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.3,None),'hut':(2.2,2.2,lambda g:hut(g,6,5)),'pine':(1.7,2.7,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
         if k=='walker':
@@ -150,5 +224,5 @@ def sprites():
         for q in(False,True):
             s,g=start(q);f(g);ph=math.radians(P)
             # 足元が下から F の割合に来るように
-            up=(-.0+.5-F)*h/math.cos(ph);im=snap(k,(6,-5,up),w,h,P,120 if k!='tower' else 130,28);n=f"{k}_{'winter' if q else 'spring'}.webp";im.save(os.path.join(O,n),quality=90);print(n,im.size)
+            up=(-.0+.5-F)*h/math.cos(ph);im=snap(k,(6,-5,up),w,h,P,{'tower':130,'light':100,'lightlit':100}.get(k,130),28);n=f"{k}_{'winter' if q else 'spring'}.webp";im.save(os.path.join(O,n),quality=90);print(n,im.size)
 {'tiles':tiles,'sprites':sprites}[sys.argv[1]]()

@@ -14,7 +14,7 @@ test('index.html が読み込むファイルがすべて存在する', () => {
 
 test('試作のページが読み込むファイルがすべて存在し、game/ の中で完結する', () => {
   const root = new URL('../game/', import.meta.url).href;
-  for (const f of ['next/index.html', 'next/heat/index.html', 'next/flood/index.html', 'next/heat/page.js', 'next/heat/map.js', 'next/flood/main.js', 'art/terra/heat.js']) {
+  for (const f of ['next/index.html', 'next/heat/index.html', 'next/flood/index.html', 'next/heat/page.js', 'next/heat/map.js', 'next/flood/main.js', 'art/terra/heat.js', 'next/world/index.html', 'next/world/page.js', 'art/terra/world.js']) {
     const at = new URL(f, root), s = readFileSync(at, 'utf8');
     for (const [, a, b] of s.matchAll(/(?:src|href)="([^"#]+)"|from '(\.[^']+)'/g)) {
       const u = new URL(a || b, at); assert.ok(u.href.startsWith(root), `${f} → ${u}`); assert.ok(existsSync(u), `${f} → ${u}`);

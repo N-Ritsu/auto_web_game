@@ -1,6 +1,38 @@
-#top{display:block;left:26px;right:26px;top:18px}
-#ember{--f:0;position:absolute;left:0;top:0;width:74px;height:74px}
-#goal{position:absolute;right:0;top:4px;font-size:17px;text-align:right}
-#say{opacity:0;transition:opacity .3s}#say.on{opacity:1}
-#why{position:fixed;transform:translate(-50%,30px);padding:1px 14px;background:#0d1826d0;border-radius:14px;font-size:16px;white-space:nowrap;pointer-events:none}
+/* 「熱を運ぶ」の計器と札。部品は prototypes/art-terra/bake/ui.py で焼いた真鍮と氷と火 */
+#top{display:block;left:22px;right:26px;top:16px}
+#ember{--f:0;position:absolute;left:0;top:0;width:104px;height:104px}
+#ember::after{content:"";position:absolute;inset:0;background:url(../ui/orb.webp) center/contain no-repeat;filter:drop-shadow(0 3px 5px #0008)}
+#lvl{position:absolute;left:19px;top:19px;width:66px;height:66px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 35%,#16263c,#070d18)}
+#lvl::before{content:"";position:absolute;left:-20%;right:-20%;top:calc(100% - 100%*var(--f));height:120%;background:radial-gradient(ellipse at 50% 0,#fff0b4 0,#ffb644 22%,#f0691a 55%,#a92d0a);border-radius:46% 54% 0 0/9% 7% 0 0;transition:top .15s linear;animation:lap 2.6s ease-in-out infinite alternate}
+#lvl::after{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 24%,#fff9 0,#fff2 12%,#fff0 30%),radial-gradient(circle,#0000 58%,#0009)}
+@keyframes lap{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
+#heatn{font-weight:700;-webkit-text-stroke:.6px #fff8e4;position:absolute;left:19px;width:66px;top:37px;text-align:center;font-size:23px;line-height:30px;z-index:1;color:#fff8e4;text-shadow:0 1px 3px #000c,0 0 6px #0009}
+#ember.full #lvl{box-shadow:0 0 22px 6px #ff9a3a}
+#ember.low #lvl{animation:cold 1s ease-in-out infinite alternate}@keyframes cold{to{box-shadow:0 0 18px 5px #6fc4ff}}
+#pows{position:absolute;left:112px;top:22px;display:grid;gap:5px}#pows div{display:flex;gap:4px}
+#pows i{width:29px;height:29px;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px #0008)}
+#pcold i{background-image:url(../ui/cold0.webp)}#pcold i.on{background-image:url(../ui/cold1.webp)}#pwarm i{background-image:url(../ui/warm0.webp)}#pwarm i.on{background-image:url(../ui/warm1.webp)}
+#goal{position:absolute;right:0;top:0;font-size:17px;text-align:right;max-width:46vw}
+#say{opacity:0;transition:opacity .3s;font-size:19px}#say.on{opacity:1}
+#why{position:fixed;transform:translate(-50%,34px);padding:1px 16px;background:#0d1826d8;border-radius:16px;font-size:16px;white-space:nowrap;pointer-events:none}
+/* 凍えていくと、画面のふちから霜がおりる */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--chill,0);background:radial-gradient(ellipse at 50% 46%,#cfe6ff00 38%,#cfe6ff66 72%,#f2f9ffee 100%)}
+/* 強さを選ぶ札 */
+#pick{gap:34px;background:radial-gradient(#0a142080,#0a1420d8)}
+#pick::before{content:"どちらの力を強くする？";position:absolute;left:0;right:0;top:calc(50% - 246px);text-align:center;font-size:25px;color:#fff4dc;text-shadow:0 2px 8px #000}
+#pick button{position:relative;width:318px;min-height:0;padding:26px 30px 30px;text-align:center}
+#pick img{display:block;width:100%;aspect-ratio:5/3;object-fit:cover;border-radius:3px;box-shadow:0 0 0 5px #fffaf0,0 2px 9px #3a281866;margin:4px 0 18px;transform:rotate(-.6deg)}
+#pick button::before{content:"";position:absolute;left:50%;top:-20px;width:60px;height:60px;margin-left:-30px;background:center/contain no-repeat;z-index:1;filter:drop-shadow(0 3px 4px #0007)}
+#cold::before{background-image:url(../ui/cold1.webp)!important}#warm::before{background-image:url(../ui/warm1.webp)!important}
+#pick #cold b{color:#1f5f94}#pick #warm b{color:#b0431a}#pick b{font-size:21px;margin-bottom:6px}
+#pick button:focus-visible{outline:3px solid #ffd27a;outline-offset:4px}
+/* 指で遊ぶ時 */
+#stick{position:fixed;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:radial-gradient(#0d182655,#0d182699);box-shadow:inset 0 0 0 2px #dcb86988;pointer-events:none}#stick i{position:absolute;left:31px;top:31px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#ffe9b8,#b07a34)}
+#mode{right:20px;bottom:74px;width:104px;height:104px;padding:0;background:url(../ui/cold1.webp) center/contain no-repeat;filter:drop-shadow(0 3px 5px #0008)}#mode.hot{background-image:url(../ui/warm1.webp)}
+#mode span{position:absolute;left:0;right:0;bottom:-24px;font-size:17px;color:#fff4dc;text-shadow:0 1px 3px #000c}
 [hidden]{display:none!important}
+@media(max-height:480px){#top{left:12px;right:16px;top:8px}#ember{transform:scale(.72);transform-origin:0 0}#pows{left:82px;top:12px;gap:3px}#pows i{width:22px;height:22px}#goal{font-size:15px}#say{font-size:16px;bottom:10px;width:min(56vw,560px)}#mode{width:84px;height:84px;bottom:40px;right:14px}#mode span{bottom:-21px;font-size:15px}
+ #pick::before{top:8px;font-size:18px}#pick{gap:20px;padding-top:22px}#pick button{width:300px;padding:18px 22px 18px}#pick img{aspect-ratio:5/2;margin-bottom:10px}#pick b{font-size:17px;margin-bottom:2px}#pick button{font-size:14px;line-height:1.5}#pick button::before{width:44px;height:44px;margin-left:-22px;top:-12px}}
+@media(max-aspect-ratio:1/1){#top{left:10px;right:12px;top:10px}#ember{transform:scale(.8);transform-origin:0 0}#pows{left:92px;top:14px}#pows i{width:24px;height:24px}#goal{font-size:15px;max-width:40vw}#say{bottom:206px;font-size:17px}#mode{bottom:70px}
+ #pick{grid-auto-flow:row;gap:30px}#pick::before{top:26px;font-size:21px}#pick button{width:min(80vw,310px);padding:20px 24px}#pick img{aspect-ratio:5/2.4;margin-bottom:10px}}
+#pick button{word-break:auto-phrase;text-wrap:balance}#pick:not([hidden])~*,body:has(#pick:not([hidden])) #goal{visibility:hidden}

@@ -1,0 +1,3 @@
+// 場面を作って撮る： node prototypes/play-world/shot.mjs 出力先 [場面]
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; const { chromium } = createRequire(execSync('npm root -g').toString().trim() + '/')('playwright');
+const [out, js = ''] = process.argv.slice(2), b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }); p.on('pageerror', (e) => console.log(e.message)); await p.goto('http://localhost:8123/prototypes/play-world/'); await p.waitForFunction('window.G && G.w'); await p.evaluate('G.manual = true;' + js + ';for(let i=0;i<60;i++)G.tick();G.draw()'); await p.screenshot({ path: out }); await b.close();

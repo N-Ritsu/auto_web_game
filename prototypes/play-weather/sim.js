@@ -6,17 +6,17 @@ export function rng(s) { return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 
 export const C = {
   snow: .55, cap: 2.6, melt: .1, flash: 7, r: 4.2,          // 雪：積もる速さ、上限、ひとりでに溶ける速さ、日照りで溶ける速さ
   dry: .16, evap: .006, soak: .5, parch: .012,              // 日照りで水が減る速さ、ふだんの蒸発、土が湿る速さ、乾く速さ
-  cut: .02, drop: .5, depth: 3.2, root: .93,               // 削る強さ、積もる速さ、削れる深さの限り、根が守る割合
-  grow: .22, deep: .5, year: 3, every: 23, calm: 18,
+  cut: .014, drop: .5, depth: 3.2, root: .93,               // 削る強さ、積もる速さ、削れる深さの限り、根が守る割合
+  line: 7.2, rise: .45, grow: .22, deep: .5, year: 3, every: 23, calm: 18,
 };
 export const valley = (x) => 17 + 4 * Math.sin(x * .13 + .3) - 1.6 * Math.sin(x * .3);
 // 谷：左の高い所から右の里へ下る。北と南に、水をためられる高いくぼ地が3つ
 export function terrain() {
   const h = new Float32Array(N);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.abs(y - valley(x)), side = y < valley(x) ? 1.08 : .92; let z = 12 - x * .2 + Math.max(0, d - 2.4) * .7 * side + .12 * Math.sin(x * 1.7 + y * .9) * Math.sin(y * 1.3 - x * .4);
+    const d = Math.abs(y - valley(x)), side = y < valley(x) ? 1.08 : .92; let z = 8.6 - x * .15 + Math.max(0, d - 2.4) * .7 * side + .12 * Math.sin(x * 1.7 + y * .9) * Math.sin(y * 1.3 - x * .4);
     if (d > 10) z -= (d - 10) * .45;
-    { const t = cl((x - 42) / 2.5, 0, 1) * cl((y - 20.2) / 1.2, 0, 1) * cl((30 - y) / 2, 0, 1); z += (12 - 46 * .2 + 1.1 - (x - 46) * .06 - z) * t; } // 里の台地
+    { const t = cl((x - 42) / 2.5, 0, 1) * cl((y - 20.2) / 1.2, 0, 1) * cl((30 - y) / 2, 0, 1); z += (8.6 - 46 * .15 + 1.1 - (x - 46) * .05 - z) * t; } // 里の台地
     for (const [cx, cy, r, k] of [[12, 6, 4.4, 2.5], [25, 29, 4.4, 2.2], [36, 6, 4, 2.2], [48.5, 25.5, 2.8, 1]]) { const q = Math.hypot(x - cx, y - cy); if (q < r) z -= k * (1 - (q / r) ** 2); }
     h[I(x, y)] = z;
   } return h;
@@ -24,7 +24,7 @@ export function terrain() {
 const HOME = [[45.5, 23], [49.5, 22], [52, 24.5]];
 export const ENTRY = [{ ja: '西の谷', at: [1, Math.round(valley(1))] }, { ja: '北の尾根', at: [27, 1] }, { ja: '南の尾根', at: [34, 32] }, { ja: '北東の尾根', at: [52, 2] }];
 export function make(seed = 1) {
-  const f = () => new Float32Array(N), g = { h: terrain(), h0: terrain(), w: f(), ice: f(), snow: f(), sed: f(), M: f(), P: f(), B: f(), warm: f(), fx: f(), fy: f(), way: f(), low: f(), t: 0, ring: { x: 12, y: 8, r: C.r, sun: 0 }, foes: [], homes: HOME.map(([x, y]) => ({ x, y, hp: 1, born: 0 })), year: 1, wave: 0, spawn: [], rest: C.calm, rand: rng(seed), killed: 0, lost: 0, washed: 0, over: false, ev: [], log: [], wind: [0, 0], phase: 'calm', wayT: -9 };
+  const f = () => new Float32Array(N), g = { h: terrain(), h0: terrain(), w: f(), ice: f(), snow: f(), sed: f(), M: f(), P: f(), B: f(), warm: f(), fx: f(), fy: f(), way: f(), low: f(), t: 0, ring: { x: 12, y: 8, r: C.r, sun: 0 }, foes: [], homes: HOME.map(([x, y]) => ({ x, y, hp: 1, born: 0 })), year: 1, wave: 0, spawn: [], rest: C.calm, rand: rng(seed), killed: 0, lost: 0, washed: 0, over: false, ev: [], log: [], wind: [0, 0], phase: 'calm', wayT: -9, line: C.line, choose: null, picks: 0 };
   // はじめの緑：谷底の草と、斜面の林。里のくぼ地には水が少し
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = I(x, y), d = Math.abs(y - valley(x)); g.M[i] = d < 3 ? .45 : .2; g.P[i] = cl(.32 + .3 * Math.sin(x * .55 + 1) * Math.sin(y * .7 + x * .2), 0, 1) * (d < 1.5 ? .4 : 1); if (Math.hypot(x - 48.5, y - 25.5) < 2) { g.w[i] = .45; g.P[i] = 0; } }
   return g;
@@ -55,8 +55,8 @@ function weather(g, dt) {
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = I(x, y), q = Math.hypot(x - ring.x, y - ring.y) / R, on = q < 1;
     if (on && sun) { const s = Math.min(snow[i], C.flash * dt), c = Math.min(ice[i], C.flash * dt); snow[i] -= s; ice[i] -= c; w[i] += s * .8 + c; // 日照り：溶かす → 水を減らす → 湿った土なら育つ → 乾いた草なら火がつく
       if (snow[i] < .02) { w[i] = Math.max(0, w[i] - C.dry * dt); warm[i] += dt; if (w[i] < .12) { if (M[i] > .3) { P[i] = Math.min(1, P[i] + C.grow * dt * (1 - q * .4)); M[i] -= .05 * dt; } else { M[i] = Math.max(0, M[i] - .04 * dt); if (warm[i] > 3.2 && P[i] > .25 && M[i] < .14 && !B[i]) B[i] = 2; } } } }
-    else if (on && !gust) { warm[i] = 0; if (w[i] > .03 && q < .9) { const m = Math.min(w[i], dt * 1.2); w[i] -= m; ice[i] += m; } if (snow[i] + ice[i] < C.cap * (1.25 - q * q)) snow[i] += C.snow * dt * (1.15 - q * q * .7); B[i] = 0; }
-    else { warm[i] = Math.max(0, warm[i] - dt); const s = Math.min(snow[i], C.melt * dt), c = Math.min(ice[i], C.melt * 1.6 * dt); snow[i] -= s; ice[i] -= c; w[i] += s * .8 + c; }
+    else if (on && !gust) { warm[i] = 0; if (w[i] > .03 && q < .9) { const m = Math.min(w[i], dt * 1.2); w[i] -= m; ice[i] += m; } const hi = cl((h[i] - g.line) * 2, 0, 1); if (hi && snow[i] + ice[i] < C.cap * (1.25 - q * q)) snow[i] += C.snow * hi * dt * (1.15 - q * q * .7); if (hi) B[i] = 0; } // 雪は、雪線より高い所にだけ積もる。低い所では、水が凍るだけ
+    else { warm[i] = Math.max(0, warm[i] - dt); const s = Math.min(snow[i], C.melt * dt), c = Math.min(ice[i], C.melt * dt); snow[i] -= s; ice[i] -= c; w[i] += s * .8 + c; }
     // 土の湿りと緑。湿りは水から移り、ゆっくり乾く
     if (w[i] > .03) { const m = Math.min(1 - M[i], C.soak * dt); M[i] += m; w[i] = Math.max(0, w[i] - m * .06); } else M[i] = Math.max(.02, M[i] - C.parch * dt * (P[i] > .5 ? .6 : 1));
     if (M[i] > .35 && w[i] < .3 && snow[i] < .1) P[i] = Math.min(.55, Math.max(P[i], 0) + .004 * dt) > P[i] ? Math.min(.55, P[i] + .004 * dt) : P[i]; if (w[i] > .5) P[i] = Math.max(0, P[i] - .03 * dt);
@@ -110,12 +110,15 @@ export function sites(g) {
     if (near < 3 || s > .8) continue; let d = 99; for (const q of g.homes) d = Math.min(d, Math.hypot(q.x - x, q.y - y)); if (d < 2.1 || d > 13) continue; o.push([Math.min(near, 12) - d * .35 - s * 3 + g.P[i] * 2, x, y]); } return o.sort((a, b) => b[0] - a[0]);
 }
 function newYear(g) {
-  const add = []; for (const o of g.homes) o.hp = 1; for (let k = 0; k < 2 + Math.floor(g.homes.length / 4); k++) { const s = sites(g)[0]; if (!s) break; const o = { x: s[1], y: s[2], hp: 1, born: g.t }; g.homes.push(o); add.push(o); }
+  for (const o of g.homes) o.hp = 1; const c = []; for (const q of sites(g)) { if (c.length < 5 && c.every((o) => Math.hypot(o.x - q[1], o.y - q[2]) > 3.4)) c.push({ x: q[1], y: q[2] }); }
+  g.grew = []; g.picks = Math.min(c.length, 2 + Math.floor(g.homes.length / 5)); g.choose = g.picks ? c : null;
   g.cut = g.h.map((v, i) => v - (g.hy || g.h0)[i]); g.hy = g.h.slice(); // この1年で、どこが削れ、どこに積もったか
-  g.log.push({ year: g.year, homes: g.homes.length, add: add.length, lost: g.lost, washed: g.washed }); g.year++; g.wave = 0; g.rest = C.calm; g.lost = g.washed = 0; g.grew = add; ringSize(g); g.wayT = -9; g.phase = 'calm'; g.ev.push(['year', g.year]);
+  g.log.push({ year: g.year, homes: g.homes.length, add: g.picks, lost: g.lost, washed: g.washed }); g.year++; g.line = C.line + (g.year - 1) * C.rise; g.wave = 0; g.rest = C.calm; g.lost = g.washed = 0; ringSize(g); g.wayT = -9; g.phase = 'calm'; g.ev.push(['year', g.year]);
 }
+// 年の終わりに、新しい家を建てる場所を選ぶ。選んでいる間、時間は止まる
+export function build(g, k) { const o = g.choose?.[k]; if (!o) return; const n = { ...o, hp: 1, born: g.t }; g.homes.push(n); g.grew.push(n); g.choose.splice(k, 1); if (--g.picks <= 0 || !g.choose.length) g.choose = null; ringSize(g); g.wayT = -9; }
 export function step(g, dt) {
-  if (g.over) return; g.t += dt; g.ev.length = 0; weather(g, dt); water(g, dt); fires(g, dt);
+  if (g.over || g.choose) return; g.t += dt; g.ev.length = 0; weather(g, dt); water(g, dt); fires(g, dt);
   if (!g.homes.length) { g.over = 'lose'; return; }
   if (g.wave < C.year) { g.rest -= dt; if (g.rest <= 0) { for (const [e, k, n, gap, d] of plan(g.year)[g.wave]) for (let i = 0; i < n; i++) g.spawn.push([g.t + d + i * gap, e, k]); g.spawn.sort((a, b) => a[0] - b[0]); g.wave++; g.rest = C.every; g.phase = 'fire'; } } else if (!g.spawn.length && !g.foes.length) { g.rest = Math.min(g.rest, 6) - dt; if (g.rest <= 0) newYear(g); }
 }
@@ -129,4 +132,4 @@ export function track(g, x, y) { let i = cell(x, y); const o = []; for (let n = 
 
 // 先読み：いま押したら、水がどこへ、どれだけ深く行くか。谷の写しの上で3秒進め、各升の一番強い水と、流される家を返す
 const FC = { h: 0, w: 0, ice: 0, snow: 0, sed: 0, M: 0, P: 0, B: 0, warm: 0, fx: 0, fy: 0 }; let fc = null;
-export function forecast(g, out, sec = 3.2) { if (!fc) { fc = {}; for (const k in FC) fc[k] = new Float32Array(N); } const q = { ...fc, h0: g.h0, ring: { ...g.ring, sun: 1 }, wind: [0, 0], px: g.ring.x, py: g.ring.y, year: 1, rand: () => 1 }; for (const k in FC) q[k].set(g[k]); out.fill(0); const dt = 1 / 16, risk = new Map(); for (let n = 0; n < sec * 16; n++) { q.ring.sun = n < 14 ? 1 : 0; if (n >= 14) q.ring.x = -99, q.px = -99; weather(q, dt); water(q, dt); for (let i = 0; i < N; i++) { if (q.w[i] < .1) continue; const v = q.w[i] > C.deep || (q.w[i] > .3 && speed(q, i) > .6) ? 1 : .4; if (v > out[i]) out[i] = v; } for (const o of g.homes) { const i = cell(o.x, o.y); if (q.w[i] > .45 && speed(q, i) > .9) risk.set(o, (risk.get(o) || 0) + dt); } } return [...risk].filter(([, t]) => t > .5).map(([o]) => o); }
+export function forecast(g, out, sec = 3.6) { if (!fc) { fc = {}; for (const k in FC) fc[k] = new Float32Array(N); } const q = { ...fc, h0: g.h0, ring: { ...g.ring, sun: 1 }, wind: [0, 0], px: g.ring.x, py: g.ring.y, year: 1, rand: () => 1, line: g.line }; for (const k in FC) q[k].set(g[k]); out.fill(0); const dt = 1 / 16, risk = new Map(); for (let n = 0; n < sec * 16; n++) { q.ring.sun = n < 14 ? 1 : 0; if (n >= 14) q.ring.x = -99, q.px = -99; weather(q, dt); water(q, dt); for (let i = 0; i < N; i++) { if (q.w[i] < .1) continue; const v = q.w[i] > C.deep || (q.w[i] > .3 && speed(q, i) > .6) ? 1 : .4; if (v > out[i]) out[i] = v; } for (const o of g.homes) { const i = cell(o.x, o.y); if (q.w[i] > .45 && speed(q, i) > .9) risk.set(o, (risk.get(o) || 0) + dt); } } return [...risk].filter(([, t]) => t > .5).map(([o]) => o); }

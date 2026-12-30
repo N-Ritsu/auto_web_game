@@ -94,12 +94,14 @@ function fires(g, dt) {
     const cu = (fx[i] + (x0 ? fx[i - 1] : 0)) / 2, cv = (fy[i] + (i >= W ? fy[i - W] : 0)) / 2, q = Math.hypot(cu, cv);
     if (w[i] > .1) { const z = Math.max(0, w[i] - (f.k ? .7 : C.deep)), hit = dt * (z * 2.2 + Math.min(4, q) * Math.max(0, w[i] - .15) * (f.k ? 1.4 : 3)); f.hp -= hit; w[i] = Math.max(0, w[i] - hit * .18); g.steam = 1; const p = Math.min(1, w[i] * (f.k ? .15 : 1.5)); vx = vx * (1 - p) + cu / Math.max(.2, w[i]) * p * .8; vy = vy * (1 - p) + cv / Math.max(.2, w[i]) * p * .8; const m = Math.hypot(vx, vy); if (m > 9) { vx *= 9 / m; vy *= 9 / m; } }
     f.vx += (vx - f.vx) * Math.min(1, dt * 8); f.vy += (vy - f.vy) * Math.min(1, dt * 8); f.x = cl(f.x + f.vx * dt, 0, W - 1); f.y = cl(f.y + f.vy * dt, 0, H - 1);
-    for (const o of g.homes) if (f.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 1) { o.hp -= f.k ? 1 : .34; f.hp = 0; f.home = 1; g.ev.push(['burn', o.x, o.y]); if (o.hp <= .01) g.lost++; }
+    for (const o of g.homes) if (f.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 1) { f.hp = 0; const b = !f.k && (o.cool || 0) <= g.t ? bucket(g, o) : -1; if (b >= 0) { w[b] = Math.max(0, w[b] - .3); o.cool = g.t + 6; g.ev.push(['save', o.x, o.y]); continue; } f.home = 1; o.hp -= f.k ? .8 : .26; g.ev.push(['burn', o.x, o.y]); if (o.hp <= .01) g.lost++; }
     if (f.hp <= 0 && !f.home) { g.killed++; g.ev.push(['out', f.x, f.y, f.k]); } }
   g.foes = g.foes.filter((f) => f.hp > 0);
   for (const o of g.homes) { const i = cell(o.x, o.y); if (B[i] > 0) o.hp -= dt * .12; if (w[i] > .45 && speed(g, i) > .9) { o.flood = (o.flood || 0) + dt; if (o.flood > .8) { o.hp = 0; g.washed++; g.ev.push(['wash', o.x, o.y]); } } else o.flood = Math.max(0, (o.flood || 0) - dt); }
   const n = g.homes.length; g.homes = g.homes.filter((o) => o.hp > .01); if (n !== g.homes.length) { ringSize(g); g.wayT = -9; }
 }
+// 水のそばの家は、6秒に1つ、小さい火を自分で消せる。その分、池の水が減る
+export const bucket = (g, o) => { let b = -1, m = .2; for (let v = -3; v <= 3; v++) for (let u = -3; u <= 3; u++) { const j = cell(o.x + u, o.y + v); if (g.w[j] > m) { m = g.w[j]; b = j; } } return b; };
 const ringSize = (g) => { g.ring.r = C.r + Math.min(1.8, Math.max(0, g.homes.length - 3) * .15); };
 // 里が広がる：水のそばの、平らで濡れていない土地に。どこに水を残したかで、里の形が決まる
 export function sites(g) {

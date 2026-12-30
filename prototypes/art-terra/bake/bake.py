@@ -218,6 +218,25 @@ def sprites():
         rf=mat('rr',['#7a3322','#b05238','#c96d4a'],rough=.8,scale=5,bump=.6,wear=.3)
         for s in(-1,1):
             for k in range(3): box((x,-y+s*(.07+.10*k),1.36-.073*k),(.98,.13,.04),rf,bevel=.012,rot=(-s*.63,0,0))
+    def dead(g,x=6,y=5):
+        """水を待つ土地の、枯れ木"""
+        rnd=random.Random(11);m=mat('dw',['#4c443b','#857a6c','#a89c8a'],rough=.95,scale=5,bump=.9,bscale=30,stretch=(1,1,.3))
+        def grow(p,d,L,r,n):
+            q=[p]
+            for i in range(4): d=(d+Vector((rnd.uniform(-.22,.22),rnd.uniform(-.22,.22),rnd.uniform(-.02,.12)))).normalized();p=p+d*L/4;q.append(p)
+            for i in range(4): tube([tuple(q[i]),tuple(q[i+1])],r*(1-.14*i),m);ball(tuple(q[i+1]),r*(1-.14*(i+1)),m,sub=2)
+            if n:
+                for k in range(3 if n>2 else 2): a=rnd.uniform(0,6.283);grow(p if k<2 else q[2],(d*.75+Vector((math.cos(a),math.sin(a),.25))*.8).normalized(),L*rnd.uniform(.6,.78),r*.56,n-1)
+        grow(Vector((x,-y,0)),Vector((.1,0,1)),.85,.085,3)
+        for k in range(5): a=k*1.257+.4;tube([(x,-y,.12),(x+math.cos(a)*.10,-y+math.sin(a)*.10,.02),(x+math.cos(a)*.17,-y+math.sin(a)*.17,-.05)],.036,m)
+    def mill(g):
+        """水が来た土地に建つ、水車のある家"""
+        hut2((['#2f5a4a','#5f9478'],['#3b6a57','#74a78a'],['#28503f','#50836a']),['#cdbd9c','#f1e6cc'])(g);wd=mat('wd2',['#4a2f1c','#7c5532','#9a6d42'],rough=.8,scale=4,bump=.6,wear=.3);c=(6.92,-5.30,.52);R=.60
+        for z0 in(-.10,.10):
+            tube([(c[0]+math.cos(i/28*6.2832)*R,c[1]+z0-.10*math.cos(i/28*6.2832),c[2]+math.sin(i/28*6.2832)*R) for i in range(28)],.034,wd,True)
+        for k in range(10):
+            a=k*.62832;px,pz=math.cos(a),math.sin(a);tube([(c[0],c[1],c[2]),(c[0]+px*R,c[1]-.10*px,c[2]+pz*R)],.020,wd);box((c[0]+px*R*1.04,c[1]-.10*px,c[2]+pz*R*1.04),(.19,.30,.035),wd,bevel=.006,rot=(0,-a,0))
+        cyl(c,.07,.34,wd,rot=(math.pi/2,0,0),seg=14)
     def camp2(g,x=6,y=5):
         rnd=random.Random(4);sd=[mat('s%d'%i,c,rough=.9,scale=4,bump=.9,bscale=14,wear=.4) for i,c in enumerate((['#4b4743','#757068'],['#5b5148','#8a7d6c'],['#3f3f42','#66666a']))]
         for k in range(13): a=k/13*6.283;rock((x+math.cos(a)*.56,-y+math.sin(a)*.52,.07),(.15,.125,.12),sd[k%3],seed=k,sub=4,amp=.25)
@@ -226,7 +245,7 @@ def sprites():
         em=mat('em',['#3a0f05','#ff6a1a'],emit='#ff5a14',estr=2.2,scale=14)
         for k in range(14): a=rnd.random()*6.28;r=rnd.uniform(0,.36);rock((x+math.cos(a)*r,-y+math.sin(a)*r,.04),(.06,.05,.04),em,seed=k,sub=2)
         light('POINT',(x,-y,.45),9,'#ff7a22',.15)
-    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,2.7,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.3,None),'hut':(2.2,3.3,hut2((['#8a3322','#c05a3c'],['#a34530','#d27650'],['#7a2c20','#b04c34']),['#cdbd9c','#f1e6cc'])),'hut2':(2.2,3.3,hut2((['#2f4a63','#5b7f9c'],['#3b5a76','#6f94ae'],['#28405a','#4d6f8c']),['#c9c2b0','#efe9da'])),'hut3':(2.2,3.3,hut2((['#8a6a2c','#c9a24e'],['#a07d38','#dcb962'],['#75591f','#b48c3e']),['#bfa684','#e8d6b4'])),'well':(1.4,2.2,turned(well,.5)),'pine':(1.9,3.3,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,2.7,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.3,None),'hut':(2.2,3.3,hut2((['#8a3322','#c05a3c'],['#a34530','#d27650'],['#7a2c20','#b04c34']),['#cdbd9c','#f1e6cc'])),'hut2':(2.2,3.3,hut2((['#2f4a63','#5b7f9c'],['#3b5a76','#6f94ae'],['#28405a','#4d6f8c']),['#c9c2b0','#efe9da'])),'hut3':(2.2,3.3,hut2((['#8a6a2c','#c9a24e'],['#a07d38','#dcb962'],['#75591f','#b48c3e']),['#bfa684','#e8d6b4'])),'dead':(2.0,2.6,dead),'mill':(3.7,3.4,mill),'well':(1.4,2.2,turned(well,.5)),'pine':(1.9,3.3,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
         if k=='walker':

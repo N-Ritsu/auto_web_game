@@ -71,7 +71,7 @@ def sprites():
     def walker(g,x,y,ph=None):
         """旅人：とがった頭巾と2枚重ねの赤い外套、長い襟巻き、灯りを下げた杖。外套の下から足が出て、歩みが分かる。ph は歩みの段（0〜1）。None は立ち姿"""
         go=ph is not None;w=(ph or 0)*6.2832;S=math.sin(w) if go else 0;C=math.cos(w) if go else 0;bob=.020*abs(C) if go else 0;lean=.10 if go else .015;Y0=-y
-        red=mat('cl',['#7d1a14','#bb3324','#d9583a'],rough=.95,scale=5,bump=.45,bscale=50);red2=mat('cl2',['#8e2118','#c93e2a','#e4694a'],rough=.95,scale=5,bump=.45,bscale=50);trim=mat('tr',['#b58238','#ecc673'],rough=.7,scale=9,bump=.4,bscale=60);pant=mat('pa',['#2b2a38','#454458'],rough=.95);lea=mat('lea',['#4a2f1c','#805a36'],rough=.7,bump=.4);sk=mat('sk',['#d79c76','#edbd98'],rough=.8);sc=mat('sc',['#2c6f78','#63aeb0'],rough=.95,bump=.5,bscale=60);hair=mat('ha',['#2a1710','#4a2a1a'],rough=.9);eye=mat('ey',['#120c0a','#1a1210'],rough=.4)
+        red=mat('cl',['#7d1a14','#bb3324','#d9583a'],rough=.95,scale=5,bump=.45,bscale=50);red2=mat('cl2',['#8e2118','#c93e2a','#e4694a'],rough=.95,scale=5,bump=.45,bscale=50);trim=mat('tr',['#b58238','#ecc673'],rough=.7,scale=9,bump=.4,bscale=60);pant=mat('pa',['#2b2a38','#454458'],rough=.95);lea=mat('lea',['#4a2f1c','#805a36'],rough=.7,bump=.4);sk=mat('sk',['#efb48c','#ffd9b4'],rough=.8,emit='#ffb487',estr=.35);sc=mat('sc',['#2c6f78','#63aeb0'],rough=.95,bump=.5,bscale=60);hair=mat('ha',['#5a3018','#8a5430'],rough=.9);eye=mat('ey',['#120c0a','#1a1210'],rough=.4)
         # 体の点：高さ z のところが、前へ傾く分だけずれる。前は -Y
         P3=lambda dx,dy,z:(x+dx,Y0+dy-lean*max(0,z-.25)*.9,z+bob)
         def lathe(prof,m,fold=0,seed=0,back=0,n=7):
@@ -98,25 +98,25 @@ def sprites():
         lathe([(.196,.250),(.182,.33),(.164,.43),(.142,.54),(.116,.64),(.095,.70)],red,1,0,.13);lathe([(.201,.243),(.198,.276)],trim,1,0,.13)
         lathe([(.178,.515),(.164,.580),(.138,.645),(.104,.705)],red2,.8,1.4,.03,6);lathe([(.183,.509),(.180,.533)],trim,.8,1.4,.03,6)
         # 襟巻き。端は後ろへ長くなびく
-        lathe([(.122,.660),(.142,.695),(.136,.735),(.108,.765)],sc,0)
+        lathe([(.122,.655),(.142,.685),(.134,.720),(.104,.745)],sc,0)
         w1=lambda k:math.sin(w*1+k*2.2)*(.05 if go else .012)*k
         T=[P3(.085+.03*k+w1(k)*.6,.085+(.34 if go else .10)*k,.70-(.12 if go else .40)*k+w1(k)) for k in [q/9 for q in range(10)]];taper(T,[.030+.018*q/9 for q in range(10)],sc,.42);e=T[-1];taper([T[-2],e,tuple(2*e[i]-T[-2][i] for i in range(3))],[.050,.050,.046],trim,.42)
         # 頭：前髪と、小さな目。頭巾は後ろへとがって垂れる
         hz=.862;ball(P3(0,.004,hz),.108,sk,scale=(1,.96,.98),sub=4)
-        ball(P3(0,.020,hz+.030),.110,hair,scale=(1.02,.98,.96),sub=4)
-        for s2 in(-1,1): ball(P3(s2*.042,-.101,hz-.004),.0155,eye,scale=(.85,.6,1.45),sub=3)
-        for q in range(-3,4): ball(P3(q*.028,-.090+.006*q*q*.5,hz+.062-.004*abs(q)),.024,hair,scale=(.9,.6,1.15),sub=3)
+        ball(P3(0,.040,hz+.050),.108,hair,scale=(1.02,.98,.96),sub=4)
+        for s2 in(-1,1): ball(P3(s2*.044,-.090,hz+.036),.0165,eye,scale=(.85,.6,1.45),sub=3)
+        for q in range(-3,4): ball(P3(q*.028,-.074+.006*q*q*.5,hz+.092-.006*abs(q)),.024,hair,scale=(.9,.6,1.15),sub=3)
         V=[];F=[];N=48;K=22
         for b in range(K+1):
             t=b/K*2.60
             for i in range(N+1):
-                op=.98-.30*max(0,math.cos(t));a=-math.pi/2+op+i/N*(6.2832-2*op);r=.148*math.sin(min(t+.16,2.75));tp=max(0,math.cos(t))**2.2;V.append(P3(math.cos(a)*r*1.0,math.sin(a)*r*1.02+.012+.085*tp,hz+.012+.150*math.cos(t)+.030*tp))
+                op=1.12-.30*max(0,math.cos(t));a=-math.pi/2+op+i/N*(6.2832-2*op);r=.148*math.sin(min(t+.16,2.75));tp=max(0,math.cos(t))**2.2;V.append(P3(math.cos(a)*r*1.0,math.sin(a)*r*1.02+.012+.085*tp,hz+.012+.150*math.cos(t)+.030*tp))
         for b in range(K):
             for i in range(N): q=b*(N+1)+i;F.append((q,q+1,q+N+2,q+N+1))
         mesh('hood',V,F,red2,smooth=True,solid=.020)
         rim=[]
         for b in range(2,K-1):
-            t=b/K*2.60;op=.98-.30*max(0,math.cos(t));a=-math.pi/2+op;r=.150*math.sin(min(t+.16,2.75));tp=max(0,math.cos(t))**2.2;rim.append((math.cos(a)*r,math.sin(a)*r*1.02+.010+.085*tp,hz+.012+.150*math.cos(t)+.030*tp))
+            t=b/K*2.60;op=1.12-.30*max(0,math.cos(t));a=-math.pi/2+op;r=.150*math.sin(min(t+.16,2.75));tp=max(0,math.cos(t))**2.2;rim.append((math.cos(a)*r,math.sin(a)*r*1.02+.010+.085*tp,hz+.012+.150*math.cos(t)+.030*tp))
         tube([P3(*q) for q in rim],.011,trim);tube([P3(-q[0],q[1],q[2]) for q in rim],.011,trim);tube([P3(*rim[0]),P3(0,rim[0][1]-.022,rim[0][2]+.014),P3(-rim[0][0],rim[0][1],rim[0][2])],.011,trim)
         d=(.03*math.sin(2*w) if go else 0);taper([P3(0,.060,hz+.150),P3(0,.135,hz+.158),P3(.01,.215,hz+.120+d),P3(.02,.285,hz+.040+d*1.5)],[.092,.070,.044,.016],red2);ball(P3(.021,.292,hz+.026+d*1.5),.024,trim,sub=3)
         # 荷：腰の後ろの小さな巻き布

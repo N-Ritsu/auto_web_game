@@ -247,6 +247,10 @@ def sprites():
         for k in range(12):
             a=k*.5236;c,s=math.cos(a),math.sin(a);L=.92 if k%2 else .80;w=.075;up=Vector((0,-math.sin(math.radians(48)),math.cos(math.radians(48)))) if 0 else Vector((0,.743,.669))
             o=Vector((x,-y,.85));X=Vector((1,0,0));d=X*c+up*s;n=X*(-s)+up*c;mesh('ry',[tuple(o+d*.52-n*w),tuple(o+d*.52+n*w),tuple(o+d*L)],[(0,1,2)],rf,solid=.04)
+    def boulder(g,x=6,y=5):
+        """池のふちの岩。ここから先は削れない、のしるし"""
+        Sn=(lambda m:snow_mix(m)) if g.winter else (lambda m:m);m=[Sn(mat('bo%d'%i,c,rough=.85,scale=3,bump=1,bscale=11,wear=.45)) for i,c in enumerate((['#4d4b4c','#7c7873','#a39c90'],['#403f43','#6d6a69','#928c83']))]
+        for i,(dx,dy,r) in enumerate(((0,0,.40),(.42,-.10,.26),(-.36,-.16,.22),(.16,-.34,.17))): rock((x+dx,-y+dy,r*.55),(r*1.15,r*.95,r*.95),m[i%2],seed=i+3,sub=5,amp=.32)
     def camp2(g,x=6,y=5):
         rnd=random.Random(4);sd=[mat('s%d'%i,c,rough=.9,scale=4,bump=.9,bscale=14,wear=.4) for i,c in enumerate((['#4b4743','#757068'],['#5b5148','#8a7d6c'],['#3f3f42','#66666a']))]
         for k in range(13): a=k/13*6.283;rock((x+math.cos(a)*.56,-y+math.sin(a)*.52,.07),(.15,.125,.12),sd[k%3],seed=k,sub=4,amp=.25)
@@ -255,7 +259,7 @@ def sprites():
         em=mat('em',['#3a0f05','#ff6a1a'],emit='#ff5a14',estr=2.2,scale=14)
         for k in range(14): a=rnd.random()*6.28;r=rnd.uniform(0,.36);rock((x+math.cos(a)*r,-y+math.sin(a)*r,.04),(.06,.05,.04),em,seed=k,sub=2)
         light('POINT',(x,-y,.45),9,'#ff7a22',.15)
-    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,2.7,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.3,None),'hut':(2.2,3.3,hut2((['#8a3322','#c05a3c'],['#a34530','#d27650'],['#7a2c20','#b04c34']),['#cdbd9c','#f1e6cc'])),'hut2':(2.2,3.3,hut2((['#2f4a63','#5b7f9c'],['#3b5a76','#6f94ae'],['#28405a','#4d6f8c']),['#c9c2b0','#efe9da'])),'hut3':(2.2,3.3,hut2((['#8a6a2c','#c9a24e'],['#a07d38','#dcb962'],['#75591f','#b48c3e']),['#bfa684','#e8d6b4'])),'dead':(2.0,2.6,dead),'mill':(3.7,3.4,mill),'cloud':(3.0,2.2,cloud),'sunny':(2.4,2.9,sunny),'well':(1.4,2.2,turned(well,.5)),'pine':(1.9,3.3,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
+    K={**{k:(1.1,.9,tuft(k)) for k in('lush','bloom','straw','shrub')},'lantern':(1.4,2.7,lantern2(False)),'lanternlit':(1.4,2.7,lantern2(True)),'light':(3.0,6.2,lighthouse(False)),'lightlit':(3.0,6.2,lighthouse(True)),'camp':(1.7,2.7,camp2),'crate':(1.5,1.9,turned(crate2,.42)),'stone':(1.7,2.5,heatstone),'walker':(1.0,1.3,None),'hut':(2.2,3.3,hut2((['#8a3322','#c05a3c'],['#a34530','#d27650'],['#7a2c20','#b04c34']),['#cdbd9c','#f1e6cc'])),'hut2':(2.2,3.3,hut2((['#2f4a63','#5b7f9c'],['#3b5a76','#6f94ae'],['#28405a','#4d6f8c']),['#c9c2b0','#efe9da'])),'hut3':(2.2,3.3,hut2((['#8a6a2c','#c9a24e'],['#a07d38','#dcb962'],['#75591f','#b48c3e']),['#bfa684','#e8d6b4'])),'dead':(2.0,2.6,dead),'mill':(3.7,3.4,mill),'boulder':(1.7,1.9,boulder),'cloud':(3.0,2.2,cloud),'sunny':(2.4,2.9,sunny),'well':(1.4,2.2,turned(well,.5)),'pine':(1.9,3.3,lambda g:g.pine(6,5,1.0,3)),'round':(2.4,3.0,lambda g:g.tree(6,5,1.0,'round',4)),'cherry':(2.4,3.0,lambda g:g.tree(6,5,1.0,'cherry',2)),'tower':(2.6,3.3,lambda g:tower(g,6,5)),'arch':(2.0,2.4,lambda g:arch(g,6,5))}
     for k,(w,h,f) in K.items():
         if K0 and k not in K0: continue
         if k=='walker':

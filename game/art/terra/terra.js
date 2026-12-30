@@ -51,12 +51,12 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  float Lt=ex.r;vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);
  vec3 N0=vec3(n0.x,sqrt(max(.01,1.-dot(n0.xy,n0.xy))),n0.y),Ns=vec3(ns.x,sqrt(max(.01,1.-dot(ns.xy,ns.xy))),ns.y);float sh=n0.z,cav=n0.w;
  vec4 n1=texture(tile,g*.19),n2=texture(tile,g*.83+.3);
- float sl=1.-N0.y,rk=smoothstep(.20,.36,sl+(n1.b-.5)*.16+(n2.b-.5)*.10);
- float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(1.-smoothstep(.55,.8,N0.y))*.10);if(P.y>5.2&&far>.5)sn=max(sn,smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b));
+ float big=texture(tile,g*.045).b,sl=1.-N0.y,rk=smoothstep(.20,.36,sl+(n1.b-.5)*.16+(n2.b-.5)*.10);
+ float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(big+n1.b-1.04)*.16*smoothstep(.25,.03,a.g)-(1.-smoothstep(.55,.8,N0.y))*.10);if(P.y>5.2&&far>.5)sn=max(sn,smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b));
  float bank=clamp(b.w,0.,1.),eam=smoothstep(.35,.65,bank+(n2.b-.5)*.5),wet=smoothstep(.0,.05,a.b+a.a),cold=smoothstep(.25,-.75,b.z);
  vec3 gr=vec3(0),c=vec3(0);
  if(sn<.995){
-  if(rk<1.){float big=texture(tile,g*.045).b,dry=1.-clamp(b.z,0.,1.);
+  if(rk<1.){float dry=1.-clamp(b.z,0.,1.);
    if(eam<1.){gr=textureLod(grass,g/3.,LD).rgb;gr*=gr;vec3 g2=textureLod(grass,g/6.1+.37,LD-1.).rgb;gr=mix(gr,g2*g2,.5);gr=mix(gr,vec3(.075,.115,.022),.45)*1.75;gr*=mix(vec3(1.22,1.06,.80),vec3(.72,.92,.86),smoothstep(.36,.66,big));gr=mix(gr,mix(gr,vec3(dot(gr,vec3(.4,.6,.1))),.35)*vec3(2.15,1.42,.62),smoothstep(.12,.85,dry+(n2.b-.5)*.35));c=gr;}
    if(eam>0.){vec3 ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;if(sea>.5){float sd=smoothstep(.40,.56,texture(tile,g*.075+.15).b+.10*n2.b);vec4 rp=texture(tile,vec2(g.x*.30,g.y*1.3));ea=mix(ea,vec3(.33,.245,.155)*(.80+.42*rp.b),sd*.92);}ea*=mix(1.22,.78,clamp(b.z,0.,1.));c=mix(c,ea,eam);}
    }
@@ -82,13 +82,13 @@ void main(){vec2 g=P.xz,q=(g-win.xy)/win.zw;float Lt=far>.5?0.:texture(P5,q).r;v
  else{vec2 dv=b.xy*.55;float ph=fract(T*.55),ph2=fract(T*.55+.5),mx=abs(ph*2.-1.);
  #define FL(s,o1) mix(texture(tile,(g-dv*ph*1.8)*s+o1),texture(tile,(g-dv*ph2*1.8)*s+o1+.37),mx)
   n1=FL(.16,.0);n2=FL(.42,.21);n3=FL(1.05,.6);if(far<.5){vec2 sr=vec2(.30)/win.zw;sh=(sh*2.+texture(P1,q+sr*vec2(1.,.4)).z+texture(P1,q-sr*vec2(1.,.4)).z)/4.;}}
- vec2 gr=ns.zw*(1.-os);float rough=smoothstep(.55,2.6,sp),drop=smoothstep(.16,.75,length(gr));
+ vec2 gr=ns.zw*(1.-os);float rough=smoothstep(.55,2.6,sp),drop=smoothstep(.16,.75,-dot(gr,b.xy)/max(sp,.05))*smoothstep(.2,.8,sp);
  if(open>0.){vec4 s1=texture(tile,g*.055+vec2(T*.010,T*.006)),s2=texture(tile,g*.13-vec2(T*.014,-T*.010));gr+=open*((s1.rg-.5)*.55+(s2.rg-.5)*.40);}
  vec2 rip=(n1.rg-.5)*.45+(n2.rg-.5)*.40+(n3.rg-.5)*.18;vec3 N=normalize(vec3(-gr.x,1.,-gr.y)+vec3(-rip.x,0.,-rip.y)*mix(.35,1.3,rough));
  vec3 E=normalize(eye-P);float fr=.03+.97*pow(1.-max(dot(N,E),0.),5.);vec3 R=reflect(-E,N);vec3 glow=texture(P4,q).rgb*(1.-far);
  vec3 sky=mix(fogC*.85,kC*1.1,smoothstep(.0,.8,R.y))+sC*.35*pow(max(dot(R,sun),0.),6.);
  float al=1.-exp(-w*4.2);vec3 deep=mix(vec3(.020,.115,.115),vec3(.006,.045,.070),smoothstep(.2,1.4,w));deep=mix(deep,mix(vec3(.012,.13,.15),vec3(.004,.040,.075),smoothstep(.6,1.,w)),open);vec3 body=deep*(sC*.55*sh+kC*1.5);
- vec3 c=body*al;float A1=al;c=mix(c,sky,fr);A1=max(A1,fr);float spc=pow(max(dot(N,normalize(sun+E)),0.),260.)*7.*sh;c+=sC*spc;A1=max(A1,min(1.,spc));
+ vec3 c=body*al;float A1=al;c=mix(c,sky,fr);A1=max(A1,fr);vec3 Hv=normalize(sun+E);float spc=0.,s0=max(dot(N,Hv),0.);if(s0>.9){vec4 s5=texture(tile,g*2.3+vec2(T*.03,-T*.02));vec3 N2=normalize(N+vec3(.5-n3.r-s5.r+.5,0.,.5-n3.g-s5.g+.5)*.55);spc=pow(max(dot(N2,Hv),0.),420.)*5.*sh*smoothstep(.93,.99,s0);}c+=sC*spc;A1=max(A1,min(1.,spc));
  float foam=max(rough,drop);if(foam>0.)foam*=smoothstep(.50,.86,(n2.a*.45+n3.a*.25+n1.b*.30)+rough*.30+drop*.40-.20);
  if(os>0.&&w<.75)foam=max(foam,.8*smoothstep(.75,.25,w)*smoothstep(.03,.12,w)*smoothstep(.45,.75,.5+.5*sin(w*16.-T*1.3+n1.b*5.))*smoothstep(.35,.65,n2.a+.2));if(w<.1)foam=max(foam,.55*smoothstep(.10,.02,w)*smoothstep(.01,.03,w)*smoothstep(.35,.7,n2.a+.15*sin(T*2.+w*60.)));
  if(foam>0.){float fs=clamp(.55+dot(n2.rg-.5,-sun.xz)*1.6+(n3.b-.5)*.9,0.,1.);vec3 fc=mix(vec3(.32,.42,.50),vec3(.92,.95,.97),fs)*(sC*.62*max(.25,dot(N,sun))*sh+kC*.9+glow);c=mix(c,fc,foam);A1=max(A1,foam);}
@@ -112,8 +112,8 @@ void main(){vec2 u=gl_FragCoord.xy/res,e=1./tres;vec3 m=texture(col,u).rgb;vec3 
 // ④物・炎・湯気・光の点。1つずつではなく、まとめて1回で描く。i0：場所と種類　i1：板のずれと大きさ　i2 i3：絵の場所　i4：そのほか
 const VS_S = V + ATTR + `uniform vec3 R,U;uniform sampler2D P1,P4,P5;out vec2 v,w;flat out vec4 f5;out vec3 P;flat out vec4 f3,f4,f0;out vec4 lt;
 void main(){vec3 at=i0.xyz;float X=i1.x+p.x*i1.z,Y=i1.y+p.y*i1.w;w=vec2(p.x,1.-p.y);v=i2.xy+w*i2.zw;f3=i3;f4=i4;f5=i5;f0=vec4(at,i0.w);lt=vec4(0.,0.,0.,1.);
- if(i0.w<.5){vec4 s=textureLod(P1,(at.xz+vec2(0.,.12)-win.xy)/win.zw,0.);lt=vec4(textureLod(P4,(at.xz+vec2(0.,.05)-win.xy)/win.zw,0.).rgb*1.1,mix(.15,1.,smoothstep(.02,.4,s.z)));f5.y=textureLod(P5,(at.xz-win.xy)/win.zw,0.).r;X+=i4.y*Y*Y*(sin(T*1.7+at.x*1.3+at.z*.7)+.5*sin(T*4.1+at.x*3.1));}
- P=at+R*X+U*Y;gl_Position=VP*vec4(P,1.);if(i0.w<2.5){vec4 q=VP*vec4(at+R*X+vec3(0.,Y,.22),1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
+ if(i0.w<.5){vec4 s=textureLod(P1,(at.xz+vec2(0.,.12)-win.xy)/win.zw,0.);lt=vec4(textureLod(P4,(at.xz+vec2(0.,.05)-win.xy)/win.zw,0.).rgb*1.1,mix(.15,1.,smoothstep(.02,.4,s.z)));lt.rgb/=1.+lt.rgb*.8;f5.y=textureLod(P5,(at.xz-win.xy)/win.zw,0.).r;X+=i4.y*Y*Y*(sin(T*1.7+at.x*1.3+at.z*.7)+.5*sin(T*4.1+at.x*3.1));}
+ P=at+R*X+U*Y;gl_Position=VP*vec4(P,1.);if(i0.w<2.5){vec4 q=VP*vec4(at+R*X+vec3(0.,Y,.16+.16*(i1.y+i1.w)),1.);gl_Position.z=q.z/q.w*gl_Position.w;}}`;
 const FS_S = V + LIGHT + `in vec2 v,w;in vec3 P;flat in vec4 f3,f4,f5,f0;in vec4 lt;uniform sampler2D atlas;out vec4 o;
 void main(){if(f0.w>2.5){o=f3*smoothstep(1.,.2,length(w-.5)*2.);return;}
  if(f0.w<.5){vec4 c=texture(atlas,v);if(f3.z>.01)c=mix(c,texture(atlas,v+f3.xy),f3.z);if(c.a<.02)discard;c*=f5.x;vec3 sC=mix(sunC,sunW,f5.y),kC=mix(skyC,skyW,f5.y);vec3 cl=c.rgb/max(c.a,.01),k0=pow(cl,vec3(2.2)),k=k0*(mix(kC*.95,sC*.36+kC*.60,lt.w*smoothstep(1.15,.35,w.y))+lt.rgb);k+=k0*sC*.22*lt.w*smoothstep(.55,.0,w.x)*smoothstep(1.,.3,w.y);
@@ -147,12 +147,12 @@ export const LIGHTS = {
   dawn: { sun: [-.80, .36, -.42], sunC: [3.3, 2.05, 1.10], skyC: [.30, .40, .62], fogC: [.82, .62, .50] },
   day: { sun: [-.62, .62, -.40], sunC: [2.7, 2.35, 1.85], skyC: [.42, .54, .74], fogC: [.66, .74, .82] },
   frost: { sun: [-.70, .40, -.52], sunC: [.66, .82, 1.24], skyC: [.145, .205, .37], fogC: [.165, .235, .40] },
-  spring: { sun: [-.70, .40, -.52], sunC: [2.75, 2.10, 1.22], skyC: [.33, .42, .52], fogC: [.6, .55, .5] }, // 灯籠がともった、あたたかい土地
+  spring: { sun: [-.70, .40, -.52], sunC: [2.5, 1.98, 1.24], skyC: [.33, .42, .52], fogC: [.6, .55, .5] }, // 灯籠がともった、あたたかい土地
   dusk: { sun: [-.86, .22, -.40], sunC: [3.4, 1.62, .84], skyC: [.27, .31, .52], fogC: [.52, .34, .38] },
 };
 
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
-const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.9, .17], lantern: [1.4, 2.0, .17], camp: [1.5, 1.3, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
+const SPR = { pine: [1.7, 2.7, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 1.5, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
 
 const SWAY = { pine: .010, round: .012, cherry: .012, lush: .10, bloom: .10, straw: .12, shrub: .03 }; // 風のゆれ
 // 焼いた絵を1枚の大きな絵にまとめる。まわりの透明な所は切り落とす（塗る面積が減る）

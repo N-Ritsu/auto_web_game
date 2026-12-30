@@ -7,7 +7,7 @@
 #homes{position:absolute;right:0;top:-6px;display:flex;align-items:center;gap:8px;font-size:30px}#homes i{width:64px;height:78px;background:url(img/hut_spring.webp) 50% 100%/auto 96px no-repeat;filter:drop-shadow(0 2px 4px #0008)}
 #say{font-size:18px;bottom:20px}
 #combo{position:fixed;left:50%;top:17%;transform:translate(-50%,10px) scale(.8);opacity:0;font-size:34px;color:#fff2cf;text-shadow:0 2px 4px #3a1206,0 0 22px #ff8a2acc;transition:transform .25s cubic-bezier(.2,1.8,.4,1),opacity .2s;pointer-events:none;white-space:nowrap}#combo.on{opacity:1;transform:translate(-50%,0)}
-#end{position:fixed;inset:0;display:grid;place-content:center;background:#1a0f08a0}#end>div{width:min(84vw,420px);padding:36px 32px 34px;text-align:center;color:#4b3323;background:url(../ui/paper.webp) center/100% 100% no-repeat;text-wrap:balance;word-break:auto-phrase}#end p{margin:0 0 20px;font-size:19px}#end button{padding:8px 24px;font:inherit;color:#fff4dc;background:#2f5f86;border:0;border-radius:5px;box-shadow:inset 0 0 0 1px #fff4dc55,0 2px 3px #3a281866;cursor:pointer}
+#end{position:fixed;inset:0;display:grid;place-content:center;background:#1a0f08a0}#end>div{width:min(84vw,420px);padding:36px 32px 34px;text-align:center;color:#4b3323;background:url(../ui/paper.webp) center/100% 100% no-repeat;text-wrap:balance;word-break:auto-phrase}#end p{margin:0 0 20px;font-size:19px}#end button{padding:8px 24px;white-space:nowrap;justify-self:center;font:inherit;color:#fff4dc;background:#2f5f86;border:0;border-radius:5px;box-shadow:inset 0 0 0 1px #fff4dc55,0 2px 3px #3a281866;cursor:pointer}
 [hidden]{display:none!important}
 @media(max-height:480px){#top{left:12px;right:16px;top:8px}#clock,#info,#homes{transform:scale(.74);transform-origin:0 0}#homes{transform-origin:100% 0}#info{left:82px;top:12px}#say{font-size:15px;bottom:8px}#combo{font-size:24px}}
 @media(max-aspect-ratio:1/1){#top{left:10px;right:12px;top:10px}#clock,#info{transform:scale(.8);transform-origin:0 0}#info{left:88px}#homes{transform:scale(.85);transform-origin:100% 0}#say{font-size:16px}#combo{font-size:22px}}
@@ -27,3 +27,11 @@
 #sunB{background:url(../ui/orb.webp) center/contain no-repeat,url(img/sunny_spring.webp) 50% 48%/62% auto no-repeat,radial-gradient(circle,#3b5f86 0 38%,#1c3048 44%,#0000 45%)}
 @media(max-aspect-ratio:1/1){#homes i{display:none}#homes{top:0}}
 #combo{padding:2px 46px 6px;-webkit-text-stroke:7px #3a1206;paint-order:stroke fill;background:radial-gradient(ellipse at 50% 50%,#3a1206aa 0,#3a120655 48%,#0000 72%)}
+
+/* 守りきった時：始まりの谷と、いまの谷の写真 */
+#end.win{background:#1a0f0866}#end.win>div{box-sizing:border-box;width:min(94vw,980px);padding:62px 104px 56px}#end.win p{font-size:26px;margin:0 0 16px}
+#ph{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 22px;margin:0 0 18px}#ph figure{margin:0;padding:9px 9px 6px;background:#fffaf0;box-shadow:0 1px 2px #3a281855,0 8px 18px #3a281844;transform:rotate(-1.2deg)}#ph figure+figure{transform:rotate(1deg)}#ph img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}#ph figcaption{font-size:16px;line-height:28px}
+#ph dl{grid-column:1/-1;display:flex;justify-content:center;align-items:baseline;gap:6px 10px;margin:8px 0 0;font-size:16px}#ph dd{margin:0 26px 0 0;font-size:26px;color:#a8431f}#ph dd:last-child{margin-right:0}
+#homes.soon span{color:#ffb070}
+@media(max-height:480px){#end.win>div{width:min(80vw,620px);padding:32px 66px 30px}#end.win p{font-size:18px;margin:0 0 6px}#ph{margin-bottom:6px}#ph figcaption{font-size:13px;line-height:20px}#ph dl{margin-top:2px;font-size:13px}#ph dd{font-size:18px}}
+@media(max-aspect-ratio:1/1){#end.win>div{padding:66px 30px 56px;width:98vw}#ph{grid-template-columns:minmax(0,1fr);width:86%;margin:0 auto 14px}#ph dl{flex-wrap:wrap;font-size:14px}#ph dd{margin-right:12px;font-size:20px}#end.win p{font-size:21px}#ph figure{padding:6px}}

@@ -28,8 +28,8 @@ export async function start({ S, land, guide, WHY, POWER, goal, next: aims }) {
 
   // みぞ：両側（東西か南北）に、3升以内で高い岸がある所。ここを流れる水は、浅くても水として見せる
   const mapChan = () => { const G = w.map.G, up = (i, d) => { for (let k = 1; k <= 3; k++) { const j = i + d * k; if (j < 0 || j >= N) return false; if (G[j] - G[i] > .12) return true; } return false; }; for (let i = 0; i < N; i++) chan[i] = G[i] > SEA && (up(i, 1) && up(i, -1) || up(i, GW) && up(i, -GW)) ? 1 : 0; };
-  function follow(k) { const m = w.me, asp = innerWidth / innerHeight, tall = asp < 1, a = T.cam, e = smooth(0, 1, dawn); a.dist = tall ? 14.5 : 21 + 5 * e; const vw = tall ? 4.9 : Math.min(MW / 2, 10.6 * Math.min(1.25, asp / 1.78)), cl = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi), lead = [look[0] * .7, look[1] * .5];
-    a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - 1.1 + lead[1], 6.6, MH - (tall ? 8.4 : 6.0)) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
+  function follow(k) { const m = w.me, asp = innerWidth / innerHeight, tall = asp < 1, a = T.cam, e = smooth(0, 1, dawn); a.dist = tall ? 12.4 : 21 + 5 * e; const vw = tall ? 4.2 : Math.min(MW / 2, 10.6 * Math.min(1.25, asp / 1.78)), cl = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi), lead = [look[0] * .7, look[1] * .5];
+    a.x += (cl(m.x * K + lead[0], vw, MW - vw) - a.x) * k; a.y += (cl(m.y * K - (tall ? 3.4 : 1.1) + lead[1], tall ? 8.8 : 6.6, MH - (tall ? 9.6 : 6.0)) - a.y) * k; a.z += (.5 + Math.max(0, m.h) * Z * .8 - a.z) * k; }
 
   const INTRO = [1.5, 4.0]; function opening(d) { if (intro >= INTRO[1]) return false; if (w.t > .3 || manual) { intro = 9; return false; } intro += d; const l = w.lamps.find((q) => q.tower); if (!l) return false; follow(1); const a = T.cam, q = 1 - smooth(INTRO[0], INTRO[1], intro), k = (u, v) => u + (v - u) * q; a.x = k(a.x, l.x * K - .6); a.y = k(a.y, l.y * K - .2); a.z = k(a.z, 2.6); a.dist = k(a.dist, 19); return true; }
   // 遠くで水が止まった・流れだした時、画面を短く動かして見せる。同じ場所で同じことが起きても、見せるのは1回だけ。押すか、歩き直すと戻る

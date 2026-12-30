@@ -61,3 +61,4 @@ body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--
 /* 遠くで水が変わった時の一言 */
 #news{position:fixed;left:50%;top:15%;transform:translate(-50%,8px);padding:10px 54px;font-size:24px;white-space:nowrap;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none;background:radial-gradient(closest-side,#0b1424d0 0,#0b142498 55%,#0b142400 100%);text-shadow:0 1px 3px #000c}#news.on{opacity:1;transform:translate(-50%,0)}@media(max-aspect-ratio:1/1),(max-height:480px){#news{font-size:18px;padding:8px 34px}}
 .away #marks,.away #say.on,.away #why{opacity:0}#marks{transition:opacity .3s}
+@media(max-aspect-ratio:1/1){#say{left:50%;right:auto;width:86vw;box-sizing:border-box;transform:translateX(-50%);bottom:196px;padding:8px 14px}}

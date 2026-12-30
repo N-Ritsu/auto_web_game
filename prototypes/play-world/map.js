@@ -15,6 +15,8 @@ export function land() {
   // 中央奥の盆地と、氷の壁でふさがれた通り道
   box(30, 5, 45, 12, 2.7, 3); box(36, 12, 39, 20, (x, y) => 2.7 - Math.max(0, y - 12) * .11); box(31, 6, 36, 9, 1.9, 1);
   for (let y = 14; y <= 17; y++) for (let x = 36; x <= 39; x++) P[y * GW + x] = 4.6 - Math.abs(15.5 - y) * .5;
+  // 西の灯籠がともると泉がとけ、上の段のみぞを東へ流れて、氷の壁の奥の盆地にたまる
+  box(22, 10, 30, 12, (x) => 4.3 - (x - 22) * .13); box(41, 7, 43, 9, 3.6);
   // 里の段の東のくぼ地。盆地の氷がとけると湖になる
   box(34, 21, 45, 28, .75, 2); box(46, 23, 52, 30, 4.0, 2);        // 東の岬（海峡を見下ろす）
   // 海峡：途中に岩が2つ。向こうに大灯台の島
@@ -28,13 +30,13 @@ export function land() {
     { id: 'north', x: 42.5, y: 8.5, need: 10, R: 10 },
     { id: 'tower', x: 68.4, y: 17.4, need: 18, tower: true, R: 90 },
   ];
-  const springs = [{ x: 14, y: 3.5, q: 3, always: true }, { x: 15.5, y: 3.5, q: 3, always: true }, { x: 33, y: 7, q: 3 }];
+  const springs = [{ x: 14, y: 3.5, q: 3, always: true }, { x: 15.5, y: 3.5, q: 3, always: true }, { x: 33, y: 7, q: 3 }, { x: 23, y: 11, q: 4 }];
   // 湿り気：水と海のそばは湿り、高い所は乾いている。里の崖の下にしみ出しがある
   const wet = (x, y, r) => { for (let v = 0; v < GH; v++) for (let u = 0; u < GW; u++) { const i = v * GW + u; if (G[i] > SEA) M[i] = Math.max(M[i], Math.min(1, 1.5 - Math.hypot(u + .5 - x, v + .5 - y) / r)); } };
   for (let i = 0; i < N; i++) if (G[i] > SEA) M[i] = G[i] < .5 ? .45 : G[i] < 3 ? .3 : .12;
-  wet(27.5, 32.5, 3); for (let y = 8; y < 40; y += 3) wet(15, y, 3); wet(34, 8, 4); wet(20, 22, 3); wet(49, 32, 3);
+  wet(27.5, 32.5, 3); for (let y = 8; y < 40; y += 3) wet(15, y, 3); wet(34, 8, 4); wet(20, 22, 3); wet(49, 32, 3); wet(65.5, 26, 3); wet(67, 21, 2.5);
   // 暗い土地は、はじめから薄く雪をかぶり、くぼ地の水は凍っている
   for (let i = 0; i < N; i++) if (G[i] > .3 && !P[i]) S[i] = .1;
   for (let y = 6; y <= 9; y++) for (let x = 31; x <= 36; x++) { const i = y * GW + x; if (G[i] < 2.4) { I[i] = .7; S[i] = 0; } }
-  return { G, P, S, I, M, lamps, springs, start: [30.5, 36.5], things: [{ kind: 'crate', x: 22.5, y: 28.5, size: .95 }, { kind: 'crate', x: 33.5, y: 36.5, size: .95 }, { kind: 'stone', x: 31.5, y: 20.5, size: 1.5, heavy: true }, { kind: 'crate', x: 50.5, y: 26.5, size: .95 }] };
+  return { G, P, S, I, M, lamps, springs, start: [30.5, 36.5], things: [{ kind: 'crate', x: 22.5, y: 28.5, size: .95 }, { kind: 'crate', x: 33.5, y: 36.5, size: .95 }, { kind: 'stone', x: 31.5, y: 20.5, size: 1.5, heavy: true }, { kind: 'crate', x: 50.5, y: 26.5, size: .95 }, { kind: 'crate', x: 65, y: 27.5, size: .95 }] };
 }

@@ -4,14 +4,15 @@ export const GW = 72, GH = 44, N = GW * GH, SEA = -1;
 export const at = (x, y) => Math.max(0, Math.min(GH - 1, y | 0)) * GW + Math.max(0, Math.min(GW - 1, x | 0));
 export const R = {
   r: 2.3, reach: 9, step: .94, grav: 9, max: 20,
-  ground: .75,                       // 明るい地面1升が持つ熱
+  ground: .5,                        // 明るい地面1升が持つ熱
   regrow: .035,                      // 明るい地面に熱が戻る速さ（毎秒）
   cSnow: .18, cIce: .5, cSteam: 1.5, cOld: .22, cSea: 1.1,
   snowMelt: .05, iceMelt: .07,       // 明るい土地で溶ける速さ
   snowCap: [0, 1.2, 2.4, 3.6],       // 冷やす強さごとの、積もる雪の高さ
   lift: [0, 2.3, 3.8, 5.2],          // 温める強さごとの、湯気が持ち上げる高さ
   flow: [0, .9, 9, 99],              // 冷やす強さごとの、凍らせられる流れの強さ
-  seaIce: [0, .05, .13, .32],        // 冷やす強さごとの、海の氷の厚み（.06 より厚いと乗れる）
+  seaIce: [0, .03, .05, .32],        // 冷やす強さごとの、海の氷の厚み（.06 より厚いと乗れる）
+  drain: .2,                         // 暗い土地で体から逃げる熱（毎秒）
 };
 export const FLOE = -.28;
 const sea = (w, i) => w.G[i] <= SEA, held = (w, i) => sea(w, i) && w.I[i] > .06;
@@ -21,9 +22,9 @@ const f32 = () => new Float32Array(N);
 export function make(map) {
   const w = {
     map, t: 0, G: map.G.slice(), P: map.P.slice(), S: map.S.slice(), I: map.I.slice(), W: f32(), V: f32(), M: map.M.slice(), T: f32(), A: f32(),
-    fx: f32(), fy: f32(), springs: map.springs, pow: { cold: 1, warm: 1 }, heat: 0, max: R.max, falls: 0, hurt: 0, choice: null, won: false, events: [], used: { snow: 0, steam: 0, burn: 0 },
+    fx: f32(), fy: f32(), springs: map.springs, pow: { cold: 1, warm: 1 }, heat: 0, max: R.max, falls: 0, hurt: 0, chill: 0, choice: null, won: false, events: [], used: { snow: 0, steam: 0, burn: 0 },
     ring: { x: map.start[0], y: map.start[1] - 3, on: 0, r: R.r },
-    me: { x: map.start[0], y: map.start[1], vx: 0, vy: 0, h: 0, safe: [...map.start] },
+    me: { x: map.start[0], y: map.start[1], vx: 0, vy: 0, h: 0, safe: [...map.start], warm: [...map.start] },
     things: map.things.map((t) => ({ vx: 0, vy: 0, h: 0, fire: 0, burn: 0, gone: 0, home: [t.x, t.y], ...t })),
     lamps: map.lamps.map((l) => ({ grow: 0, given: false, fire: 0, ...l, got: !!l.fire })),
   };
@@ -82,7 +83,7 @@ function season(w, dt) {
   for (let y = Math.max(1, g.y - g.r - 1 | 0); y < Math.min(GH - 1, g.y + g.r + 1); y++) for (let x = Math.max(1, g.x - g.r - 1 | 0); x < Math.min(GW - 1, g.x + g.r + 1); x++) {
     const i = y * GW + x, d = Math.hypot(x + .5 - g.x, y + .5 - g.y) / g.r; if (d >= 1) continue;
     if (mode === 1) {
-      if (G[i] <= SEA) { const cap = R.seaIce[c], f = Math.min(cap - I[i], .9 * dt); if (c < 2) { if (I[i] > cap - .006) { I[i] = 0; say(w, 'crack', i); w.weak = 'sea'; } else if (f > 0) I[i] += f * .25; } else if (f > 0) { list.push([i, 1, f]); use += f * R.cSea; } continue; }
+      if (G[i] <= SEA) { const cap = R.seaIce[c], f = Math.min(cap - I[i], .9 * dt); if (c < 3) { if (I[i] > cap - .006) { I[i] = 0; say(w, 'crack', i); w.weak = 'sea'; } else if (f > 0) I[i] += f * .25; } else if (f > 0) { list.push([i, 1, f]); use += f * R.cSea; } continue; }
       // 地面の熱
       const q = Math.min(T[i], 1.6 * dt); if (q > 0) { list.push([i, 2, q]); use += q * R.ground; }
       // 水は凍る。流れが強すぎると、薄い氷が張っては割れる
@@ -93,7 +94,7 @@ function season(w, dt) {
         const cap = R.snowCap[c] * (j === i ? Math.max(0, 1.05 - d) : 1), sn = S[j] + I[j] < cap ? Math.min(M[j] * 1.4 * c, 2.2 * dt * (j === i ? Math.max(0, 1 - d) : .5)) : 0; if (sn > 0) { list.push([j, 4, sn]); use += sn * R.cSnow; }
       }
     } else {
-      if (G[i] <= SEA) { const f = Math.min(I[i], 3 * dt); if (f > 0) { list.push([i, 1, f]); use += f * .6; } else if (h > 2 || w.map.shoal?.[i]) { const e = .5 * dt; list.push([i, 6, e]); use += e * R.cSteam; } continue; }
+      if (G[i] <= SEA) { const f = Math.min(I[i], 3 * dt); if (f > 0) { list.push([i, 1, f]); use += f * .6; } else if (h > 2) { const e = .25 * dt; list.push([i, 6, e]); use += e * R.cSteam; } continue; }
       const s = Math.min(S[i], 5 * dt), k = s > 0 ? 0 : Math.min(I[i], 5 * dt); if (s) { list.push([i, 2, s]); use += s * R.cSnow; continue; } if (k) { list.push([i, 3, k]); use += k * R.cIce; continue; }
       if (P[i] > 0) { if (h < 2) { w.weak = 'old'; if (Math.random() < dt * 2) say(w, 'sweat', i); use += .25 * dt; } else { const p = Math.min(P[i], 3.2 * (h - 1) * dt); list.push([i, 5, p]); use += p * R.cOld; } continue; }
       if (W[i] > .02) { const e = Math.min(W[i], 1.4 * dt); list.push([i, 6, e]); use += e * R.cSteam; continue; }
@@ -137,7 +138,7 @@ export function step(w, dt, dir) {
   const l = w.aim; w.why = l && l.need && !l.got ? whyNot(w, l) : ''; let hold = false;
   if (l && g.on) hold = l.need ? (g.on === 2 ? l.fire < l.need : l.fire > .02) : l.heavy ? (g.on === 2 ? l.fire < 12 : l.fire > .02) : true;
   w.weak = ''; if (hold) store(w, l, g.on, dt); else season(w, dt);
-  warmth(w, dt); moisture(w, dt); nature(w, dt); water(w, dt / 2); water(w, dt / 2); walk(w, dt, dir); for (const t of w.things) thing(w, t, dt);
+  warmth(w, dt); moisture(w, dt); nature(w, dt); water(w, dt / 2); water(w, dt / 2); walk(w, dt, dir); body(w, dt); for (const t of w.things) thing(w, t, dt);
 }
 function store(w, l, on, dt) {
   if (l.need) {
@@ -154,6 +155,12 @@ function walk(w, dt, dir) {
   const h = stand(w, m.x, m.y); m.h += Math.max(-9 * dt, Math.min(6 * dt, h - m.h)); const j = at(m.x, m.y);
   if (sea(w, j) && !held(w, j) && m.h < -.5) { w.falls++; [m.x, m.y] = m.safe; m.vx = m.vy = 0; m.h = stand(w, m.x, m.y); w.hurt = .7; w.heat *= .5; say(w, 'splash', j); }
   else if (w.W[j] < .1 && [[.6, 0], [-.6, 0], [0, .6], [0, -.6]].every((o) => w.G[at(m.x + o[0], m.y + o[1])] > SEA && Math.abs(w.G[at(m.x + o[0], m.y + o[1])] - w.G[j]) < .5)) m.safe = [m.x, m.y];
+}
+// 暗い土地では体の熱が逃げる。なくなったまま凍えきると、最後にいた明るい土地へ戻る（土地の変化は残る）
+function body(w, dt) {
+  const m = w.me, i = at(m.x, m.y); if (w.A[i] > .4) { w.chill = Math.max(0, w.chill - dt); if (w.W[i] < .3 && !sea(w, i)) m.warm = [m.x, m.y]; return; }
+  w.heat = Math.max(0, w.heat - R.drain * dt); if (w.heat > .3) { w.chill = Math.max(0, w.chill - 2 * dt); return; }
+  w.chill += dt; if (w.chill > 12) { w.falls++; [m.x, m.y] = m.warm; m.vx = m.vy = 0; m.h = stand(w, m.x, m.y); w.chill = 0; w.hurt = 1; say(w, 'faint', at(m.x, m.y)); }
 }
 function thing(w, t, dt) {
   if (t.gone > 0) { t.gone -= dt; if (t.gone <= 0) { [t.x, t.y] = t.home; t.gone = 0; t.fire = t.burn = t.vx = t.vy = 0; t.h = base(w, t); } return; }

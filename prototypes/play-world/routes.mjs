@@ -16,7 +16,7 @@ export const cape = (w, say) => { for (let k = 0; k < 5 && !lamp(w, 'cape').got;
 const island = (w, say) => { const isle = lamp(w, 'isle'); for (let k = 0; k < 8 && !w.won; k++) { const c = w.things.find((t) => t.home[0] > 60);
     if (!isle.got) { if (w.heat < 5.5 && !c.gone) { wait(w, c.x, c.y, 2, .7); wait(w, c.x, c.y, 1, 2.5); } go(w, 65.6, 28.6, 3); wait(w, isle.x, isle.y, 2, 2); say('島の灯籠'); wait(w, 66, 29, 0, 3); }
     if (w.me.h < 1.4) { fill(w, 19, [[65, 29], [66, 27.6], [68, 28.6]]); pour(w, 69, 29, 13); go(w, 67, 28, 4); wait(w, 67, 25.8, 1, 1.5); go(w, 67, 23.5, 4); }
-    if (w.me.h < 4 && w.me.h > 1.4) { if (w.pow.cold > 2) { go(w, 67, 23.6, 3); pour(w, 65, 24, 14); wait(w, 67, 21.3, 1, 2.5); go(w, 67, 19, 4); } else { go(w, 67, 22, 3); hop(w, 67, 21.4, [0, -1], (w) => w.me.y < 20, 4); } }
+    if (w.me.h < 4 && w.me.h > 1.4) { if (w.pow.cold > 2) { go(w, 67, 23.6, 3); pour(w, 65, 24, 14); wait(w, 67.5, 21.3, 1, 2.5); go(w, 67.5, 22, 2); go(w, 67.5, 19, 4); } else { go(w, 67, 22, 3); hop(w, 67, 21.4, [0, -1], (w) => w.me.y < 20, 4); } }
     if (w.me.h > 4) { go(w, 67.6, 18.8, 3); wait(w, 68.4, 17.4, 2, 3); say('塔' + lamp(w, 'tower').fire.toFixed(0)); if (!w.won) { go(w, 67, 23.5, 4); go(w, 67, 27.5, 4); } } else say('届かず'); } return w.won; };
 export const coldWay = (w, say) => { view(w, say); S.choose(w, 'cold'); west(w, say); back(w); north(w, say); down(w); cape(w, say); S.choose(w, 'cold');
   go(w, 48, 28, 3); pour(w, 48, 26, 2); go(w, 51.5, 26, 3); for (let i = 0; i < 60 * 24 && w.me.x < 65; i++) { if (w.heat > 18.5) wait(w, w.me.x - 6, w.me.y, 2, .5); w.ring.x = w.me.x + 2.2; w.ring.y = w.me.y; w.ring.on = 1; S.step(w, dt, [1, w.me.y < 27.5 ? .3 : 0]); } say('島'); return island(w, say); };

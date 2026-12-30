@@ -2,6 +2,7 @@
 // 使い方：<canvas id="c"> を置き、ui.css と world.css を読み、start({ S, land, guide, WHY, POWER, goal }) を呼ぶ
 import { createTerra } from './terra.js';
 // 計器・案内・札の部品。ページの側には <canvas id="c"> だけあればよい（古い並びが残っていても、ここで置き換える）
+const file = (p) => new URL(p, import.meta.url).href;
 const HUD = `<div id="top"><div id="ember"><div id="lvl"></div><b id="heatn"></b></div><div id="pows"><div id="pcold"></div><div id="pwarm"></div></div><div id="goal"></div></div><div id="marks"></div><div id="why" hidden></div><div id="say"></div><div id="stick" hidden><i></i></div><button id="mode" hidden><span></span></button><div id="ask" hidden><div><p>最初からやり直す？<br>いまの土地は、元に戻る</p><button id="yes">やり直す</button><button id="no">続ける</button></div></div><div id="pick" hidden><button id="cold"><img alt=""><div></div></button><button id="warm"><img alt=""><div></div></button></div>`;
 export async function start({ S, land, guide, WHY, POWER, goal }) {
   for (const i of ['top', 'why', 'say', 'stick', 'mode', 'pick', 'ask', 'marks']) document.getElementById(i)?.remove(); document.getElementById('c').insertAdjacentHTML('afterend', HUD);
@@ -91,7 +92,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
     hud();
   }
   // 次に火をともす灯籠が画面の外にある時、画面のふちに小さな灯籠の印を出して、向きを教える
-  const marks = {}; function mark() { const given = (id) => w.lamps.find((l) => l.id === id)?.given, W = innerWidth, H = innerHeight; for (const l of w.lamps) { if (l.camp) continue; const el = marks[l.id] ??= (() => { const d = document.createElement('div'); d.innerHTML = `<i></i><img alt="" src="${new URL(`./img/${l.tower ? 'light' : 'lantern'}_spring.webp`, import.meta.url).href}">`; if (l.tower) d.className = 'tower'; $('marks').append(d); return d; })();
+  const marks = {}; function mark() { const given = (id) => w.lamps.find((l) => l.id === id)?.given, W = innerWidth, H = innerHeight; for (const l of w.lamps) { if (l.camp) continue; const el = marks[l.id] ??= (() => { const d = document.createElement('div'); d.innerHTML = '<i></i><img alt="">'; d.lastChild.src = file(`./img/${l.tower ? 'light' : 'lantern'}_spring.webp`); if (l.tower) d.className = 'tower'; $('marks').append(d); return d; })();
       let on = !w.won && !w.choice && !l.got && !l.given && (l.id === 'home' || (l.tower ? w.pow.cold > 2 || w.pow.warm > 2 : given('home'))); if (on) { const [x, y] = T.toScreen(l.x * K, l.y * K, w.G[S.at(l.x, l.y)] * Z + (l.tower ? 2.5 : .8)), behind = y > H * 3, m = Math.min(58, W * .11), top = m + 10, bot = H - m - 60; on = x < 10 || x > W - 10 || y < 14 || y > H - 20 || behind; if (on) { const cx = W / 2, cy = H / 2, dx = x - cx, dy = y - cy, q = Math.min((cx - m) / Math.abs(dx || 1), (dy < 0 ? cy - top : bot - cy) / Math.abs(dy || 1)); let X = cx + dx * q, Y = cy + dy * q; if (X < 260 && Y < 130) Y = Math.max(Y, 150); if (X > W - 420 && Y < 60) Y = 74; el.style.transform = `translate(${X}px,${Y}px)`; el.firstChild.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`; } } el.classList.toggle('on', on); } }
   const txt = (el, s) => { if (el.textContent !== s) el.textContent = s; };
   let sayNow = '';
@@ -101,7 +102,7 @@ export async function start({ S, land, guide, WHY, POWER, goal }) {
     document.body.style.setProperty('--chill', smooth(2, 12, w.chill).toFixed(2));
     let s = guide(w, tipS, look); if (touch) s = s.replace('WASD か矢印キーで歩く', '画面の左下に指を置き、動かすと歩く').replace(/左ボタンを押し続ける/g, '「吸う」のまま押し続ける').replace(/右ボタンを押し続ける/g, '「吐く」に替えて押し続ける').replace('右ボタンで少し吐く', '「吐く」に替えて少し吐く').replace('左ボタンで冷やす', '「吸う」のまま押して冷やす'); if (s !== sayNow) { sayNow = s; $('say').textContent = s; $('say').classList.toggle('on', !!s); }
     const l = w.aim, y = l && l.need && !l.got ? WHY[w.why] || `あと ${Math.ceil(l.need - l.fire)}` : w.ring.on ? WHY[w.weak] || '' : ''; $('why').hidden = !y; if (y) { txt($('why'), y); $('why').style.left = clamp(ptr[0], 90, innerWidth - 90) + 'px'; $('why').style.top = ptr[1] + 'px'; }
-    const p = $('pick'); if (p.hidden === !!w.choice) { p.hidden = !w.choice; if (w.choice) for (const k of ['cold', 'warm']) { $(k).querySelector('div').innerHTML = POWER[k][w.pow[k]] || ''; $(k).querySelector('img').src = new URL(`../ui/pow_${k}${w.pow[k] + 1}.webp`, import.meta.url).href; $(k).hidden = w.pow[k] >= 3; } }
+    const p = $('pick'); if (p.hidden === !!w.choice) { p.hidden = !w.choice; if (w.choice) for (const k of ['cold', 'warm']) { $(k).querySelector('div').innerHTML = POWER[k][w.pow[k]] || ''; $(k).querySelector('img').src = file(`../ui/pow_${k}${w.pow[k] + 1}.webp`); $(k).hidden = w.pow[k] >= 3; } }
   }
   let last = 0, acc = 0; const loop = (n) => { requestAnimationFrame(loop); const real = (n - last) / 1000, d = Math.min(.05, real); last = n; if (manual) return; if (warmup > 0) warmup--; else slow = slow * .95 + Math.min(.2, real) * .05; if (slow > .024 && T.quality > .4) { T.quality -= .12; slow = .014; } t += d; acc += d; [w.ring.x, w.ring.y] = pick(...ptr); w.ring.on = btn; const show = opening(d) || !$('ask').hidden; if (show) acc = 0; while (acc > 1 / 60) { S.step(w, 1 / 60, dir()); acc -= 1 / 60; } if (!show) follow(Math.min(1, d * 3.5)); draw(); };
   const load0 = load; load0(); mapSrc();

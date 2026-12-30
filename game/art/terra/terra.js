@@ -2,7 +2,7 @@
 //   createTerra(canvas, { w, h, nx, ny, sea }) → { set(fields), render(t, {props, fires, dots, lights, ring}), toGround(px, py), toPlane, top, smooth, cam, quality }
 //   w,h：広さ（1 = 1マス分の長さ）、nx,ny：升目の数。画面より広い地図は、cam.x / cam.y を動かすだけで、見えている所だけを描く
 //   fields（どれも Float32Array(nx*ny)、高さの単位は広さと同じ）：H 地面 / S 雪 / W 水 / I 氷 / VX VY 流れ / G 草（1 湿った緑〜0 乾いた草〜-1 熱を奪われた青）
-//     なくてもよい：L あたたかい土地 1〜凍えた土地 0 / D 砂 / C 焼け跡
+//     なくてもよい：L あたたかい土地 1〜凍えた土地 0（cam.ash の時は、焼け跡 0） / D 積もった砂 / C 削れた谷 / MK 光る印（色は cam.markC）
 //   props：[{ k:'pine', x, y, z?, s, f, snow?, warm?, sway? }]、fires：[{ x, y, z?, s, steam?, violet? }]、dots：[{ x, y, z, r, c }]、lights：[{ x, y, z, w }]、ring：{ x, y, r, a, hot }
 // 描く順：①下ごしらえ（見えている範囲の値・傾き・影・明かりを、上から見た小さな絵にまとめる）②地面と水を、別の画布へ（重い端末ではここだけ粗くする）③画面へ写し、ふちをなめらかに ④物・炎・光の点を1回でまとめて描く
 const HEAD = `#version 300 es
@@ -42,13 +42,13 @@ void main(){vec2 q=gl_FragCoord.xy/pre,g=win.xy+q*win.zw,e=1./pre*1.3,E=e*win.zw
 const VS_G = V + `in vec2 p;in vec2 io;uniform vec2 cs;uniform float water,far;uniform sampler2D A,P0;out vec3 P;
 void main(){vec2 g=io+p*cs;vec2 bd=min(g,size-g);vec4 a=far>.5||(sea<.5&&min(bd.x,bd.y)<.001)?textureLod(A,clamp(g/size,.004,.996),0.):textureLod(P0,(g-win.xy)/win.zw,0.);float ot=0.;if(far>.5){ot=outer(g);a.r=mix(a.r,1.6+(size.y-clamp(g.y,0.,size.y))*.05,away(g));if(sea<.5&&(min(g.x,g.y)<-.001||g.x>size.x+.001||g.y>size.y+.001))a.gba=vec3(0);}
  float z=a.r+a.g+ot;if(water>.5){float zl=a.r+a.g+a.b+a.a;z=sea>.5?(a.b+a.a>.012?max(zl,SEAZ):SEAZ):zl-.012-(1.-smoothstep(.0,.05,a.b+a.a))*.06;}P=vec3(g.x,z,g.y);gl_Position=VP*vec4(P,1.);}`;
-const FS_G = V + LIGHT + `in vec3 P;uniform float far,edgeL;uniform sampler2D grass,rock,earth,A,B,P0,P1,P2,P3,P4,P5;out vec4 o;
+const FS_G = V + LIGHT + `in vec3 P;uniform float far,edgeL,ash;uniform vec3 markC;uniform sampler2D grass,rock,earth,A,B,P0,P1,P2,P3,P4,P5;out vec4 o;
 void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  vec2 g=P.xz,q=(g-win.xy)/win.zw;vec2 px=max(abs(dFdx(g)),abs(dFdy(g)));float LD=log2(max(px.x,px.y)*512./3.+.0001)-.6;
  vec4 a,b,n0,ns,gl4=vec4(0),ex=vec4(1.,0.,0.,0.);
  if(far>.5){vec2 q1=clamp(g/size,.004,.996);a=texture(A,q1);b=texture(B,q1);float aw=away(g);if(sea<.5)a.gba=vec3(0);b.w*=1.-aw;b.z=mix(b.z,.75,aw);float e=.2;vec3 N=normalize(vec3(outer(g-vec2(e,0))-outer(g+vec2(e,0)),2.*e,outer(g-vec2(0,e))-outer(g+vec2(0,e))));n0=vec4(N.xz,1.,0.);ns=n0;}
  else{a=texture(P0,q);b=texture(P3,q);n0=texture(P1,q);ns=texture(P2,q);gl4=texture(P4,q);ex=texture(P5,q);}
- float Lt=ex.r;vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);
+ float Lt=mix(ex.r,1.,ash),chr=ash*(1.-ex.r);if(ash>.5&&far>.5)ex=vec4(1.,0.,0.,0.);vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);
  vec3 N0=vec3(n0.x,sqrt(max(.01,1.-dot(n0.xy,n0.xy))),n0.y),Ns=vec3(ns.x,sqrt(max(.01,1.-dot(ns.xy,ns.xy))),ns.y);float sh=n0.z,cav=n0.w;
  vec4 n1=texture(tile,g*.19),n2=texture(tile,g*.83+.3);
  float big=texture(tile,g*.045).b,sl=1.-N0.y,rk=smoothstep(.20,.36,sl+(n1.b-.5)*.16+(n2.b-.5)*.10);
@@ -60,10 +60,11 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
    if(eam<1.){gr=textureLod(grass,g/3.,LD).rgb;gr*=gr;vec3 g2=textureLod(grass,g/6.1+.37,LD-1.).rgb;gr=mix(gr,g2*g2,.5);gr=mix(gr,vec3(.075,.115,.022),.45)*1.75;gr*=mix(vec3(1.22,1.06,.80),vec3(.72,.92,.86),smoothstep(.36,.66,big));gr=mix(gr,mix(gr,vec3(dot(gr,vec3(.4,.6,.1))),.35)*vec3(2.15,1.42,.62),smoothstep(.12,.85,dry+(n2.b-.5)*.35));c=gr;}
    if(eam>0.){vec3 ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;if(sea>.5){float sd=smoothstep(.40,.56,texture(tile,g*.075+.15).b+.10*n2.b);vec4 rp=texture(tile,vec2(g.x*.30,g.y*1.3));ea=mix(ea,vec3(.33,.245,.155)*(.80+.42*rp.b),sd*.92);}float ws=clamp(b.z,0.,1.);ea*=sea>.5?mix(vec3(1.12,1.10,1.06),vec3(.44,.42,.44),smoothstep(.42,.86,ws+(n2.b-.5)*.30)):vec3(mix(1.22,.78,ws));c=mix(c,ea,eam);}
    }
+  if(ex.b+ex.g>.004&&far<.5){float cu=smoothstep(.12,.62,ex.b+(n2.b-.5)*.35),sd=smoothstep(.12,.6,ex.g+(n2.b-.5)*.35)*(1.-cu);vec4 st=texture(tile,vec2((g.x+g.y)*.05,P.y*1.35));vec3 e1=textureLod(earth,vec2(g.x+g.y*.4,g.y*.8+P.y*1.3)/2.6,LD).rgb;e1*=e1;float ln=smoothstep(.40,.62,st.b);vec3 rd=e1*mix(vec3(1.15,.52,.30),vec3(1.95,1.12,.68),ln)*(.80+.5*n2.b);c=mix(c,rd,cu);vec4 rp=texture(tile,vec2(g.x*.5+g.y*.2,g.y*1.9));c=mix(c,vec3(.50,.385,.235)*(.72+.56*rp.b),sd);rk*=1.-cu*.85;} // 削れた谷：赤茶の土と地層の筋。積もった土：明るい砂
   if(rk>0.){vec3 w3=pow(abs(N0),vec3(3.));w3/=w3.x+w3.y+w3.z;vec3 r1=vec3(0),r2=r1,r3=r1;if(w3.y>.03)r1=textureLod(rock,g/3.2,LD).rgb;if(w3.x>.03)r2=textureLod(rock,vec2(g.y,P.y*1.25)/3.2,LD).rgb;if(w3.z>.03)r3=textureLod(rock,vec2(g.x,P.y*1.25)/3.2,LD).rgb;vec3 ro=r1*r1*w3.y+r2*r2*w3.x+r3*r3*w3.z;float band=texture(tile,vec2((g.x+g.y)*.022,P.y*.55)).b;ro*=.55+.80*smoothstep(.3,.7,band);ro*=vec3(1.04,.97,.88)*mix(vec3(1.),vec3(.80,.95,.62),smoothstep(.5,.75,n1.b)*.6);c=mix(c,ro,rk);}
   c*=mix(1.,.55,max(wet,bank*.6));c*=mix(vec3(1.),vec3(.62,.66,.74),smoothstep(.05,.35,cav)*1.6*(1.-rk));
   c*=mix(vec3(1.),vec3(.16,.12,.10),smoothstep(.25,.75,gl4.a+(n2.b-.5)*.7)*.9);
-  c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.62,.86,1.25),cold*.85);
+  c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.62,.86,1.25),cold*.85);if(chr>.01)c=mix(c,vec3(.030,.026,.024)*(.6+n2.b),smoothstep(.1,.6,chr+(n2.b-.5)*.5)*.92);
   if(Lt<.99){float fz=smoothstep(.42,.62,n1.b*.6+n2.b*.4+.10*N0.y);vec3 dk=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.35)*vec3(.80,.90,1.12);dk=mix(dk,vec3(.20,.26,.36),fz*.55*(1.-.75*rk));c=mix(dk,c,smoothstep(.15,.7,Lt+(n2.b-.5)*.4));} // 凍えた土地：草は色を失い、霜がおりる
  }
  if(sea>.5&&eam>.3){float pd=smoothstep(.80,1.0,b.z+(n1.b-.5)*.5)*(1.-rk)*(1.-sn);c=mix(c,skyC*.55+sC*.10*sh,pd*.35);} // 湿った砂は黒く、水気で空を映す
@@ -75,7 +76,8 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  c*=lit;if(sn>0.)c+=sn*sC*.55*pow(max(0.,dot(N,normalize(sun+normalize(eye-P)))),24.)*sh*smoothstep(.62,.9,texture(tile,g*3.1).a);
  if(rk<1.)c+=(1.-rk)*(1.-sn)*gr*sC*.35*pow(max(0.,dot(normalize(P-eye),sun)),2.)*sh; // 逆光で草が透ける
  if(edgeL>0.){float e=(Lt-.45)/.16;c+=vec3(1.,.50,.16)*exp(-e*e)*edgeL*(.25+.75*n2.b)*(.6+.4*sh);} // 明るい土地のふち
- rings(c,g,2.6);o=vec4(fin(c,P),1.);}`;
+ vec3 mk=vec3(0);if(ex.a>.01&&far<.5){float a1=texture(tile,g*.55+vec2(-T*.10,T*.05)).a*.6+texture(tile,g*.95+vec2(-T*.16,-T*.04)).b*.5,core=smoothstep(.55,.85,ex.a),ed=smoothstep(.10,.30,ex.a);float k=ed*(.10+.28*smoothstep(.45,.8,a1))+core*(.22+.45*smoothstep(.40,.75,a1));mk=markC*k;c*=1.-.35*ed;}
+ rings(c,g,2.6);o=vec4(fin(c,P)+mk,1.);}`;
 const FS_W = V + LIGHT + `in vec3 P;out vec4 o;uniform float far;uniform sampler2D crackT,A,B,P0,P1,P2,P3,P4,P5;
 void main(){vec2 g=P.xz,q=(g-win.xy)/win.zw;float Lt=far>.5?0.:texture(P5,q).r;vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);vec4 a,b,ns,n0=vec4(0.,0.,1.,0.);if(far>.5){if(sea<.5){o=vec4(0);return;}a=vec4(-1.,0.,0.,0.);b=vec4(.12,.08,0.,0.);ns=vec4(0);}else{a=texture(P0,q);b=texture(P3,q);ns=texture(P2,q);n0=texture(P1,q);}
  float w=a.b,ic=smoothstep(.02,.08,a.a),D=w+a.a,os=0.;if(sea>.5&&(D<.012||a.r+a.g+D<SEAZ)){os=1.;w=SEAZ-a.r-a.g;D=w;ic*=step(a.r,-.6);}if(D<.010){o=vec4(0);return;}
@@ -154,7 +156,7 @@ export const LIGHTS = {
 };
 
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
-const SPR = { pine: [1.9, 3.3, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 2.7, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
+const SPR = { pine: [1.9, 3.3, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.8, .17], hut2: [2.2, 2.8, .17], hut3: [2.2, 2.8, .17], well: [1.4, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 2.7, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
 
 const SWAY = { pine: .010, round: .012, cherry: .012, lush: .10, bloom: .10, straw: .12, shrub: .03 }; // 風のゆれ
 // 焼いた絵を1枚の大きな絵にまとめる。まわりの透明な所は切り落とす（塗る面積が減る）
@@ -211,8 +213,8 @@ export async function createTerra(canvas, o) {
   // 景色の中の点 → 画面の点（案内の印や字を、物のそばに出すため）
   const toScreen = (x, y, z) => { view(); const c = [0, 1, 3].map((r) => VP[r] * x + VP[4 + r] * z + VP[8 + r] * y + VP[12 + r]); return [(c[0] / c[2] * .5 + .5) * canvas.clientWidth, (.5 - c[1] / c[2] * .5) * canvas.clientHeight]; };
   const top = (x, y) => F ? at(F.H, x, y) + at(F.S, x, y) : 0;
-  function set(f) { F = f; const { H, S, W, I, VX, VY, G, L, D, C } = f;
-    for (let i = 0, k = 0; i < nx * ny; i++, k += 4) { const w = W[i], h = H[i]; let q = wetness[i] - .004; if (w > .02) q = 1; if (o.sea) { const e = 1.3 - (h - (o.shore ?? 0)) * 4; if (e > q) q = e > 1 ? 1 : e; } wetness[i] = q > 0 ? q : 0; pa[k] = h; pa[k + 1] = S[i]; pa[k + 2] = w; pa[k + 3] = I[i]; pb[k] = VX ? VX[i] : 0; pb[k + 1] = VY ? VY[i] : 0; pb[k + 2] = G ? G[i] : 1; pb[k + 3] = wetness[i]; pc[k] = L ? L[i] * 255 : 255; pc[k + 1] = D ? D[i] * 255 : 0; pc[k + 2] = C ? C[i] * 255 : 0; }
+  function set(f) { F = f; const { H, S, W, I, VX, VY, G, L, D, C, MK } = f;
+    for (let i = 0, k = 0; i < nx * ny; i++, k += 4) { const w = W[i], h = H[i]; let q = wetness[i] - .004; if (w > .02) q = 1; if (o.sea) { const e = 1.3 - (h - (o.shore ?? 0)) * 4; if (e > q) q = e > 1 ? 1 : e; } wetness[i] = q > 0 ? q : 0; pa[k] = h; pa[k + 1] = S[i]; pa[k + 2] = w; pa[k + 3] = I[i]; pb[k] = VX ? VX[i] : 0; pb[k + 1] = VY ? VY[i] : 0; pb[k + 2] = G ? G[i] : 1; pb[k + 3] = wetness[i]; pc[k] = L ? L[i] * 255 : 255; pc[k + 1] = D ? D[i] * 255 : 0; pc[k + 2] = C ? C[i] * 255 : 0; pc[k + 3] = MK ? MK[i] * 255 : 0; }
     for (const c of chunk) { const e = 2, x0 = Math.max(0, Math.floor(c.i * CS / o.w * nx) - e), x1 = Math.min(nx - 1, Math.ceil((c.i + 1) * CS / o.w * nx) + e), y0 = Math.max(0, Math.floor(c.j * CT / o.h * ny) - e), y1 = Math.min(ny - 1, Math.ceil((c.j + 1) * CT / o.h * ny) + e); let lo = 1e9, hi = -1e9, wet = false, ice = false; for (let y = y0; y <= y1; y++) for (let x = x0, i = y * nx + x0; x <= x1; x++, i++) { const h = H[i], t = h + S[i] + W[i] + I[i]; if (h < lo) lo = h; if (t > hi) hi = t; if (W[i] > .008 || I[i] > .008) wet = true; if (I[i] > .008) ice = true; } c.lo = lo; c.hi = Math.max(hi, -.1); c.land = !o.sea || hi > -.9; c.wet = wet || (o.sea && lo < -.12); c.flat = !c.land && !ice; }
     up(TA, pa); up(TB, pb); up(TC, pc, gl.UNSIGNED_BYTE); }
   const seen = (x0, x1, z0, z1, y0, y1) => { let l = 1, r = 1, b = 1, t = 1, n = 1; for (const x of [x0, x1]) for (const z of [z0, z1]) for (const y of [y0, y1]) { const X = VP[0] * x + VP[4] * z + VP[8] * y + VP[12], Y = VP[1] * x + VP[5] * z + VP[9] * y + VP[13], w = VP[3] * x + VP[7] * z + VP[11] * y + VP[15]; if (X > -w) l = 0; if (X < w) r = 0; if (Y > -w) b = 0; if (Y < w) t = 0; if (w > 0) n = 0; } return !(l || r || b || t || n); };
@@ -221,7 +223,7 @@ export async function createTerra(canvas, o) {
     if (!small) { // 見えている範囲。升目の刻みにそろえて動かす（ちらつかない）
       const f = Math.tan(cam.fov * Math.PI / 360), a = W / H, c = []; for (const [X, Y] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) { const d = [0, 1, 2].map((i) => fwd[i] + right[i] * X * f * a + upv[i] * Y * f); for (const z of [-.2, 5.5]) { const s = (z - eye[1]) / Math.min(-.12, d[1]); c.push([eye[0] + d[0] * s, eye[2] + d[2] * s]); } } const fit = (m, n, W2, full, px) => Math.round(Math.max(0, Math.min(full - W2, (m + n) / 2 - W2 / 2)) / px) * px; win = [fit(Math.min(...c.map((v) => v[0])), Math.max(...c.map((v) => v[0])), WW, o.w, WW / PW), fit(Math.min(...c.map((v) => v[1])), Math.max(...c.map((v) => v[1])), WH, o.h, WH / PH), WW, WH]; }
     const LW = LIGHTS[cam.warm], L0 = LIGHTS[cam.light], L1 = LIGHTS[cam.to] || L0, L = Object.fromEntries(Object.keys(L0).map((k) => [k, L0[k].map((v, i) => v + (L1[k][i] - v) * (cam.mix || 0))])), sun = norm(L.sun), fl = new Float32Array(48), near = (v) => v.x > win[0] - 3 && v.x < win[0] + WW + 3 && v.y > win[1] - 3 && v.y < win[1] + WH + 3; let nf = 0; for (const v of lights) if (nf < 12 && near(v)) fl.set([v.x, v.z, v.y, -v.w], nf++ * 4); const hot = fires.filter((f) => !f.steam && !f.unlit && near(f)).sort((a, b) => b.s - a.s); hot.forEach((f, i) => { if (nf < 12) fl.set([f.x, (f.z ?? top(f.x, f.y)) + .4 * f.s, f.y, f.s * (1.7 + .35 * Math.sin(t * 11 + i * 2.1))], nf++ * 4); });
-    const cm = { VP, nfire: nf, isle: o.sea && o.isle !== false ? 1 : 0, clear: cam.clear || 0, fogk: Math.max(1, cam.dist * Math.max(1, 1.80 / (W / H)) / 27), res: [TW, TH], size: [o.w, o.h], win, grid: [nx, ny], A: TA, B: TB, C: TC, tile, crackT, grass, rock, earth, eye, sun, sunC: L.sunC, skyC: L.skyC, fogC: L.fogC, sunW: LW ? LW.sunC : L.sunC, skyW: LW ? LW.skyC : L.skyC, edgeL: cam.edge || 0, T: t % 600, fire: fl, ring: ring ? [ring.x, ring.y, ring.r, ring.a ?? 1] : [0, 0, 0, 0], ringC: ring?.hot ? [1, .62, .25] : [.80, .94, 1], sea: o.sea ? 1 : 0, pre: [PW, PH], ...PT, R: right, U: upv, atlas };
+    const cm = { VP, nfire: nf, isle: o.sea && o.isle !== false ? 1 : 0, clear: cam.clear || 0, fogk: Math.max(1, cam.dist * Math.max(1, 1.80 / (W / H)) / 27), res: [TW, TH], size: [o.w, o.h], win, grid: [nx, ny], A: TA, B: TB, C: TC, tile, crackT, grass, rock, earth, eye, sun, sunC: L.sunC, skyC: L.skyC, fogC: L.fogC, sunW: LW ? LW.sunC : L.sunC, skyW: LW ? LW.skyC : L.skyC, edgeL: cam.edge || 0, ash: cam.ash ? 1 : 0, markC: cam.markC || [.5, .85, 1], T: t % 600, fire: fl, ring: ring ? [ring.x, ring.y, ring.r, ring.a ?? 1] : [0, 0, 0, 0], ringC: ring?.hot ? [1, .62, .25] : [.80, .94, 1], sea: o.sea ? 1 : 0, pre: [PW, PH], ...PT, R: right, U: upv, atlas };
     const cam3 = { ...cm, R: right, U: upv, D: fwd, asp: W / H, tanf: Math.tan(cam.fov * Math.PI / 360) };
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(quad); gl.viewport(0, 0, PW, PH); gl.bindFramebuffer(gl.FRAMEBUFFER, fa); use('prea', cm); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.bindFramebuffer(gl.FRAMEBUFFER, fb); use('preb', cm); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     terrain(TW, TH); gl.bindFramebuffer(gl.FRAMEBUFFER, TT.f); gl.viewport(0, 0, TW, TH); gl.depthMask(true); gl.clearColor(.0, .05, .09, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (cam.pitch - cam.fov / 2 < 20) { use('sky', cam3); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } gl.enable(gl.DEPTH_TEST);

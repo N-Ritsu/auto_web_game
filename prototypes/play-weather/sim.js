@@ -8,7 +8,7 @@ export const C = {
   dry: .16, evap: .006, soak: .5, parch: .012,              // 日照りで水が減る速さ、ふだんの蒸発、土が湿る速さ、乾く速さ
   cut: .014, drop: .5, depth: 3.2, root: .93,               // 削る強さ、積もる速さ、削れる深さの限り、根が守る割合
   line: 7.2, rise: .32, grow: .22, deep: .34, year: 3, every: 23, calm: 26,
-  pack: 1.15, fall: 1 / 80, reach: 1.35, last: 6,           // 山の雪のもと：1升ぶんの量、もとに戻る速さ（毎秒）、輪が集める広さ、大火が来る年
+  pack: 1.35, fall: 1 / 60, reach: 1.35, last: 6,           // 山の雪のもと：1升ぶんの量、もとに戻る速さ（毎秒）、輪が集める広さ、大火が来る年
 };
 export const valley = (x) => 17 + 4 * Math.sin(x * .13 + .3) - 1.6 * Math.sin(x * .3);
 // 山の池（いつも水がわき、谷の外へこぼれている）と、谷の水を待つ土地（かれたくぼ地。水が来ると里ができる）
@@ -41,7 +41,7 @@ export function make(seed = 1) {
 // 年ごとの火。[入口, 大きい火か, 数, 間隔, 遅れ]
 export function plan(year, sky) {
   if (sky === 'last') return [[[0, 0, 16, .3, 0], [1, 0, 14, .3, 2], [2, 1, 2, 2, 6]], [[2, 0, 18, .3, 0], [3, 0, 14, .3, 2], [0, 1, 3, 2, 5]], [[0, 0, 20, .25, 0], [1, 0, 16, .25, 2], [2, 0, 18, .25, 4], [3, 1, 2, 2, 8], [0, 1, 3, 2, 10]]];
-  const n = Math.round(4 + Math.min(year, 6) * 2.4), big = Math.floor(year / 2), A = { 1: [[0], [0], [0]], 2: [[1], [0], [0, 1]], 3: [[2], [1, 2], [0, 3]], 4: [[3, 0], [2, 1], [0, 1, 3]] }[Math.min(4, year)];
+  const n = Math.round(4 + Math.min(year, 6) * 1.9), big = Math.floor(year / 2), A = { 1: [[0], [0], [0]], 2: [[1], [0], [0, 1]], 3: [[2], [1, 2], [0, 3]], 4: [[3, 0], [2, 1], [0, 1, 3]] }[Math.min(4, year)];
   return A.map((es, k) => { const m = Math.ceil((n + k * 3) / es.length), o = es.map((e, i) => [e, 0, m, .4, i * 1.5]); if (big && k) o.push([es[0], 1, big, 2.5, 3]); return o; });
 }
 export const coming = (g) => g.wave < C.year ? [...new Set(plan(g.year, g.sky)[g.wave].map((q) => q[0]))] : [];
@@ -124,7 +124,7 @@ function fires(g, dt) {
     const cu = (fx[i] + (x0 ? fx[i - 1] : 0)) / 2, cv = (fy[i] + (i >= W ? fy[i - W] : 0)) / 2, q = Math.hypot(cu, cv);
     if (w[i] > .1) { f.hit = g.t; const z = Math.max(0, w[i] - (f.k ? .5 : C.deep)), hit = dt * (.16 + z * 2.2 + Math.min(4, q) * Math.max(0, w[i] - (f.k ? .35 : .22)) * (f.k ? 3.2 : 3.4)); f.hp -= hit; w[i] = Math.max(0, w[i] - hit * .18); g.steam = 1; const p = Math.min(1, w[i] * (f.k ? .15 : 1.5)); vx = vx * (1 - p) + cu / Math.max(.2, w[i]) * p * .8; vy = vy * (1 - p) + cv / Math.max(.2, w[i]) * p * .8; const m = Math.hypot(vx, vy); if (m > 9) { vx *= 9 / m; vy *= 9 / m; } }
     f.vx += (vx - f.vx) * Math.min(1, dt * 8); f.vy += (vy - f.vy) * Math.min(1, dt * 8); f.x = cl(f.x + f.vx * dt, 0, W - 1); f.y = cl(f.y + f.vy * dt, 0, H - 1);
-    for (const o of g.homes) if (f.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 1) { f.hp = 0; const b = !f.k && (o.cool || 0) <= g.t ? bucket(g, o) : -1; if (b >= 0) { w[b] = Math.max(0, w[b] - .3); o.cool = g.t + 6; g.ev.push(['save', o.x, o.y]); continue; } f.home = 1; o.hp -= f.k ? 1 : .34; g.ev.push(['burn', o.x, o.y]); if (o.hp <= .01) g.lost++; }
+    for (const o of g.homes) if (f.hp > 0 && Math.hypot(o.x - f.x, o.y - f.y) < 1) { f.hp = 0; const b = !f.k && (o.cool || 0) <= g.t ? bucket(g, o) : -1; if (b >= 0) { w[b] = Math.max(0, w[b] - .3); o.cool = g.t + 6; g.ev.push(['save', o.x, o.y]); continue; } f.home = 1; o.hp -= f.k ? .9 : .3; g.ev.push(['burn', o.x, o.y]); if (o.hp <= .01) g.lost++; }
     if (f.hp <= 0 && !f.home) { g.killed++; g.combo = g.t - (g.kt ?? -9) < .9 ? g.combo + 1 : 1; g.kt = g.t; g.best = Math.max(g.best || 0, g.combo); g.ev.push(['out', f.x, f.y, f.k]); } }
   g.foes = g.foes.filter((f) => f.hp > 0);
   for (const o of g.homes) { const i = cell(o.x, o.y); if (B[i] > 0) o.hp -= dt * .12; if (w[i] > .45 && speed(g, i) > .9) { o.flood = (o.flood || 0) + dt; if (o.flood > .8) { o.hp = 0; g.washed++; g.ev.push(['wash', o.x, o.y]); g.wash = g.t; } } else o.flood = Math.max(0, (o.flood || 0) - dt); }
@@ -137,7 +137,7 @@ function newYear(g) {
   for (const o of g.homes) o.hp = 1; g.cut = g.h.map((v, i) => v - (g.hy || g.h0)[i]); g.hy = g.h.slice(); // この1年で、どこが削れ、どこに積もったか
   g.log.push({ year: g.year, homes: g.homes.length, lands: g.lands.filter((l) => l.done).length, lost: g.lost, washed: g.washed }); g.year++; if (g.sky === 'last') { g.won = g.t; g.year--; g.over = 'win'; g.ev.push(['win']); return; } g.sky = skyOf(g.year); g.line = C.line + (g.year - 1) * C.rise; g.wave = 0; g.rest = C.calm; g.lost = g.washed = 0; g.phase = 'calm';
   const m = g.homes.filter((o) => !o.land); let built = 0; for (const [x, y] of HOME) if (m.length && m.length < 3 && !built && !m.some((o) => o.x === x && o.y === y)) { const o = { x, y, hp: 1, born: g.t }; g.homes.push(o); m.push(o); built = 1; }
-  for (const l of g.lands) if (l.done) { if (l.wet > 2) { settle(g, l, 1); l.alive = 1; } else if (!g.homes.some((o) => o.land === l)) { l.done = 0; l.wet = 0; } } ringSize(g); g.wayT = -9; g.ev.push(['year', g.year]);
+  for (const l of g.lands) if (l.done) { if (l.wet > 2) { settle(g, l, 2); l.alive = 1; } else if (!g.homes.some((o) => o.land === l)) { l.done = 0; l.wet = 0; } } ringSize(g); g.wayT = -9; g.ev.push(['year', g.year]);
 }
 export function step(g, dt) {
   if (g.over) return; g.t += dt; g.ev.length = 0; weather(g, dt); springs(g, dt); water(g, dt); lands(g, dt); fires(g, dt);
@@ -161,19 +161,22 @@ export const KILL = 1.7; // forecast の値がこれを超えた升では、小�
 
 // 画面の下に出す案内。1度に1つ、いま要ることだけ
 export function say(g) {
-  const near = (e, s) => e !== undefined && g.t - e < s, i = cell(g.ring.x, g.ring.y), low = g.h[i] < g.line - (has(g, 'ring') ? 1.2 : 0); if (g.snow[i] > 1.2) g.piled = 1; if (g.ring.sun && g.piled) g.freed ??= g.t;
+  const near = (e, s) => e !== undefined && g.t - e < s, i = cell(g.ring.x, g.ring.y), low = g.h[i] < g.line - (has(g, 'ring') ? 1.2 : 0), left = C.last - g.year; if (g.snow[i] > 1.2) g.piled = 1; if (g.ring.sun && g.piled) g.freed ??= g.t;
+  if (g.over === 'win') return '大火から、谷を守りきった';
   if (g.over) return '里が燃えた。押すと、同じ谷で、もう一度守る';
-  if (near(g.won, 12)) return '谷を守りきった。5つの里は、もう燃えない'; if (near(g.full, 6)) return 'すべての土地に水が届いた。5つの里を保って年を越すと、最後の大火が来る';
   if (g.news && near(g.news.t, 8)) return `水が来て、里ができた。${GIFT[g.news.gift].ja}：${GIFT[g.news.gift].d}`;
   if (near(g.wash, 5)) return '家が、速い水に流された。赤い印の家は、いま押すと流される';
   if (g.bad && near(g.bad.t, 6)) return '里が1つ焼けた。土地に水が残っていれば、次の年に建て直せる。力はなくならない';
   if (soon(g)) return 'もうすぐ、どしゃ降りが来る。削れた所に、水があふれる';
   if (pour(g)) return 'どしゃ降り。里へ向かう流れに輪を置くと、凍ってせきになる';
-  if (g.year > 1 && !g.wave) return g.rest > C.calm - 5 ? '光っている所が、去年の水で削れた谷' : `${SKY[g.sky].ja}。${SKY[g.sky].d || '山の池の水を、ひび割れた土地へ引こう'}`;
+  if (g.year > 1 && !g.wave) return g.rest > C.calm - 5 ? '光っている所が、去年の水で削れた谷' : g.sky === 'last' ? '最後の年。山の雪は、よく選んで使う' : `${SKY[g.sky].ja}。${SKY[g.sky].d || '山の池の水を、ひび割れた土地へ引こう'}`;
+  if (!g.ring.sun && !low && g.rich < .22 && g.snow[i] < 1.2) return 'この山の雪は、集め終わった。岩が白くなるまで、別の山で集める';
+  if (g.foes.some((f) => Math.hypot(f.x - g.ring.x, f.y - g.ring.y) < g.ring.r * .8) && low && !g.ring.sun && g.year < 3 && g.w[i] < .15) return '輪を当てても、火は消えない。山の雪をとかして、水で消す';
   if (g.year > 1) { const l = g.lands.find((q) => q.got && !g.homes.some((o) => o.land === q)); return l && g.t % 14 < 5 ? `${GIFT[l.gift].ja}の里が焼けたまま。土地に水を残して年を越せば、建て直せる` : ''; }
-  if (g.foes.length) return '橙の点が、火の通る道。水色の明るい所が、いま押すと火を消せる水。重なったら押す';
-  if (low) return g.w[i] > .1 || g.ice[i] > .1 ? '低い所の水は、輪を置くと凍って、せきになる' : 'ここは低くて、雪は積もらない。雪は、白い山に積もる';
-  if (!g.piled) return '白い山の上で、輪を止める。雪が積もる';
-  if (!g.freed) return '押すと日が照り、雪が一気に溶ける。水は、明るい所を流れる';
-  return '水の通った所は、削れて低くなる。山の池から、ひび割れた土地まで、流れを通そう';
+  if (g.foes.length) return '橙の矢印が、火の通る道。いま押すと、水色の所へ水が流れる。明るい所なら、火が消える';
+  if (g.t < 5) return `${left}年たつと、大火が来る。それまでに、水で谷を作りかえる`;
+  if (low) return g.piled ? '低い所の水は、輪を置くと凍って、せきになる' : 'ここは低くて、雪は積もらない。雪は、白い山で集める';
+  if (!g.piled) return '白い山の上で、輪を止める。まわりの雪が集まる';
+  if (!g.freed) return '押すと日が照り、雪が一気にとける。水は、水色の所を流れる';
+  return 'ひび割れた土地に水がたまると、里ができて、力を1つくれる';
 }

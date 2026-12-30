@@ -13,7 +13,7 @@
 #pows i{width:29px;height:29px;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px #0008)}
 #pcold i{background-image:url(../ui/cold0.webp)}#pcold i.on{background-image:url(../ui/cold1.webp)}#pwarm i{background-image:url(../ui/warm0.webp)}#pwarm i.on{background-image:url(../ui/warm1.webp)}
 #goal{position:absolute;right:0;top:0;font-size:17px;text-align:right;max-width:46vw}
-#say{opacity:0;transition:opacity .3s;font-size:19px}#say.on{opacity:1}
+#say{opacity:0;transition:opacity .3s;font-size:19px;padding:6px 40px;background:radial-gradient(ellipse at 50% 50%,#0a1420b8 0,#0a142070 45%,#0a142000 72%)}#say.on{opacity:1}
 #why{position:fixed;transform:translate(-50%,34px);padding:1px 16px;background:#0d1826d8;border-radius:16px;font-size:16px;white-space:nowrap;pointer-events:none}
 /* 凍えていくと、画面のふちから霜がおりる */
 body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:var(--chill,0);background:radial-gradient(ellipse at 50% 46%,#cfe6ff00 38%,#cfe6ff66 72%,#f2f9ffee 100%)}

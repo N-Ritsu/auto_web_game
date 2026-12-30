@@ -1,0 +1,3 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>試作：雪解けの谷（天気の版）</title><link rel="stylesheet" href="../../game/art/terra/ui.css"><link rel="stylesheet" href="../../game/art/terra/weather.css">
+<canvas id="c"></canvas>
+<script type="module">import * as S from '../play-weather/sim.js'; import { start } from '../../game/art/terra/weather.js'; await start({ S, seed: +new URLSearchParams(location.search).get('seed') || 3 });</script></html>

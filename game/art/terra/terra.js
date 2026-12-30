@@ -49,19 +49,19 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  if(far>.5){vec2 q1=clamp(g/size,.004,.996);a=texture(A,q1);b=texture(B,q1);float aw=away(g);if(sea<.5)a.gba=vec3(0);b.w*=1.-aw;b.z=mix(b.z,.75,aw);float e=.2;vec3 N=normalize(vec3(outer(g-vec2(e,0))-outer(g+vec2(e,0)),2.*e,outer(g-vec2(0,e))-outer(g+vec2(0,e))));n0=vec4(N.xz,1.,0.);ns=n0;}
  else{a=texture(P0,q);b=texture(P3,q);n0=texture(P1,q);ns=texture(P2,q);gl4=texture(P4,q);ex=texture(P5,q);}
  float Lt=mix(ex.r,1.,ash),chr=ash*(1.-ex.r);if(ash>.5&&far>.5)ex=vec4(1.,0.,0.,0.);vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);
- vec3 N0=vec3(n0.x,sqrt(max(.01,1.-dot(n0.xy,n0.xy))),n0.y),Ns=vec3(ns.x,sqrt(max(.01,1.-dot(ns.xy,ns.xy))),ns.y);float sh=n0.z,cav=n0.w;
+ vec3 N0=vec3(n0.x,sqrt(max(.01,1.-dot(n0.xy,n0.xy))),n0.y),Ns=vec3(ns.x,sqrt(max(.01,1.-dot(ns.xy,ns.xy))),ns.y);float sh=n0.z,cav=n0.w;if(sea<.5&&far<.5){vec2 bd=min(g,size-g);float ie=smoothstep(0.,2.2,min(bd.x,bd.y));sh=mix(1.,sh,ie);cav*=ie;}
  vec4 n1=texture(tile,g*.19),n2=texture(tile,g*.83+.3);
  float big=texture(tile,g*.045).b,sl=1.-N0.y,rk=smoothstep(.20,.36,sl+(n1.b-.5)*.16+(n2.b-.5)*.10);
- float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(big+n1.b-1.04)*.16*smoothstep(.25,.03,a.g)-(1.-smoothstep(.55,.8,N0.y))*.10);if(P.y>5.2&&far>.5)sn=max(sn,smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b));
+ float sn=smoothstep(.015,.07,a.g-(n2.b-.5)*.05-(big+n1.b-1.04)*.16*smoothstep(.25,.03,a.g)*smoothstep(.0,.03,a.g)-(1.-smoothstep(.55,.8,N0.y))*.10);if(P.y>5.2&&far>.5)sn=max(sn,smoothstep(6.0,8.2,P.y+(n1.b-.5)*2.4)*smoothstep(.55,.80,N0.y+.1*n2.b));
  float bank=clamp(b.w,0.,1.),eam=smoothstep(.35,.65,bank+(n2.b-.5)*.5),wet=smoothstep(.0,.05,a.b+a.a),cold=smoothstep(.25,-.75,b.z);
  vec3 gr=vec3(0),c=vec3(0);
  if(sn<.93){
   if(rk<1.){float dry=1.-clamp(b.z,0.,1.);
-   if(eam<1.){gr=textureLod(grass,g/3.,LD).rgb;gr*=gr;vec3 g2=textureLod(grass,g/6.1+.37,LD-1.).rgb;gr=mix(gr,g2*g2,.5);gr=mix(gr,vec3(.075,.115,.022),.45)*1.75;gr*=mix(vec3(1.22,1.06,.80),vec3(.72,.92,.86),smoothstep(.36,.66,big));gr=mix(gr,mix(gr,vec3(dot(gr,vec3(.4,.6,.1))),.35)*vec3(2.15,1.42,.62),smoothstep(.12,.85,dry+(n2.b-.5)*.35));c=gr;}
+   if(eam<1.){gr=textureLod(grass,g/3.,LD).rgb;gr*=gr;vec3 g2=textureLod(grass,g/6.1+.37,LD-1.).rgb;gr=mix(gr,g2*g2,.5);gr=mix(gr,vec3(.075,.115,.022),.45)*1.75;gr*=mix(vec3(1.22,1.06,.80),vec3(.72,.92,.86),smoothstep(.36,.66,big));gr=mix(gr,mix(gr,vec3(dot(gr,vec3(.4,.6,.1))),.35)*mix(vec3(2.15,1.42,.62),vec3(1.62,1.30,.70),ash),smoothstep(.12,.85,dry+(n2.b-.5)*.35));c=gr;}
    if(eam>0.){vec3 ea=textureLod(earth,g/3.,LD).rgb;ea*=ea;if(sea>.5){float sd=smoothstep(.40,.56,texture(tile,g*.075+.15).b+.10*n2.b);vec4 rp=texture(tile,vec2(g.x*.30,g.y*1.3));ea=mix(ea,vec3(.33,.245,.155)*(.80+.42*rp.b),sd*.92);}float ws=clamp(b.z,0.,1.);ea*=sea>.5?mix(vec3(1.12,1.10,1.06),vec3(.44,.42,.44),smoothstep(.42,.86,ws+(n2.b-.5)*.30)):vec3(mix(1.22,.78,ws));c=mix(c,ea,eam);}
    }
   if(ex.b+ex.g>.004&&far<.5){float cu=smoothstep(.12,.62,ex.b+(n2.b-.5)*.35),sd=smoothstep(.12,.6,ex.g+(n2.b-.5)*.35)*(1.-cu);vec4 st=texture(tile,vec2((g.x+g.y)*.05,P.y*1.35));vec3 e1=textureLod(earth,vec2(g.x+g.y*.4,g.y*.8+P.y*1.3)/2.6,LD).rgb;e1*=e1;float ln=smoothstep(.40,.62,st.b);vec3 rd=e1*mix(vec3(1.15,.52,.30),vec3(1.95,1.12,.68),ln)*(.80+.5*n2.b);c=mix(c,rd,cu);vec4 rp=texture(tile,vec2(g.x*.5+g.y*.2,g.y*1.9));c=mix(c,vec3(.50,.385,.235)*(.72+.56*rp.b),sd);rk*=1.-cu*.85;} // 削れた谷：赤茶の土と地層の筋。積もった土：明るい砂
-  if(rk>0.){vec3 w3=pow(abs(N0),vec3(3.));w3/=w3.x+w3.y+w3.z;vec3 r1=vec3(0),r2=r1,r3=r1;if(w3.y>.03)r1=textureLod(rock,g/3.2,LD).rgb;if(w3.x>.03)r2=textureLod(rock,vec2(g.y,P.y*1.25)/3.2,LD).rgb;if(w3.z>.03)r3=textureLod(rock,vec2(g.x,P.y*1.25)/3.2,LD).rgb;vec3 ro=r1*r1*w3.y+r2*r2*w3.x+r3*r3*w3.z;float band=texture(tile,vec2((g.x+g.y)*.022,P.y*.55)).b;ro*=.55+.80*smoothstep(.3,.7,band);ro*=vec3(1.04,.97,.88)*mix(vec3(1.),vec3(.80,.95,.62),smoothstep(.5,.75,n1.b)*.6);c=mix(c,ro,rk);}
+  if(rk>0.){vec3 w3=pow(abs(N0),vec3(3.));w3/=w3.x+w3.y+w3.z;vec3 r1=vec3(0),r2=r1,r3=r1;if(w3.y>.03)r1=textureLod(rock,g/3.2,LD).rgb;if(w3.x>.03)r2=textureLod(rock,vec2(g.y,P.y*1.25)/3.2,LD).rgb;if(w3.z>.03)r3=textureLod(rock,vec2(g.x,P.y*1.25)/3.2,LD).rgb;vec3 ro=r1*r1*w3.y+r2*r2*w3.x+r3*r3*w3.z;float band=texture(tile,vec2((g.x+g.y)*.022,P.y*.55)).b;ro*=.55+.80*smoothstep(.3,.7,band);ro*=mix(vec3(1.04,.97,.88),vec3(.66,.60,.54),ash)*mix(vec3(1.),vec3(.80,.95,.62),smoothstep(.5,.75,n1.b)*.6);c=mix(c,ro,rk);}
   c*=mix(1.,.55,max(wet,bank*.6));c*=mix(vec3(1.),vec3(.62,.66,.74),smoothstep(.05,.35,cav)*1.6*(1.-rk));
   c*=mix(vec3(1.),vec3(.16,.12,.10),smoothstep(.25,.75,gl4.a+(n2.b-.5)*.7)*.9);
   c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(.62,.86,1.25),cold*.85);if(chr>.01)c=mix(c,vec3(.030,.026,.024)*(.6+n2.b),smoothstep(.1,.6,chr+(n2.b-.5)*.5)*.92);
@@ -76,7 +76,7 @@ void main(){if(sea>.5&&P.y<-.88){o=vec4(.0,.05,.09,1.);return;}
  c*=lit;if(sn>0.)c+=sn*sC*.55*pow(max(0.,dot(N,normalize(sun+normalize(eye-P)))),24.)*sh*smoothstep(.62,.9,texture(tile,g*3.1).a);
  if(rk<1.)c+=(1.-rk)*(1.-sn)*gr*sC*.35*pow(max(0.,dot(normalize(P-eye),sun)),2.)*sh; // 逆光で草が透ける
  if(edgeL>0.){float e=(Lt-.45)/.16;c+=vec3(1.,.50,.16)*exp(-e*e)*edgeL*(.25+.75*n2.b)*(.6+.4*sh);} // 明るい土地のふち
- vec3 mk=vec3(0);if(ex.a>.01&&far<.5){float a1=texture(tile,g*.55+vec2(-T*.10,T*.05)).a*.6+texture(tile,g*.95+vec2(-T*.16,-T*.04)).b*.5,core=smoothstep(.55,.85,ex.a),ed=smoothstep(.10,.30,ex.a);float k=ed*(.10+.28*smoothstep(.45,.8,a1))+core*(.22+.45*smoothstep(.40,.75,a1));mk=markC*k;c*=1.-.35*ed;}
+ vec3 mk=vec3(0);if(ex.a>.01&&far<.5){float ed=smoothstep(.08,.30,ex.a),core=smoothstep(.50,.85,ex.a),w1=texture(tile,g*.33+vec2(-T*.09,T*.03)).b,w2=texture(tile,g*.61+vec2(-T*.15,-T*.05)+w1*.2).b,ln=1.-smoothstep(.0,.055,abs(w2-.5+.25*(w1-.5))),rim=smoothstep(.08,.16,ex.a)*smoothstep(.34,.20,ex.a);mk=markC*(ed*(.10+.16*ln)+core*(.13+.26*ln)+rim*.22);c*=1.-.45*ed-.2*core;} // 先読みの水：ふちと、流れの筋
  rings(c,g,2.6);o=vec4(fin(c,P)+mk,1.);}`;
 const FS_W = V + LIGHT + `in vec3 P;out vec4 o;uniform float far;uniform sampler2D crackT,A,B,P0,P1,P2,P3,P4,P5;
 void main(){vec2 g=P.xz,q=(g-win.xy)/win.zw;float Lt=far>.5?0.:texture(P5,q).r;vec3 sC=mix(sunC,sunW,Lt),kC=mix(skyC,skyW,Lt);vec4 a,b,ns,n0=vec4(0.,0.,1.,0.);if(far>.5){if(sea<.5){o=vec4(0);return;}a=vec4(-1.,0.,0.,0.);b=vec4(.12,.08,0.,0.);ns=vec4(0);}else{a=texture(P0,q);b=texture(P3,q);ns=texture(P2,q);n0=texture(P1,q);}
@@ -152,11 +152,12 @@ export const LIGHTS = {
   day: { sun: [-.62, .62, -.40], sunC: [2.7, 2.35, 1.85], skyC: [.42, .54, .74], fogC: [.66, .74, .82] },
   frost: { sun: [-.70, .40, -.52], sunC: [.66, .82, 1.24], skyC: [.145, .205, .37], fogC: [.165, .235, .40] },
   spring: { sun: [-.70, .40, -.52], sunC: [2.5, 1.98, 1.24], skyC: [.33, .42, .52], fogC: [.6, .55, .5] }, // 灯籠がともった、あたたかい土地
+  valley: { sun: [-.82, .36, -.40], sunC: [2.55, 1.92, 1.16], skyC: [.27, .36, .50], fogC: [.62, .60, .58] },
   dusk: { sun: [-.86, .22, -.40], sunC: [3.4, 1.62, .84], skyC: [.27, .31, .52], fogC: [.52, .34, .38] },
 };
 
 // 絵：幅・高さ・足元の位置（下から）・コマ数。焼いたときの値（bake/bake.py）と同じ
-const SPR = { pine: [1.9, 3.3, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 2.8, .17], hut2: [2.2, 2.8, .17], hut3: [2.2, 2.8, .17], well: [1.4, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 2.7, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
+const SPR = { pine: [1.9, 3.3, .17], round: [2.4, 3.0, .17], cherry: [2.4, 3.0, .17], tower: [2.6, 3.3, .17], arch: [2, 2.4, .17], hut: [2.2, 3.3, .17], hut2: [2.2, 3.3, .17], hut3: [2.2, 3.3, .17], well: [1.4, 2.2, .17], walker: [1, 1.3, .17, 8], crate: [1.5, 1.9, .17], stone: [1.7, 2.5, .17], lantern: [1.4, 2.7, .17], lanternlit: [1.4, 2.7, .17], light: [3, 6.2, .17], lightlit: [3, 6.2, .17], camp: [1.7, 2.7, .17], lush: [1.1, .9, .17], bloom: [1.1, .9, .17], straw: [1.1, .9, .17], shrub: [1.1, .9, .17] };
 
 const SWAY = { pine: .010, round: .012, cherry: .012, lush: .10, bloom: .10, straw: .12, shrub: .03 }; // 風のゆれ
 // 焼いた絵を1枚の大きな絵にまとめる。まわりの透明な所は切り落とす（塗る面積が減る）

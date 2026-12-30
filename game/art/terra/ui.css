@@ -15,3 +15,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#6b6256;color:#fff4dc;
 #mode.hot{color:#b8412f}
 @media(max-aspect-ratio:1/1){#say{bottom:40px}}
 #say,#tip{word-break:auto-phrase;line-break:strict}
+
+#snd{position:fixed;left:14px;bottom:14px;width:44px;height:44px;padding:0;border:0;background:center/contain no-repeat;opacity:.8;cursor:pointer;z-index:3;filter:drop-shadow(0 2px 3px #0007);touch-action:manipulation}#snd:hover{opacity:1}@media(max-height:480px),(max-aspect-ratio:1/1){#snd{width:36px;height:36px;left:8px;bottom:8px}}

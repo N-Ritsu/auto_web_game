@@ -6,7 +6,7 @@ CLAUDE.md の工程・審査・見た目・文章の決まりは、3人体制で
 ## 3つの係と、書き換えてよいファイル
 | 係 | 役目 | 書き換えるファイル |
 |---|---|---|
-| **監修**（director） | 何を作るか、なぜ面白いかを決める。案を選び、捨てる。遊んで審査し、合格・不合格を出す | DESIGN.md（「絵柄」の章を除く）、REVIEW.md、BACKLOG.md、DEVLOG.md、RETROSPECTIVE.md、CLAUDE.md と TEAM.md の改善、`board/director.md` |
+| **監修**（director） | 何を作るか、なぜ面白いかを決める。案を選び、捨てる。遊んで審査し、合格・不合格を出す。**合格は、CLAUDE.md の「任天堂との比較点」（7項目、理由付き）で決める** | DESIGN.md（「絵柄」の章を除く）、REVIEW.md、BACKLOG.md、DEVLOG.md、RETROSPECTIVE.md、CLAUDE.md と TEAM.md の改善、`board/director.md` |
 | **制作**（maker） | 試作とゲーム本体を作り、動かして直す。`main` への反映もこの係だけが行う | `prototypes/play-*/`、`game/`（下の絵の係の分を除く）、`tests/`、`package.json`、`board/maker.md` |
 | **絵とUI**（art） | 絵柄を決め、背景・道具・ボタン・文字・動きの見た目を作り、画面を監修する。描く速さにも責任を持つ | DESIGN.md の「絵柄」の章、`prototypes/art-*/`、`game/art/`、`game/style.css`、`promo/`、`board/art.md` |
 
